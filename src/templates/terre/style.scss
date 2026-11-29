@@ -1884,11 +1884,20 @@ h2.section-title,
     box-shadow: 0 4px 14px rgba(88, 52, 27, 0.35);
     transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
 
-    &:hover, &:focus-visible {
+    &:focus-visible {
       background: #58341B;
       border-color: rgba(255, 255, 255, 0.35);
       transform: scale(1.06);
       box-shadow: 0 6px 18px rgba(88, 52, 27, 0.45);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: #58341B;
+        border-color: rgba(255, 255, 255, 0.35);
+        transform: scale(1.06);
+        box-shadow: 0 6px 18px rgba(88, 52, 27, 0.45);
+      }
     }
 
     .audio-icon-wrapper {

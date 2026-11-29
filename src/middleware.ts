@@ -31,12 +31,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
 Selamat datang di Senadda, platform pembuatan undangan digital yang simple, clean, dan minimalis.
 
 ## Koleksi Template
-- Lumiere (Rp 300.000)
-- Atelier (Rp 300.000)
 - Memoire (Rp 300.000)
-- Allure (Rp 250.000)
-- Nocturne (Rp 250.000)
-- Serenade (Rp 250.000)
+- Lumiere (Rp 300.000)
+- Nocturne (Rp 300.000)
+- Atelier (Rp 300.000)
+- Serenade (Rp 300.000)
+- Allure (Rp 300.000)
 - Editorial (Rp 200.000)
 - Deauville (Rp 200.000)
 - Terre (Rp 150.000)

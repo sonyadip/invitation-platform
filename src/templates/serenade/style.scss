@@ -1717,10 +1717,12 @@ body.template-serenade {
         right: 30px;
       }
 
-      &:hover {
-        background: #121212;
-        border-color: #ffffff;
-        transform: translateY(-50%) scale(1.08);
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          background: #121212;
+          border-color: #ffffff;
+          transform: translateY(-50%) scale(1.08);
+        }
       }
     }
 
@@ -2086,12 +2088,20 @@ body.template-serenade {
       }
     }
 
-    &:hover,
     &:focus-visible {
       transform: scale(1.08);
       background: #121212;
       border-color: #ffffff;
       color: #ffffff;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        transform: scale(1.08);
+        background: #121212;
+        border-color: #ffffff;
+        color: #ffffff;
+      }
     }
   }
 

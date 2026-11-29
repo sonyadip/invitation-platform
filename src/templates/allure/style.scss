@@ -2183,10 +2183,18 @@ body.template-allure {
       height: 40px;
     }
 
-    &:hover, &:focus-visible {
+    &:focus-visible {
       background: rgba(255, 255, 255, 0.1);
       border-color: rgba(255, 255, 255, 0.25);
       transform: scale(1.05);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.25);
+        transform: scale(1.05);
+      }
     }
 
     &:focus-visible {

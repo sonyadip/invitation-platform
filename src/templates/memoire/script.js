@@ -49,6 +49,8 @@ function initMemoire() {
 
   const nextCueBtn = root.querySelector('[data-track-next-cue]');
   const navLinks = Array.from(root.querySelectorAll('[data-nav-target]'));
+  const menuToggle = root.querySelector('[data-menu-toggle]');
+  const menuDrawer = root.querySelector('[data-menu-drawer]');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hasIO = 'IntersectionObserver' in window;
 
@@ -300,9 +302,13 @@ function initMemoire() {
 
     if (reduceMotion || !(track instanceof HTMLElement) || !hasIO) {
       root.querySelectorAll('[data-animate]').forEach((el) => el.classList.add('is-animated'));
+      menuToggle?.classList.add('is-revealed');
       return;
     }
 
+    requestAnimationFrame(() => {
+      menuToggle?.classList.add('is-revealed');
+    });
     animateSlideItems(slides[activeIndex]);
 
     const slideObserver = new IntersectionObserver((entries) => {
@@ -394,9 +400,6 @@ function initMemoire() {
   if (song && audioBtn) {
     initBackgroundAudioHandler(song, audioBtn);
   }
-
-  const menuToggle = root.querySelector('[data-menu-toggle]');
-  const menuDrawer = root.querySelector('[data-menu-drawer]');
 
   function setDrawerOpen(open) {
     if (!(menuDrawer instanceof HTMLElement) || !(menuToggle instanceof HTMLElement)) return;

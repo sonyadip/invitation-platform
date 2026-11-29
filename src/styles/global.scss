@@ -26,6 +26,8 @@ body {
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  // Inherited: kills the blue tap flash on every button/link in all templates.
+  -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
 }
 
