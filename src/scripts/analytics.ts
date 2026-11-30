@@ -256,6 +256,11 @@ export function initAutomaticInteractionTracking() {
       return;
     }
 
+    const fgLogoLink = target.closest('[data-track-fg-logo]');
+    if (fgLogoLink) {
+      return;
+    }
+
     const vendorWaLink = target.closest('[data-track-vendor-whatsapp], .thankyou-section__socials a[aria-label="WhatsApp"], .thankyou-section a[aria-label="WhatsApp"], .thankyou-section a[href*="wa.me"], .thankyou-section a[href*="whatsapp.com"], a[href*="wa.me"][href*="Senadda"], a[href*="whatsapp.com"][href*="Senadda"]');
     if (vendorWaLink) {
       sendAnalyticsEvent('click_vendor_whatsapp', {

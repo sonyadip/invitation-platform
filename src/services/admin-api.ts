@@ -5,7 +5,7 @@ import type { LoveStoryItem, SectionToggles, ThemeConfig, WeddingStatus } from '
 import { jsonResponse } from '../utils/http';
 import { getSessionFromCookies } from '../utils/session';
 import { constantTimeEqual } from '../utils/token';
-import { hashPasswordSHA256 } from '../utils/security';
+import { formatSafeExternalUrl, hashPasswordSHA256 } from '../utils/security';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
 import { logActivity } from './activity-log';
 import { captureRevisionSnapshot } from './revision';
@@ -14,6 +14,7 @@ import {
   defaultThemeConfig,
   ensureStorageBucket,
   formatInstagramUrl,
+  prepareMediaPayload,
   replaceGalleryImages,
   replaceGiftAccounts,
   replaceWeddingEvents,
@@ -50,6 +51,7 @@ const EXT_TO_MIME: Record<string, string> = {
   webp: 'image/webp',
   gif: 'image/gif',
   avif: 'image/avif',
+  svg: 'image/svg+xml',
   mp3: 'audio/mpeg',
   wav: 'audio/wav',
   ogg: 'audio/ogg',
@@ -64,6 +66,7 @@ const MIME_TO_EXT: Record<string, string> = {
   'image/webp': 'webp',
   'image/gif': 'gif',
   'image/avif': 'avif',
+  'image/svg+xml': 'svg',
   'audio/mpeg': 'mp3',
   'audio/mp3': 'mp3',
   'audio/wav': 'wav',
@@ -195,7 +198,7 @@ function inferMediaContentType(filename: string, rawMimeType?: string): { conten
   if (!inferredMime) {
     throw new AdminApiError(
       400,
-      `Unsupported file type for "${filename}". Allowed: jpg, png, webp, gif, avif, mp3, wav, ogg, aac, m4a, webm.`
+      `Unsupported file type for "${filename}". Allowed: jpg, png, webp, gif, avif, svg, mp3, wav, ogg, aac, m4a, webm.`
     );
   }
   return { contentType: inferredMime, ext: extFromName };
@@ -303,6 +306,14 @@ function mergeThemeConfig(
         if (formatted) mergedContent[igKey] = formatted;
         else delete mergedContent[igKey];
       }
+    }
+    if (typeof mergedContent.fgLogoLinkUrl === 'string') {
+      const safeLink = formatSafeExternalUrl(mergedContent.fgLogoLinkUrl);
+      if (safeLink) mergedContent.fgLogoLinkUrl = safeLink;
+      else delete mergedContent.fgLogoLinkUrl;
+    }
+    if (mergedContent.fgLogoColorMode !== undefined) {
+      mergedContent.fgLogoColorMode = mergedContent.fgLogoColorMode === 'white' ? 'white' : 'original';
     }
     next.content = mergedContent;
   } else {
@@ -484,22 +495,22 @@ export async function uploadAdminMedia(params: {
       const { contentType, ext } = inferMediaContentType(rawName || 'file', file.type);
       const cleanName = sanitizeFileName(rawName || `file.${ext}`, ext);
       const key = `${slug}/${cleanScope}/${cleanName}`;
+      const prepared = await prepareMediaPayload(file, contentType);
 
       if (useR2) {
-        const buffer = await file.arrayBuffer();
-        const url = await uploadToR2(key, buffer, contentType, params.runtimeEnv);
-        return { url, key, filename: cleanName, size: file.size, contentType };
+        const url = await uploadToR2(key, prepared.buffer, prepared.contentType, params.runtimeEnv);
+        return { url, key, filename: cleanName, size: file.size, contentType: prepared.contentType };
       }
 
-      const { error: uploadError } = await params.adminSupabase.storage.from(bucket).upload(key, file, {
+      const { error: uploadError } = await params.adminSupabase.storage.from(bucket).upload(key, prepared.blob, {
         cacheControl: '31536000, immutable',
         upsert: true,
-        contentType
+        contentType: prepared.contentType
       });
       if (uploadError) throw toDashboardError(uploadError, `Failed to upload ${cleanName}.`);
 
       const { data } = params.adminSupabase.storage.from(bucket).getPublicUrl(key);
-      return { url: data.publicUrl, key, filename: cleanName, size: file.size, contentType };
+      return { url: data.publicUrl, key, filename: cleanName, size: file.size, contentType: prepared.contentType };
     })
   );
 

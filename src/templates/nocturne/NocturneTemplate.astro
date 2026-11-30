@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ClassicIntro from "../../components/common/ClassicIntro.astro";
 import SmartImage from "../../components/common/SmartImage.astro";
+import FgLogoCredit from "../../components/common/FgLogoCredit.astro";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import type { FullInvitationData } from '../../types';
 import { getPlatformSettings } from '../../services/platform-settings';
@@ -299,7 +300,7 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
         <header class="cover__header">
           <p class="cover__eyebrow">THE WEDDING OF</p>
           <h1 class="cover__names">
-            <span class="cover__names-line">{brideNickname} <span class="cover__slash">/</span> {groomNickname}</span>
+            <span class="cover__names-line">{groomNickname} <span class="cover__slash">/</span> {brideNickname}</span>
           </h1>
         </header>
 
@@ -322,9 +323,9 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
         <div class="sidebar__content">
           <p class="sidebar__eyebrow" data-animate="fade-up" style="--animate-delay: 200ms;">The Wedding of</p>
           <h2 class="sidebar__names" data-animate="fade-up" style="--animate-delay: 450ms;">
-            <span>{brideNickname}</span>
-            <span class="script-and">and</span>
             <span>{groomNickname}</span>
+            <span class="script-and">and</span>
+            <span>{brideNickname}</span>
           </h2>
           <div class="sidebar__date" data-animate="fade-up" style="--animate-delay: 700ms;">
             <span>{spacedDotDate}</span>
@@ -355,8 +356,8 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
             <div class="hero__rule" data-animate="expand-x" data-animate-origin="right" style="--animate-delay: 450ms;"></div>
 
             <div class="hero__names">
-              <h1 class="hero__title" data-animate="fade-up" style="--animate-delay: 350ms;">{brideNickname}</h1>
-              <h1 class="hero__title" data-animate="fade-up" style="--animate-delay: 500ms;">{groomNickname}</h1>
+              <h1 class="hero__title" data-animate="fade-up" style="--animate-delay: 350ms;">{groomNickname}</h1>
+              <h1 class="hero__title" data-animate="fade-up" style="--animate-delay: 500ms;">{brideNickname}</h1>
             </div>
 
             <div class="hero__timeline">
@@ -832,9 +833,11 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
             <p class="closing-row__message" data-animate="fade-up" style="--animate-delay: 340ms;">{closingMessage}</p>
             <h4 class="closing-row__names" data-animate="fade-up" style="--animate-delay: 460ms;">{wedding.groom_name} &amp; {wedding.bride_name}</h4>
             <footer class="thankyou-section__footer" data-animate="fade-up" style="--animate-delay: 580ms;">
-              <a href="https://senadda.id" target="_blank" rel="noopener noreferrer" title="Senadda - Undangan Digital Bali" class="thankyou-section__brand-link" data-track-vendor-site style="display: inline-block; line-height: 0;">
-                <SmartImage src="/images/senadda-logo.png" alt="Senadda - Undangan Digital Bali" class="thankyou-section__brand" />
-              </a>
+              <FgLogoCredit settings={settings} layout="inline" align="start">
+                <a href="https://senadda.id" target="_blank" rel="noopener noreferrer" title="Senadda - Undangan Digital Bali" class="thankyou-section__brand-link" data-track-vendor-site style="display: inline-block; line-height: 0;">
+                  <SmartImage src="/images/senadda-logo.png" alt="Senadda - Undangan Digital Bali" class="thankyou-section__brand" />
+                </a>
+              </FgLogoCredit>
               <div class="thankyou-section__socials">
                 <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="social-link" data-track-vendor-instagram>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">

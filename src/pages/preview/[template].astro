@@ -382,6 +382,7 @@ if (clientSlug) {
           assets: {
             ...defaultData.settings.theme_config?.assets,
             ...(clientData.settings.theme_config?.assets || {}),
+            fgLogoImage: undefined,
             ogImage: ['nocturne', 'allure', 'velvet'].includes(templateKey)
               ? undefined
               : clientData.settings.theme_config?.assets?.ogImage,
@@ -542,6 +543,39 @@ if (clientSlug) {
     console.error(`Error loading client preview data for ${clientSlug}:`, err);
   }
 }
+
+// Temporary preview-only sample FG logo so every /preview/[template] displays the FG footer layout.
+// Delete this block when ready to disable sample FG logos on template previews.
+const PREVIEW_FG_LOGO_SVG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="94" height="16" viewBox="0 0 94 16" fill="none">' +
+      '<rect x="0.75" y="2" width="12" height="12" rx="3" stroke="#111111" stroke-width="1.3"/>' +
+      '<circle cx="6.75" cy="8" r="2.6" stroke="#111111" stroke-width="1.3"/>' +
+      '<circle cx="10.2" cy="4.6" r="0.7" fill="#111111"/>' +
+      '<text x="17.5" y="13" fill="#111111" font-family="Georgia, serif" font-size="13" letter-spacing="0.2">Studio FG</text>' +
+    '</svg>'
+  );
+
+data = {
+  ...data,
+  settings: {
+    ...data.settings,
+    theme_config: {
+      ...data.settings.theme_config,
+      assets: {
+        ...(data.settings.theme_config?.assets || {}),
+        fgLogoImage: PREVIEW_FG_LOGO_SVG
+      },
+      content: {
+        ...(data.settings.theme_config?.content || {}),
+        fgLogoLabel: 'Photo by',
+        fgLogoLinkUrl: 'https://www.instagram.com/senadda.id',
+        fgLogoColorMode: 'white'
+      }
+    }
+  }
+};
 
 const loadedTemplate = await loadTemplate(actualTemplateKey);
 const ActiveTemplate = loadedTemplate.component as any;

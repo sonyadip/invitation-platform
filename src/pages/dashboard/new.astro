@@ -54,6 +54,10 @@ const defaults = {
   brideImageUrl: '',
   groomImageUrl: '',
   logoImageUrl: '',
+  fgLogoImageUrl: '',
+  fgLogoLabel: '',
+  fgLogoLinkUrl: '',
+  fgLogoColorMode: 'original' as 'original' | 'white',
   closingImageUrl: '',
   sliderImageUrls: [] as string[],
   galleryImageUrls: [] as string[],
@@ -117,6 +121,10 @@ if (Astro.request.method === 'POST') {
     brideImageUrl: parsed.brideImageUrl || '',
     groomImageUrl: parsed.groomImageUrl || '',
     logoImageUrl: parsed.logoImageUrl || '',
+    fgLogoImageUrl: parsed.fgLogoImageUrl || '',
+    fgLogoLabel: parsed.fgLogoLabel || '',
+    fgLogoLinkUrl: parsed.fgLogoLinkUrl || '',
+    fgLogoColorMode: parsed.fgLogoColorMode,
     closingImageUrl: parsed.closingImageUrl || '',
     sliderImageUrls: parsed.sliderImageUrls || [],
     galleryImageUrls: parsed.galleryImageUrls || [],
@@ -694,6 +702,77 @@ if (Astro.request.method === 'POST') {
         <div class="field-group wide">
           <label>Upload Music File (MP3 / AAC / WAV)</label>
           <input type="file" name="musicFile" accept="audio/*,.mp3,.wav,.ogg,.aac,.m4a,.webm" />
+        </div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="form-card__header">
+        <span class="section-icon">📷</span>
+        <div>
+          <h2>Logo FG / Partner Fotografer (Opsional)</h2>
+          <p>Kosong secara default. Isi hanya jika ada permintaan menampilkan logo FG berdampingan dengan branding Senadda di footer undangan.</p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field-group wide">
+          <label>Logo FG Image URL</label>
+          <input
+            name="fgLogoImageUrl"
+            value={values.fgLogoImageUrl}
+            placeholder="https://example.com/logo-fg.png"
+            data-fg-logo-url
+          />
+        </div>
+        <div class="field-group wide">
+          <label>Upload Logo FG (JPG, PNG, WebP, SVG — Overrides URL)</label>
+          <input
+            type="file"
+            name="fgLogoImageFile"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/svg+xml,.svg"
+            data-fg-logo-file
+          />
+        </div>
+        <div class="field-group">
+          <label>Label Teks Opsional</label>
+          <input
+            name="fgLogoLabel"
+            value={values.fgLogoLabel}
+            placeholder="Contoh: Photo by / Captured by"
+            data-fg-logo-label
+          />
+          <span class="hint">Kosongkan jika ingin langsung menampilkan logo tanpa teks pengantar.</span>
+        </div>
+        <div class="field-group">
+          <label>Link URL / Instagram FG (Opsional)</label>
+          <input
+            name="fgLogoLinkUrl"
+            value={values.fgLogoLinkUrl}
+            placeholder="https://instagram.com/namafg atau @namafg"
+            data-fg-logo-link
+          />
+        </div>
+        <div class="field-group wide">
+          <label>Mode Warna Logo di Footer Gelap</label>
+          <select name="fgLogoColorMode" data-fg-logo-color>
+            <option value="original" selected={values.fgLogoColorMode !== 'white'}>Warna Asli Logo (Default — cocok untuk logo berwarna atau sudah putih)</option>
+            <option value="white" selected={values.fgLogoColorMode === 'white'}>Putih / Monokrom Otomatis (Cocok untuk logo hitam/gelap transparan)</option>
+          </select>
+        </div>
+        <div class="field-group wide" data-fg-logo-preview hidden>
+          <label>Preview Tampilan Footer Gelap</label>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-radius: var(--admin-radius-md); background: #141414; color: rgba(255, 255, 255, 0.78);">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <img src="/images/senadda-logo.png" alt="Senadda" style="height: 14px; width: auto; filter: brightness(0) invert(1); display: block;" />
+              <span style="width: 1px; height: 12px; background: rgba(255,255,255,0.35);"></span>
+              <span style="display: inline-flex; align-items: center; gap: 7px;">
+                <span data-fg-logo-preview-label style="font-size: 11px; font-weight: 400; letter-spacing: 0.01em; line-height: 1; opacity: 0.78; transform: translateY(0.5px);" hidden></span>
+                <img data-fg-logo-preview-img alt="Preview Logo FG" style="height: 14px; max-width: 112px; width: auto; object-fit: contain; display: block;" />
+              </span>
+            </div>
+            <button type="button" class="btn-shadcn btn-shadcn--destructive-outline btn-shadcn--sm" data-fg-logo-clear>Hapus Logo FG</button>
+          </div>
         </div>
       </div>
     </div>

@@ -149,24 +149,24 @@ body.template-nocturne {
       height: 100%;
       object-fit: cover;
       object-position: center 25%;
-      filter: brightness(0.72);
+      filter: brightness(0.6);
       z-index: 1;
     }
 
-    &__overlay {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        180deg,
-        rgba(0, 0, 0, 0.65) 0%,
-        rgba(0, 0, 0, 0.28) 20%,
-        rgba(0, 0, 0, 0.1) 40%,
-        rgba(0, 0, 0, 0.2) 62%,
-        rgba(0, 0, 0, 0.75) 82%,
-        rgba(0, 0, 0, 0.94) 100%
-      );
-      z-index: 2;
-    }
+    // &__overlay {
+    //   position: absolute;
+    //   inset: 0;
+    //   background: linear-gradient(
+    //     180deg,
+    //     rgba(0, 0, 0, 0.65) 0%,
+    //     rgba(0, 0, 0, 0.28) 20%,
+    //     rgba(0, 0, 0, 0.1) 40%,
+    //     rgba(0, 0, 0, 0.2) 62%,
+    //     rgba(0, 0, 0, 0.75) 82%,
+    //     rgba(0, 0, 0, 0.94) 100%
+    //   );
+    //   z-index: 2;
+    // }
 
     &__inner {
       position: relative;

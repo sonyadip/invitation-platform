@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import SmartImage from "../../components/common/SmartImage.astro";
+import FgLogoCredit from "../../components/common/FgLogoCredit.astro";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import GiftGrid from "../../components/common/GiftGrid.astro";
 import ClassicIntro from "../../components/common/ClassicIntro.astro";
@@ -684,9 +685,11 @@ const activeStory = wedding.story && wedding.story.length > 0
             <p class="closing-row__message" data-animate style="--animate-delay: 350ms;">{closingMessage}</p>
             <h4 class="closing-row__names" data-animate style="--animate-delay: 500ms;">{wedding.groom_name} &amp; {wedding.bride_name}</h4>
             <footer class="thankyou-section__footer" data-animate style="--animate-delay: 650ms;">
-              <a href="https://senadda.id" target="_blank" rel="noopener noreferrer" title="Senadda - Undangan Digital Bali" class="thankyou-section__brand-link" data-track-vendor-site style="display: inline-block; line-height: 0;">
-                <SmartImage src="/images/senadda-logo.png" alt="Senadda - Undangan Digital Bali" class="thankyou-section__brand" />
-              </a>
+              <FgLogoCredit settings={settings} layout="inline" align="start">
+                <a href="https://senadda.id" target="_blank" rel="noopener noreferrer" title="Senadda - Undangan Digital Bali" class="thankyou-section__brand-link" data-track-vendor-site style="display: inline-block; line-height: 0;">
+                  <SmartImage src="/images/senadda-logo.png" alt="Senadda - Undangan Digital Bali" class="thankyou-section__brand" />
+                </a>
+              </FgLogoCredit>
               <div class="thankyou-section__socials">
                 <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="social-link" data-track-vendor-instagram>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">

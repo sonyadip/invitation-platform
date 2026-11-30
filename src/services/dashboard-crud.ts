@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from '../lib/supabase-admin';
 import type { LoveStoryItem, SectionToggles, ThemeConfig } from '../types';
+import { formatSafeExternalUrl, sanitizeSvgMarkup } from '../utils/security';
 import { logActivity } from './activity-log';
 import { captureRevisionSnapshot } from './revision';
 import { uploadToR2, isR2StorageConfigured } from './r2-storage';
@@ -39,6 +40,10 @@ export interface InvitationFormInput {
   brideImageUrl: string | null;
   groomImageUrl: string | null;
   logoImageUrl: string | null;
+  fgLogoImageUrl: string | null;
+  fgLogoLabel: string | null;
+  fgLogoLinkUrl: string | null;
+  fgLogoColorMode: 'original' | 'white';
   closingImageUrl: string | null;
   eventImageUrl: string | null;
   rsvpImageUrl: string | null;
@@ -72,6 +77,7 @@ export interface InvitationFormInput {
   brideImageFile: File | null;
   groomImageFile: File | null;
   logoImageFile: File | null;
+  fgLogoImageFile: File | null;
   closingImageFile: File | null;
   eventImageFile: File | null;
   rsvpImageFile: File | null;
@@ -107,7 +113,7 @@ const maxUploadBytes = Number(
   (import.meta as any).env?.MAX_IMAGE_UPLOAD_MB ||
   5
 ) * 1024 * 1024;
-const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+const allowedImageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/svg+xml'];
 const allowedAudioTypes = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg', 'audio/aac', 'audio/m4a', 'audio/x-m4a', 'audio/webm'];
 
 export const defaultThemeConfig: ThemeConfig = {
@@ -282,6 +288,10 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     brideImageUrl: nullableValue('brideImageUrl'),
     groomImageUrl: nullableValue('groomImageUrl'),
     logoImageUrl: nullableValue('logoImageUrl'),
+    fgLogoImageUrl: nullableValue('fgLogoImageUrl'),
+    fgLogoLabel: nullableValue('fgLogoLabel'),
+    fgLogoLinkUrl: formatSafeExternalUrl(nullableValue('fgLogoLinkUrl')),
+    fgLogoColorMode: value('fgLogoColorMode') === 'white' ? 'white' : 'original',
     closingImageUrl: nullableValue('closingImageUrl'),
     eventImageUrl: nullableValue('eventImageUrl'),
     rsvpImageUrl: nullableValue('rsvpImageUrl'),
@@ -315,6 +325,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     brideImageFile: fileValue('brideImageFile'),
     groomImageFile: fileValue('groomImageFile'),
     logoImageFile: fileValue('logoImageFile'),
+    fgLogoImageFile: fileValue('fgLogoImageFile'),
     closingImageFile: fileValue('closingImageFile'),
     eventImageFile: fileValue('eventImageFile'),
     rsvpImageFile: fileValue('rsvpImageFile'),
@@ -398,15 +409,42 @@ function fileExtension(file: File) {
     'image/png': 'png',
     'image/webp': 'webp',
     'image/gif': 'gif',
-    'image/avif': 'avif'
+    'image/avif': 'avif',
+    'image/svg+xml': 'svg'
   };
   const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '');
   return byType[file.type] || extension || 'jpg';
 }
 
+export function isSvgUpload(file: Pick<File, 'name' | 'type'>): boolean {
+  return file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || '');
+}
+
+export async function prepareMediaPayload(
+  file: File,
+  contentType: string
+): Promise<{ buffer: ArrayBuffer; blob: File | Blob; contentType: string }> {
+  if (isSvgUpload(file) || contentType === 'image/svg+xml') {
+    const cleanSvg = sanitizeSvgMarkup(await file.text());
+    const bytes = new TextEncoder().encode(cleanSvg);
+    const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    return {
+      buffer,
+      blob: new Blob([bytes], { type: 'image/svg+xml' }),
+      contentType: 'image/svg+xml'
+    };
+  }
+
+  return {
+    buffer: await file.arrayBuffer(),
+    blob: file,
+    contentType
+  };
+}
+
 function validateImageFile(file: File) {
-  if (!allowedImageTypes.includes(file.type)) {
-    throw new Error(`Unsupported image type for ${file.name}. Use JPG, PNG, WebP, GIF, or AVIF.`);
+  if (!allowedImageTypes.includes(file.type) && !isSvgUpload(file)) {
+    throw new Error(`Unsupported image type for ${file.name}. Use JPG, PNG, WebP, GIF, AVIF, or SVG.`);
   }
 
   if (file.size > maxUploadBytes) {
@@ -479,10 +517,10 @@ async function uploadImageFile(
 
   const cleanName = sanitizeFileName(file.name, fileExtension(file));
   const path = [slug, scope, cleanName].join('/');
+  const prepared = await prepareMediaPayload(file, file.type || (isSvgUpload(file) ? 'image/svg+xml' : 'image/webp'));
 
   if (isR2StorageConfigured()) {
-    const arrayBuffer = await file.arrayBuffer();
-    return await uploadToR2(path, arrayBuffer, file.type || 'image/webp');
+    return await uploadToR2(path, prepared.buffer, prepared.contentType);
   }
 
   await ensureStorageBucket(supabase);
@@ -490,10 +528,10 @@ async function uploadImageFile(
   const { error: uploadError } = await supabase
     .storage
     .from(storageBucket)
-    .upload(path, file, {
+    .upload(path, prepared.blob, {
       cacheControl: '31536000, immutable',
       upsert: true,
-      contentType: file.type
+      contentType: prepared.contentType
     });
 
   if (uploadError) throw toDashboardError(uploadError, `Failed to upload ${file.name}.`);
@@ -545,6 +583,7 @@ async function resolveUploadedImages(
     brideImageUrl,
     groomImageUrl,
     logoImageUrl,
+    fgLogoImageUrl,
     closingImageUrl,
     eventImageUrl,
     rsvpImageUrl,
@@ -568,6 +607,9 @@ async function resolveUploadedImages(
     input.logoImageFile
       ? uploadImageFile(supabase, input.slug, 'logo', input.logoImageFile)
       : Promise.resolve(input.logoImageUrl),
+    input.fgLogoImageFile
+      ? uploadImageFile(supabase, input.slug, 'fg-logo', input.fgLogoImageFile)
+      : Promise.resolve(input.fgLogoImageUrl),
     input.closingImageFile
       ? uploadImageFile(supabase, input.slug, 'closing', input.closingImageFile)
       : Promise.resolve(input.closingImageUrl),
@@ -594,6 +636,7 @@ async function resolveUploadedImages(
     brideImageUrl,
     groomImageUrl,
     logoImageUrl,
+    fgLogoImageUrl,
     closingImageUrl,
     eventImageUrl,
     rsvpImageUrl,
@@ -629,6 +672,7 @@ function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInput): The
     brideImage: input.brideImageUrl || undefined,
     groomImage: input.groomImageUrl || undefined,
     logoImage: input.logoImageUrl || undefined,
+    fgLogoImage: input.fgLogoImageUrl || undefined,
     closingImage: input.closingImageUrl || undefined,
     eventImage: input.eventImageUrl || undefined,
     rsvpImage: input.rsvpImageUrl || undefined,
@@ -664,7 +708,10 @@ function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInput): The
     closingMessage: input.thankYouMessage || undefined,
     heroEyebrow: input.heroEyebrow || undefined,
     verse: input.introVerse || undefined,
-    verseSource: input.introVerseSource || undefined
+    verseSource: input.introVerseSource || undefined,
+    fgLogoLabel: input.fgLogoImageUrl ? (input.fgLogoLabel || undefined) : undefined,
+    fgLogoLinkUrl: input.fgLogoImageUrl ? (input.fgLogoLinkUrl || undefined) : undefined,
+    fgLogoColorMode: input.fgLogoImageUrl ? input.fgLogoColorMode : undefined
   };
 
   Object.keys(content).forEach((key) => {
@@ -834,6 +881,7 @@ function collectAssetPaths(themeConfig: any) {
     extractStoragePath(assets.brideImage),
     extractStoragePath(assets.groomImage),
     extractStoragePath(assets.logoImage),
+    extractStoragePath(assets.fgLogoImage),
     extractStoragePath(assets.closingImage),
     extractStoragePath(assets.eventImage),
     extractStoragePath(assets.rsvpImage),

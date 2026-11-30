@@ -174,7 +174,10 @@ export function buildSanitizedThemeContent(
     participantIg: DEFAULT_INSTAGRAM_HANDLE,
     whatsappUrl: undefined,
     metaTitle: undefined,
-    metaDescription: undefined
+    metaDescription: undefined,
+    fgLogoLabel: undefined,
+    fgLogoLinkUrl: undefined,
+    fgLogoColorMode: undefined
   };
 
   if (isMetatah) {
@@ -284,6 +287,7 @@ export function sanitizeInvitationForAds(clientData: FullInvitationData): FullIn
       ...clientData.settings.theme_config,
       assets: {
         ...rawAssets,
+        fgLogoImage: undefined,
         heroVideo: hasHeroVideo ? rawAssets.heroVideo : undefined,
         videoUrl: videoSectionEnabled && hasVideoUrl ? rawAssets.videoUrl : undefined
       },

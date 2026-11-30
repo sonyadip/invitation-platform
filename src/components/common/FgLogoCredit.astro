@@ -1,0 +1,169 @@
+---
+import type { InvitationSettings } from '../../types';
+import { toCdnUrl } from '../../utils/cdn';
+import { formatSafeExternalUrl } from '../../utils/security';
+
+interface Props {
+  settings: InvitationSettings;
+  layout?: 'inline' | 'stacked';
+  align?: 'start' | 'center';
+  animate?: string;
+  animateDelay?: string;
+}
+
+const {
+  settings,
+  layout = 'inline',
+  align = 'start',
+  animate,
+  animateDelay
+} = Astro.props;
+
+const themeConfig = settings?.theme_config || ({} as InvitationSettings['theme_config']);
+const rawLogo = themeConfig?.assets?.fgLogoImage;
+const fgLogoImage = typeof rawLogo === 'string' && rawLogo.trim() ? toCdnUrl(rawLogo.trim()) : '';
+const fgLogoLabel = typeof themeConfig?.content?.fgLogoLabel === 'string'
+  ? themeConfig.content.fgLogoLabel.trim()
+  : '';
+const fgLogoLinkUrl = formatSafeExternalUrl(themeConfig?.content?.fgLogoLinkUrl);
+const isWhiteMode = themeConfig?.content?.fgLogoColorMode === 'white';
+const fgAlt = fgLogoLabel ? `${fgLogoLabel} Photographer` : 'Partner Fotografer';
+---
+
+{fgLogoImage ? (
+  <div class:list={['fg-brand-lockup', `fg-brand-lockup--${layout}`, `fg-brand-lockup--${align}`]}>
+    <slot />
+    {layout === 'inline' && <span class="fg-brand-lockup__divider" aria-hidden="true"></span>}
+    <div
+      class="fg-brand-lockup__partner"
+      data-animate={animate}
+      style={animateDelay ? `--animate-delay: ${animateDelay};` : undefined}
+    >
+      {fgLogoLabel && <span class="fg-brand-lockup__label">{fgLogoLabel}</span>}
+      {fgLogoLinkUrl ? (
+        <a
+          href={fgLogoLinkUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="fg-brand-lockup__link"
+          title={fgLogoLabel ? `${fgLogoLabel} — Photography Partner` : 'Photography Partner'}
+          data-track-fg-logo
+        >
+          <img
+            src={fgLogoImage}
+            alt={fgAlt}
+            class:list={['fg-brand-lockup__logo', { 'fg-brand-lockup__logo--white': isWhiteMode }]}
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
+      ) : (
+        <img
+          src={fgLogoImage}
+          alt={fgAlt}
+          class:list={['fg-brand-lockup__logo', { 'fg-brand-lockup__logo--white': isWhiteMode }]}
+          loading="lazy"
+          decoding="async"
+        />
+      )}
+    </div>
+  </div>
+) : (
+  <slot />
+)}
+
+<style>
+  .fg-brand-lockup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    max-width: 100%;
+  }
+
+  .fg-brand-lockup--start {
+    justify-content: flex-start;
+  }
+
+  .fg-brand-lockup--center {
+    justify-content: center;
+  }
+
+  .fg-brand-lockup--stacked {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .fg-brand-lockup__divider {
+    width: 1px;
+    height: 12px;
+    background-color: currentColor;
+    opacity: 0.35;
+    flex-shrink: 0;
+  }
+
+  .fg-brand-lockup__partner {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+  }
+
+  .fg-brand-lockup :global(.thankyou-section__brand-link) {
+    display: inline-flex !important;
+    align-items: center;
+    line-height: 0;
+  }
+
+  .fg-brand-lockup__label {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    opacity: 0.74;
+    white-space: nowrap;
+    transform: translateY(0.5px);
+  }
+
+  .fg-brand-lockup__link {
+    display: inline-flex;
+    align-items: center;
+    line-height: 0;
+    text-decoration: none;
+  }
+
+  .fg-brand-lockup__link:focus-visible {
+    outline: 1px solid currentColor;
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  .fg-brand-lockup img.fg-brand-lockup__logo {
+    display: block;
+    width: auto;
+    height: 14px;
+    max-width: 112px;
+    object-fit: contain;
+    flex-shrink: 0;
+    opacity: 0.92;
+    transition: opacity 0.2s ease;
+  }
+
+  .fg-brand-lockup--stacked img.fg-brand-lockup__logo {
+    height: 15px;
+    max-width: 128px;
+  }
+
+  .fg-brand-lockup img.fg-brand-lockup__logo.fg-brand-lockup__logo--white {
+    filter: brightness(0) invert(1);
+    opacity: 0.88;
+  }
+
+  .fg-brand-lockup__link:hover img.fg-brand-lockup__logo {
+    opacity: 1;
+  }
+</style>

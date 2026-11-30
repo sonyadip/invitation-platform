@@ -1553,6 +1553,10 @@ tr:nth-last-child(2) .dropdown-menu {
   flex-direction: column;
   gap: 6px;
 
+  &[hidden] {
+    display: none;
+  }
+
   label {
     font-size: 13px;
     font-weight: 500;

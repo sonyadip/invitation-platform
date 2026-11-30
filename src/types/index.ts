@@ -54,6 +54,8 @@ export interface ThemeConfig {
     heroVideo?: string;
     videoPoster?: string;
     posterImage?: string;
+    logoImage?: string;
+    fgLogoImage?: string;
     closingImage?: string;
     eventImage?: string;
     rsvpImage?: string;
@@ -72,6 +74,9 @@ export interface ThemeConfig {
     brideAddress?: string;
     heroEyebrow?: string;
     galleryVideoUrls?: string[];
+    fgLogoLabel?: string;
+    fgLogoLinkUrl?: string;
+    fgLogoColorMode?: 'original' | 'white';
     [key: string]: any;
   };
 }

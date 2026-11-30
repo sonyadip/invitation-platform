@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ClassicIntro from "../../components/common/ClassicIntro.astro";
 import SmartImage from "../../components/common/SmartImage.astro";
+import FgLogoCredit from "../../components/common/FgLogoCredit.astro";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import type { FullInvitationData } from '../../types';
 import { getPlatformSettings } from '../../services/platform-settings';
@@ -817,9 +818,11 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
             <p class="closing-row__message" data-animate="fade-up" style="--animate-delay: 340ms;">{closingMessage}</p>
             <h4 class="closing-row__names" data-animate="fade-up" style="--animate-delay: 460ms;">{wedding.groom_name} &amp; {wedding.bride_name}</h4>
             <footer class="thankyou-section__footer" data-animate="fade-up" style="--animate-delay: 580ms;">
-              <a href="https://senadda.id" target="_blank" rel="noopener noreferrer" title="Senadda - Undangan Digital Bali" class="thankyou-section__brand-link" data-track-vendor-site style="display: inline-block; line-height: 0;">
-                <SmartImage src="/images/senadda-logo.png" alt="Senadda - Undangan Digital Bali" class="thankyou-section__brand" />
-              </a>
+              <FgLogoCredit settings={settings} layout="inline" align="start">
+                <a href="https://senadda.id" target="_blank" rel="noopener noreferrer" title="Senadda - Undangan Digital Bali" class="thankyou-section__brand-link" data-track-vendor-site style="display: inline-block; line-height: 0;">
+                  <SmartImage src="/images/senadda-logo.png" alt="Senadda - Undangan Digital Bali" class="thankyou-section__brand" />
+                </a>
+              </FgLogoCredit>
               <div class="thankyou-section__socials">
                 <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="social-link" data-track-vendor-instagram>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">

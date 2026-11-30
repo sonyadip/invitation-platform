@@ -50,3 +50,66 @@ export async function hashPasswordSHA256(password: string): Promise<string> {
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
+
+/**
+ * Normalizes an external link or Instagram handle into a safe http(s) URL.
+ * Rejects dangerous protocols such as javascript: or data:.
+ */
+export function formatSafeExternalUrl(raw: string | null | undefined): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith('@')) {
+    const handle = trimmed.slice(1).trim().replace(/^\/+|\/+$/g, '');
+    return handle ? `https://www.instagram.com/${handle}` : null;
+  }
+
+  let candidate = trimmed;
+  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate)) {
+    if (/^[a-z0-9.-]+\.[a-z]{2,}(?:[/?#].*)?$/i.test(candidate)) {
+      candidate = `https://${candidate}`;
+    } else {
+      return null;
+    }
+  }
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Strips active scriptable elements and attributes from SVG markup before storage.
+ */
+export function sanitizeSvgMarkup(rawSvg: string): string {
+  const trimmed = String(rawSvg || '').trim();
+  if (!/<svg[\s>/]/i.test(trimmed)) {
+    throw new Error('Invalid SVG file: missing <svg> root element.');
+  }
+
+  const cleaned = trimmed
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\b[^>]*\/>/gi, '')
+    .replace(/<foreignObject\b[^>]*>[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/<(iframe|object|embed|meta)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(iframe|object|embed|meta)\b[^>]*\/>/gi, '')
+    .replace(/[\s/]+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*?(?=\s|\/?>))/gi, ' ')
+    .replace(
+      /[\s/]+(?:[a-z0-9_-]+:)?(?:href|src|action|formaction)\s*=\s*(?:"\s*(?:javascript|vbscript|data:(?:text\/html|image\/svg\+xml))[^"]*"|'\s*(?:javascript|vbscript|data:(?:text\/html|image\/svg\+xml))[^']*'|[^\s>]*?(?:javascript|vbscript|data:(?:text\/html|image\/svg\+xml))[^\s>]*?(?=\s|\/?>))/gi,
+      ' '
+    )
+    .replace(/(?:javascript|vbscript):/gi, '');
+
+  if (!/<svg[\s>]/i.test(cleaned)) {
+    throw new Error('Invalid SVG file.');
+  }
+
+  return cleaned;
+}

@@ -449,7 +449,10 @@ export function computeSnapshotDiff(
       { key: 'introVerse', label: 'Opening Verse / Quote', cat: 'theme' },
       { key: 'introVerseSource', label: 'Verse Source', cat: 'theme' },
       { key: 'giftDescription', label: 'Gift Instructions', cat: 'gifts' },
-      { key: 'thankYouMessage', label: 'Thank You Message', cat: 'theme' }
+      { key: 'thankYouMessage', label: 'Thank You Message', cat: 'theme' },
+      { key: 'fgLogoLabel', label: 'FG Logo Label', cat: 'theme' },
+      { key: 'fgLogoLinkUrl', label: 'FG Logo Link URL', cat: 'theme' },
+      { key: 'fgLogoColorMode', label: 'FG Logo Color Mode', cat: 'theme' }
     ];
 
     contentFields.forEach(({ key, label, cat }) => {
@@ -485,6 +488,7 @@ export function computeSnapshotDiff(
       { key: 'brideImage', label: 'Bride Photo' },
       { key: 'groomImage', label: 'Groom Photo' },
       { key: 'logoImage', label: 'Monogram Logo' },
+      { key: 'fgLogoImage', label: 'FG Logo (Fotografer)' },
       { key: 'closingImage', label: 'Closing Photo' },
       { key: 'eventImage', label: 'Event Banner' },
       { key: 'rsvpImage', label: 'RSVP Banner' },

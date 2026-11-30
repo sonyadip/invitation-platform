@@ -96,6 +96,7 @@ export interface SlugReportDetail {
       brideImage?: string;
       groomImage?: string;
       logoImage?: string;
+      fgLogoImage?: string;
       closingImage?: string;
       eventImage?: string;
       rsvpImage?: string;
@@ -777,6 +778,7 @@ export async function getSlugReportDetail(
         brideImage: assets.brideImage || '',
         groomImage: assets.groomImage || '',
         logoImage: assets.logoImage || '',
+        fgLogoImage: assets.fgLogoImage || '',
         closingImage: assets.closingImage || '',
         eventImage: assets.eventImage || '',
         rsvpImage: assets.rsvpImage || '',
@@ -801,7 +803,10 @@ export async function getSlugReportDetail(
         thankYouMessage: content.closingMessage || '',
         heroEyebrow: content.heroEyebrow || '',
         introVerse: content.verse || '',
-        introVerseSource: content.verseSource || ''
+        introVerseSource: content.verseSource || '',
+        fgLogoLabel: content.fgLogoLabel || '',
+        fgLogoLinkUrl: content.fgLogoLinkUrl || '',
+        fgLogoColorMode: content.fgLogoColorMode === 'white' ? 'white' : 'original'
       }
     } : null,
     galleryImages: ((galleryRes.data || []) as any[]).map((image) => ({

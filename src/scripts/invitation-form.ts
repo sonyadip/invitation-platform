@@ -164,6 +164,79 @@ function initCollapsibleSections() {
   document.getElementById('sidebar-collapse-btn')?.addEventListener('click', () => setAllCollapsed(true));
 }
 
+function initFgLogoPreview() {
+  const urlInput = document.querySelector<HTMLInputElement>('[data-fg-logo-url]');
+  const fileInput = document.querySelector<HTMLInputElement>('[data-fg-logo-file]');
+  const labelInput = document.querySelector<HTMLInputElement>('[data-fg-logo-label]');
+  const linkInput = document.querySelector<HTMLInputElement>('[data-fg-logo-link]');
+  const colorSelect = document.querySelector<HTMLSelectElement>('[data-fg-logo-color]');
+  const clearBtn = document.querySelector<HTMLButtonElement>('[data-fg-logo-clear]');
+  const previewBox = document.querySelector<HTMLElement>('[data-fg-logo-preview]');
+  const previewImg = document.querySelector<HTMLImageElement>('[data-fg-logo-preview-img]');
+  const previewLabel = document.querySelector<HTMLElement>('[data-fg-logo-preview-label]');
+
+  if (!urlInput || !previewBox || !previewImg) return;
+
+  let activeObjectUrl = '';
+
+  const syncPreview = () => {
+    const file = fileInput?.files?.[0];
+    let src = '';
+
+    if (file) {
+      if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+      activeObjectUrl = URL.createObjectURL(file);
+      src = activeObjectUrl;
+    } else {
+      src = urlInput.dataset.previewSrc && urlInput.value.trim() === (urlInput.dataset.initialUrl || '')
+        ? urlInput.dataset.previewSrc
+        : urlInput.value.trim();
+    }
+
+    const label = (labelInput?.value || '').trim();
+    const isWhite = colorSelect?.value === 'white';
+
+    if (previewLabel) {
+      previewLabel.textContent = label;
+      previewLabel.hidden = !label;
+    }
+
+    previewImg.style.filter = isWhite ? 'brightness(0) invert(1)' : 'none';
+
+    if (src) {
+      previewImg.src = src;
+      previewBox.hidden = false;
+      previewBox.style.display = '';
+    } else {
+      previewImg.removeAttribute('src');
+      previewBox.hidden = true;
+      previewBox.style.display = 'none';
+    }
+  };
+
+  urlInput.addEventListener('input', syncPreview);
+  fileInput?.addEventListener('change', syncPreview);
+  labelInput?.addEventListener('input', syncPreview);
+  colorSelect?.addEventListener('change', syncPreview);
+
+  clearBtn?.addEventListener('click', () => {
+    urlInput.value = '';
+    delete urlInput.dataset.previewSrc;
+    delete urlInput.dataset.initialUrl;
+    if (fileInput) fileInput.value = '';
+    if (labelInput) labelInput.value = '';
+    if (linkInput) linkInput.value = '';
+    if (colorSelect) colorSelect.value = 'original';
+    if (activeObjectUrl) {
+      URL.revokeObjectURL(activeObjectUrl);
+      activeObjectUrl = '';
+    }
+    syncPreview();
+  });
+
+  syncPreview();
+}
+
 export function initInvitationForm(options: InvitationFormOptions) {
   const form = document.getElementById(options.formId) as HTMLFormElement | null;
   const confirmDelete = Boolean(options.confirmDelete);
@@ -173,6 +246,7 @@ export function initInvitationForm(options: InvitationFormOptions) {
   }
 
   initSettingToggles();
+  initFgLogoPreview();
   if (options.enablePurchasePriceSync) initPurchasePriceSync();
   if (options.enableCollapsibles) initCollapsibleSections();
 
