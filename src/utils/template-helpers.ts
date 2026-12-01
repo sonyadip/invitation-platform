@@ -94,29 +94,37 @@ export const formatEventDate = (iso: string) => {
 
 export const padDatePart = (value: number): string => String(value).padStart(2, '0');
 
+const extractClockTime = (value?: string | null): { hour: number; minute: number; label: string } | null => {
+  const match = String(value || '').match(/(\d{1,2})[:.](\d{2})/);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return null;
+  return { hour, minute, label: `${padDatePart(hour)}:${padDatePart(minute)}` };
+};
+
 export const buildCalendarDate = (dateInput: string, timeInput?: string): string => {
   const date = new Date(dateInput);
-  const [hour = '09', minute = '00'] = timeInput && /^\d{1,2}:\d{2}$/.test(timeInput)
-    ? timeInput.split(':')
-    : ['09', '00'];
+  const ymd = isNaN(date.getTime())
+    ? String(dateInput || '').slice(0, 10).replace(/[^0-9-]/g, '')
+    : date.toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+  const dateCompact = ymd.replace(/-/g, '') || '20261222';
+  const parsed = extractClockTime(timeInput);
+  const hour = padDatePart(parsed ? parsed.hour : 9);
+  const minute = padDatePart(parsed ? parsed.minute : 0);
 
-  date.setHours(Number(hour), Number(minute), 0, 0);
-
-  return [
-    date.getFullYear(),
-    padDatePart(date.getMonth() + 1),
-    padDatePart(date.getDate()),
-    'T',
-    padDatePart(date.getHours()),
-    padDatePart(date.getMinutes()),
-    '00'
-  ].join('');
+  return `${dateCompact}T${hour}${minute}00`;
 };
 
 export const buildGoogleCalendarUrl = (wedding: Wedding, event: WeddingEvent): string => {
   if (!event || !wedding) return '#';
-  const startTime = /^\d{1,2}:\d{2}$/.test(event.start_time) ? event.start_time : '09:00';
-  const endTime = /^\d{1,2}:\d{2}$/.test(event.end_time) ? event.end_time : '11:00';
+  const parsedStart = extractClockTime(event.start_time);
+  const parsedEnd = extractClockTime(event.end_time);
+  const startTime = parsedStart ? parsedStart.label : '09:00';
+  const fallbackEndTime = parsedStart
+    ? (parsedStart.hour >= 22 ? '23:59' : `${padDatePart(parsedStart.hour + 2)}:${padDatePart(parsedStart.minute)}`)
+    : '11:00';
+  const endTime = parsedEnd ? parsedEnd.label : fallbackEndTime;
   const location = [event.venue_name, event.venue_address].filter(Boolean).join(', ');
   const params = new URLSearchParams({
     action: 'TEMPLATE',

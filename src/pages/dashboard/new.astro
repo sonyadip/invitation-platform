@@ -515,7 +515,7 @@ if (Astro.request.method === 'POST') {
               </div>
               <div class="field-group">
                 <label>Start Time</label>
-                <input type="time" name="eventStartTime" value={event.startTime} />
+                <input type="text" name="eventStartTime" value={event.startTime} placeholder="09:00 / 16:00 WITA" />
               </div>
               <div class="field-group">
                 <label>End Time</label>
@@ -829,7 +829,7 @@ if (Astro.request.method === 'POST') {
         </div>
         <div class="field-group">
           <label>Start Time</label>
-          <input type="time" name="eventStartTime" />
+          <input type="text" name="eventStartTime" placeholder="09:00 / 16:00 WITA" />
         </div>
         <div class="field-group">
           <label>End Time</label>

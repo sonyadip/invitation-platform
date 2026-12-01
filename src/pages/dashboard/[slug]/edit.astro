@@ -551,7 +551,7 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
                       <div class="form-grid">
                         <label>Event Name<input name="eventName" value={event.name} required={index === 0} placeholder="Wedding Ceremony" /></label>
                         <label>Date<input type="datetime-local" name="eventDate" value={toLocalInput(event.date)} required={index === 0} /></label>
-                        <label>Start Time<input type="time" name="eventStartTime" value={event.startTime} /></label>
+                        <label>Start Time<input type="text" name="eventStartTime" value={event.startTime} placeholder="09:00 / 16:00 WITA" /></label>
                         <label>End Time<input name="eventEndTime" value={event.endTime} placeholder="Finish" /></label>
                         <label>Venue Name<input name="eventVenueName" value={event.venueName} /></label>
                         <label>Google Maps URL<input name="eventMapsUrl" value={event.mapsUrl} /></label>
@@ -989,7 +989,7 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
         <div class="form-grid">
           <label>Event Name<input name="eventName" placeholder="Wedding Ceremony" /></label>
           <label>Date<input type="datetime-local" name="eventDate" /></label>
-          <label>Start Time<input type="time" name="eventStartTime" /></label>
+          <label>Start Time<input type="text" name="eventStartTime" placeholder="09:00 / 16:00 WITA" /></label>
           <label>End Time<input name="eventEndTime" placeholder="Finish" /></label>
           <label>Venue Name<input name="eventVenueName" /></label>
           <label>Google Maps URL<input name="eventMapsUrl" /></label>

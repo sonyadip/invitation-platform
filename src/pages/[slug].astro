@@ -74,7 +74,7 @@ if (isExpiredRaw) {
 
 if (shouldTrackInvitationView(settings, wedding.status, isMaintenance, isPasswordLocked, Astro.url, isExpiredRaw)) {
   const clientCtx = extractClientContext(Astro.request);
-  trackInvitationView({
+  const trackingPromise = trackInvitationView({
     weddingId: wedding.id,
     clientIp: getClientIp(Astro.request, Astro.clientAddress),
     userAgent: clientCtx.userAgent || 'Unknown',
@@ -85,8 +85,12 @@ if (shouldTrackInvitationView(settings, wedding.status, isMaintenance, isPasswor
     city: clientCtx.city,
     country: clientCtx.country,
     referrer: clientCtx.referrer,
+    hostname: Astro.url.hostname,
+    runtimeEnv: Astro.locals.runtime?.env,
     now
   }).catch(console.error);
+
+  Astro.locals.runtime?.waitUntil?.(trackingPromise);
 }
 
 const loadedTemplate = await loadTemplate(wedding.template);

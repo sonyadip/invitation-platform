@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getSupabaseAdmin } from '../../../lib/supabase-admin';
+import { syncGuestReadReceipt } from '../../../services/view-tracking';
 import { jsonResponse } from '../../../utils/http';
 import { isLiveTrackingEnvironment } from '../../../utils/analytics';
 
@@ -23,7 +24,7 @@ const ALLOWED_EVENTS = new Set([
   'click_vendor_site'
 ]);
 
-export const POST: APIRoute = async ({ request, url }) => {
+export const POST: APIRoute = async ({ request, url, locals }) => {
   try {
     if (!isLiveTrackingEnvironment(url.hostname)) {
       return jsonResponse({ success: true, ignored: 'local_environment' });
@@ -56,7 +57,8 @@ export const POST: APIRoute = async ({ request, url }) => {
       return jsonResponse({ error: 'Invalid or unsupported eventType' }, 400);
     }
 
-    const adminSupabase = await getSupabaseAdmin();
+    const runtimeEnv = locals.runtime?.env;
+    const adminSupabase = await getSupabaseAdmin(runtimeEnv);
     const twoSecondsAgo = new Date(Date.now() - 2000).toISOString();
     const sanitizedGuest = guestName ? String(guestName).trim().slice(0, 255) : null;
 
@@ -88,12 +90,23 @@ export const POST: APIRoute = async ({ request, url }) => {
       }
     }
 
-    const { error } = await adminSupabase.from('invitation_events').insert({
-      wedding_id: weddingId,
-      event_type: eventType,
-      guest_name: sanitizedGuest,
-      metadata: metadata && typeof metadata === 'object' ? metadata : {}
-    });
+    const [{ error }] = await Promise.all([
+      adminSupabase.from('invitation_events').insert({
+        wedding_id: weddingId,
+        event_type: eventType,
+        guest_name: sanitizedGuest,
+        metadata: metadata && typeof metadata === 'object' ? metadata : {}
+      }),
+      eventType === 'open_cover' && sanitizedGuest
+        ? syncGuestReadReceipt({
+            weddingId,
+            guestName: sanitizedGuest,
+            runtimeEnv,
+            adminSupabase,
+            onlyIfUnopened: true
+          })
+        : Promise.resolve()
+    ]);
 
     if (error) {
       console.warn('Analytics event tracking error:', error.message);

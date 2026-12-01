@@ -150,8 +150,21 @@ export async function getInvitationByDomainOrSlug(
       ? { ...wedding, wedding_date: aliasConfig.weddingDate }
       : wedding;
 
-    const resolvedEvents = (eventsRes.data || []).map((ev: any, index: number) => {
-      if (!aliasConfig || index !== 0) return ev;
+    const rawEvents = eventsRes.data || [];
+    const targetEventIndex = (() => {
+      if (!aliasConfig || rawEvents.length === 0) return -1;
+      const receptionIdx = rawEvents.findIndex((ev: any) => /resepsi|ngunduh/i.test(String(ev.event_name || '')));
+      return receptionIdx !== -1 ? receptionIdx : 0;
+    })();
+
+    const resolvedEvents = rawEvents.map((ev: any, index: number) => {
+      if (!aliasConfig) return ev;
+      const nextDate = aliasConfig.weddingDate
+        ? (ev.event_date ? `${aliasConfig.weddingDate.slice(0, 10)}${String(ev.event_date).slice(10)}` : aliasConfig.weddingDate)
+        : ev.event_date;
+      if (index !== targetEventIndex) {
+        return aliasConfig.weddingDate ? { ...ev, event_date: nextDate } : ev;
+      }
       return {
         ...ev,
         event_date: aliasConfig.weddingDate || ev.event_date,

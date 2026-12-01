@@ -7,6 +7,7 @@ declare namespace App {
     requestId?: string;
     runtime?: {
       env?: Record<string, string | undefined>;
+      waitUntil?: (promise: Promise<any>) => void;
     };
   }
 }
