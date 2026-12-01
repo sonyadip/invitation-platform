@@ -467,13 +467,13 @@ body.template-air {
     filter: grayscale(0%) contrast(1);
   }
 
-  .couple-swiss__item--bride-img {
+  .couple-swiss__item--groom-img {
     grid-column: 1 / 8;
     grid-row: 1;
     aspect-ratio: 4 / 5;
   }
 
-  .couple-swiss__item--bride-text {
+  .couple-swiss__item--groom-text {
     grid-column: 6 / 13;
     grid-row: 1;
     z-index: 2;
@@ -484,13 +484,13 @@ body.template-air {
     text-align: left;
   }
 
-  .couple-swiss__item--groom-img {
+  .couple-swiss__item--bride-img {
     grid-column: 6 / 13;
     grid-row: 1;
     aspect-ratio: 4 / 5;
   }
 
-  .couple-swiss__item--groom-text {
+  .couple-swiss__item--bride-text {
     grid-column: 1 / 8;
     grid-row: 1;
     z-index: 2;
@@ -523,7 +523,7 @@ body.template-air {
     z-index: 10;
   }
 
-  .vertical-role--left {
+  .vertical-role--right {
     grid-column: 9 / 13;
     grid-row: 1;
     align-self: center;
@@ -531,7 +531,7 @@ body.template-air {
     margin-bottom: 60px;
   }
 
-  .vertical-role--right {
+  .vertical-role--left {
     grid-column: 1 / 5;
     grid-row: 1;
     align-self: center;
@@ -1353,11 +1353,11 @@ body.template-air {
       margin: 0;
     }
 
-    .couple-swiss__item--bride-img {
+    .couple-swiss__item--groom-img {
       align-self: flex-start;
     }
 
-    .couple-swiss__item--groom-img {
+    .couple-swiss__item--bride-img {
       align-self: flex-end;
     }
 
@@ -1370,13 +1370,13 @@ body.template-air {
       z-index: 2;
     }
 
-    .couple-swiss__item--bride-text {
+    .couple-swiss__item--groom-text {
       align-self: flex-end;
       text-align: left;
       margin-top: -25%;
     }
 
-    .couple-swiss__item--groom-text {
+    .couple-swiss__item--bride-text {
       align-self: flex-start;
       text-align: right;
       margin-top: -25%;
@@ -1386,12 +1386,12 @@ body.template-air {
       position: absolute;
     }
 
-    .vertical-role--left {
+    .vertical-role--right {
       right: 8%;
       top: 140px;
     }
 
-    .vertical-role--right {
+    .vertical-role--left {
       left: 8%;
       top: 130px;
       margin-bottom: 0;

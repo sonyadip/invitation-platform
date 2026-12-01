@@ -319,7 +319,7 @@ const brideParentLines = buildCoupleLines(
                 <div class="couple-swiss__item couple-swiss__item--groom-img" data-animate="fade-up" style="--animate-delay: 100ms;">
                   <SmartImage src={groomImage} alt={wedding.groom_name} loading="lazy" />
                 </div>
-                <div class="couple-swiss__item couple-swiss__item--groom-text" data-animate="fade-right" style="--animate-delay: 250ms;">
+                <div class="couple-swiss__item couple-swiss__item--groom-text" data-animate="fade-left" style="--animate-delay: 250ms;">
                   <h4 data-animate="fade-up">{wedding.groom_full_name}</h4>
                   <p class="parents" data-animate="fade-up">
                     {groomParentLines.map((line) => (
@@ -358,7 +358,7 @@ const brideParentLines = buildCoupleLines(
                 <div class="couple-swiss__item couple-swiss__item--bride-img" data-animate="fade-up" style="--animate-delay: 100ms;">
                   <SmartImage src={brideImage} alt={wedding.bride_name} loading="lazy" />
                 </div>
-                <div class="couple-swiss__item couple-swiss__item--bride-text" data-animate="fade-left" style="--animate-delay: 250ms;">
+                <div class="couple-swiss__item couple-swiss__item--bride-text" data-animate="fade-right" style="--animate-delay: 250ms;">
                   <h4 data-animate="fade-up">{wedding.bride_full_name}</h4>
                   <p class="parents" data-animate="fade-up">
                     {brideParentLines.map((line) => (
