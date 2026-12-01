@@ -172,16 +172,23 @@ const slugOptions = [
   
   <script is:inline define:vars={{ initialGuests, initialTemplates, weddingId, slug, isMetatah, doubleEventEnabled, eventOptions }}>
     document.addEventListener('DOMContentLoaded', () => {
+      function mapGuestRecord(raw) {
+        const rawGroup = String(raw?.eventGroup ?? raw?.event_group ?? '').trim().toLowerCase();
+        const eventGroup = /^event_[a-z]$/.test(rawGroup) ? rawGroup : 'event_a';
+        return {
+          id: raw.id,
+          name: raw.guestName || raw.guest_name || raw.name || '',
+          phone: raw.phone || '',
+          eventGroup,
+          openedAt: raw.openedAt ?? raw.opened_at ?? null,
+          lastOpenedAt: raw.lastOpenedAt ?? raw.last_opened_at ?? null,
+          openCount: Number(raw.openCount ?? raw.open_count ?? 0),
+          createdAt: raw.createdAt ?? raw.created_at ?? null
+        };
+      }
+
       const guestsContainer = document.querySelector('.kirim-guests');
-      let guestsData = initialGuests.map(g => ({
-        id: g.id,
-        name: g.guestName || g.name,
-        phone: g.phone,
-        eventGroup: g.eventGroup === 'event_b' ? 'event_b' : 'event_a',
-        openedAt: g.openedAt || null,
-        lastOpenedAt: g.lastOpenedAt || null,
-        openCount: Number(g.openCount || 0)
-      }));
+      let guestsData = initialGuests.map(mapGuestRecord);
       
       let activeStatusFilter = 'all';
       let activeEventFilter = 'all';
@@ -204,6 +211,7 @@ const slugOptions = [
       function formatShortDate(isoStr) {
         if (!isoStr) return '';
         const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return '';
         return d.toLocaleDateString('id-ID', {
           day: 'numeric',
           month: 'short',
@@ -336,6 +344,10 @@ const slugOptions = [
           const eventBadge = doubleEventEnabled
             ? `<span class="guest-event-pill guest-event-pill--${escapeHtml(guest.eventGroup || 'event_a')}">${escapeHtml(eventShortLabels[guest.eventGroup] || eventShortLabels.event_a || 'Event A')}</span>`
             : '';
+          const addedText = formatShortDate(guest.createdAt);
+          const addedAtHtml = addedText
+            ? `<span class="kirim-guests__created" title="Ditambahkan pada ${escapeHtml(new Date(guest.createdAt).toLocaleString('id-ID', { timeZone: 'Asia/Makassar' }))}">Ditambahkan ${escapeHtml(addedText)}</span>`
+            : '';
 
           newRow.innerHTML = `
               <div class="kirim-guests__info">
@@ -344,13 +356,35 @@ const slugOptions = [
                   ${statusBadge}
                   ${eventBadge}
                 </div>
+                ${addedAtHtml}
               </div>
               <div class="kirim-guests__actions">
-                <button class="kirim-guests__btn-copy">Salin</button>
+                <button
+                  type="button"
+                  class="kirim-guests__btn-copy"
+                  title="Salin pesan &amp; link undangan"
+                  aria-label="Salin undangan ${escapeHtml(guest.name)}"
+                >
+                  <span class="material-symbols-outlined kirim-guests__action-icon" aria-hidden="true">content_copy</span>
+                  <span class="kirim-guests__action-label">Salin</span>
+                </button>
                 ${waButtonHtml}
-                <button type="button" class="kirim-guests__btn-edit">Edit</button>
-                <button class="kirim-guests__btn-delete">
-                  <span class="material-symbols-outlined kirim-guests__delete-icon">close</span>
+                <button
+                  type="button"
+                  class="kirim-guests__btn-edit"
+                  title="Edit tamu"
+                  aria-label="Edit tamu ${escapeHtml(guest.name)}"
+                >
+                  <span class="material-symbols-outlined kirim-guests__action-icon" aria-hidden="true">edit</span>
+                  <span class="kirim-guests__action-label">Edit</span>
+                </button>
+                <button
+                  type="button"
+                  class="kirim-guests__btn-delete"
+                  title="Hapus tamu"
+                  aria-label="Hapus tamu ${escapeHtml(guest.name)}"
+                >
+                  <span class="material-symbols-outlined kirim-guests__delete-icon" aria-hidden="true">close</span>
                 </button>
               </div>
           `;
@@ -660,15 +694,7 @@ Om Shanti, Shanti, Shanti, Om.`
           });
           const result = await response.json();
           if (result.success && result.item) {
-            guestsData.unshift({
-              id: result.item.id,
-              name: result.item.guest_name,
-              phone: result.item.phone,
-              eventGroup: result.item.event_group === 'event_b' ? 'event_b' : 'event_a',
-              openedAt: result.item.opened_at || null,
-              lastOpenedAt: result.item.last_opened_at || null,
-              openCount: Number(result.item.open_count || 0)
-            });
+            guestsData.unshift(mapGuestRecord(result.item));
             
             addInput.value = '';
             if (addWaInput) addWaInput.value = '';
@@ -753,14 +779,7 @@ Om Shanti, Shanti, Shanti, Om.`
               const result = await res.json();
               if (result.success && result.item) {
                 guestsData = guestsData.map((g) =>
-                  String(g.id) === String(id)
-                    ? {
-                        ...g,
-                        name: result.item.guest_name,
-                        phone: result.item.phone,
-                        eventGroup: result.item.event_group === 'event_b' ? 'event_b' : 'event_a'
-                      }
-                    : g
+                  String(g.id) === String(id) ? mapGuestRecord(result.item) : g
                 );
                 editingGuestId = null;
                 applyFilters();
@@ -828,9 +847,16 @@ Om Shanti, Shanti, Shanti, Om.`
                 text = text.replace(/\[LINK\]/g, guestLink);
                 
                 navigator.clipboard.writeText(text).then(() => {
-                   const originalText = copyBtn.innerText;
-                   copyBtn.innerText = 'Tersalin!';
-                   setTimeout(() => { copyBtn.innerText = originalText; }, 2000);
+                   const iconEl = copyBtn.querySelector('.kirim-guests__action-icon');
+                   const labelEl = copyBtn.querySelector('.kirim-guests__action-label');
+                   if (iconEl) iconEl.textContent = 'check';
+                   if (labelEl) labelEl.textContent = 'Tersalin!';
+                   copyBtn.classList.add('is-copied');
+                   setTimeout(() => {
+                     if (iconEl) iconEl.textContent = 'content_copy';
+                     if (labelEl) labelEl.textContent = 'Salin';
+                     copyBtn.classList.remove('is-copied');
+                   }, 2000);
                 });
              }
              return;
@@ -986,15 +1012,7 @@ Om Shanti, Shanti, Shanti, Om.`
 
             const result = await response.json();
             if (result.success && Array.isArray(result.items)) {
-              const newGuests = result.items.map(item => ({
-                id: item.id,
-                name: item.guest_name,
-                phone: item.phone,
-                eventGroup: item.event_group === 'event_b' ? 'event_b' : 'event_a',
-                openedAt: item.opened_at || null,
-                lastOpenedAt: item.last_opened_at || null,
-                openCount: Number(item.open_count || 0)
-              }));
+              const newGuests = result.items.map(mapGuestRecord);
 
               guestsData = [...newGuests, ...guestsData];
               applyFilters();

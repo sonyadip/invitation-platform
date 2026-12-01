@@ -2189,8 +2189,8 @@ button, input, textarea, select {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 10px;
-  padding: 14px 0;
+  gap: 8px;
+  padding: 12px 0;
   min-width: 0;
 
   @media (min-width: 640px) {
@@ -2239,7 +2239,15 @@ button, input, textarea, select {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  margin-top: 6px;
+  margin-top: 4px;
+}
+.kirim-guests__created {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 400;
+  color: #71717a;
+  line-height: 1.3;
 }
 .guest-event-pill {
   display: inline-flex;
@@ -2389,37 +2397,85 @@ button, input, textarea, select {
 }
 .kirim-guests__actions {
   .kirim-guests__btn-copy,
-  .kirim-guests__btn-edit,
-  .kirim-guests__btn-wa {
-    flex: 1 1 0;
-    min-height: 36px;
+  .kirim-guests__btn-edit {
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 6px 10px;
+    gap: 4px;
+    padding: 0;
     border-radius: 8px;
-    font-size: 12.5px;
+    font-size: 12px;
     white-space: nowrap;
     text-align: center;
     box-sizing: border-box;
 
     @media (min-width: 640px) {
-      flex: 0 0 auto;
+      width: auto;
+      height: auto;
       min-height: 0;
       padding: 6px 12px;
       border-radius: 6px;
-      font-size: 12px;
+    }
+  }
+
+  .kirim-guests__action-icon {
+    font-size: 16px;
+    line-height: 1;
+    display: inline-flex;
+
+    @media (min-width: 640px) {
+      display: none;
+    }
+  }
+
+  .kirim-guests__action-label {
+    display: none;
+
+    @media (min-width: 640px) {
+      display: inline;
+    }
+  }
+
+  .kirim-guests__btn-copy.is-copied {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+    color: #059669;
+  }
+
+  .kirim-guests__btn-wa {
+    flex: 0 0 auto;
+    height: 34px;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    white-space: nowrap;
+    text-align: center;
+    box-sizing: border-box;
+
+    @media (min-width: 640px) {
+      height: auto;
+      min-height: 0;
+      padding: 6px 12px;
+      border-radius: 6px;
     }
   }
 
   .kirim-guests__btn-delete {
     flex: 0 0 auto;
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     border: 1px solid #f4f4f5;
     border-radius: 8px;
     background: #fafafa;
-    margin-left: 2px;
+    margin-left: 0;
 
     @media (min-width: 640px) {
       width: auto;
