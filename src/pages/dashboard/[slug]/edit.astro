@@ -12,6 +12,7 @@ import { listTemplateKeys } from '../../../templates/registry';
 import { getPlatformSettings, getTemplateHalfPrice } from '../../../services/platform-settings';
 import { generateSetupToken } from '../../../utils/token';
 import { toCdnUrl } from '../../../utils/cdn';
+import { getEventSessionLabels } from '../../../utils/template-helpers';
 import { supabase } from '../../../lib/supabase';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 
@@ -137,6 +138,7 @@ const galleryImageUrls = detail.galleryImages.map((image) => image.imageUrl);
 const sliderImageUrls = assets.sliderImages || [];
 const galleryVideoUrls = content.galleryVideoUrls || [];
 const eventValues = detail.events;
+const eventSessionLabels = getEventSessionLabels(content, eventValues.length);
 const storyValues = detail.wedding.story.length ? detail.wedding.story : [];
 const giftValues = detail.gifts.length
   ? detail.gifts.map((gift) => ({
@@ -337,11 +339,11 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
                   <div class="security-card__top">
                     <label class="checkbox-label">
                       <input type="checkbox" name="doubleEventEnabled" id="doubleEventToggle" checked={settings?.doubleEventEnabled ?? false} />
-                      <span class="checkbox-text">Aktifkan Double Event (Pisah Tamu ke Event A / Event B)</span>
+                      <span class="checkbox-text">Aktifkan Filter Event / Sesi per Tamu (Multi-Session)</span>
                     </label>
-                    <span class="security-badge">1 Link · 2 Sesi</span>
+                    <span class="security-badge">1 Link · Per Sesi</span>
                   </div>
-                  <p class="hint" style="margin: 0;">Tamu memakai 1 link <code>/{detail.wedding.slug}?to=Nama</code>. Event otomatis mengikuti pilihan Event A (Event 1) atau Event B (Event 2) di halaman Kirim Undangan. Tamu yang tidak terdaftar otomatis mendapat <strong>Event A (Default)</strong>.</p>
+                  <p class="hint" style="margin: 0;">Tamu memakai 1 link <code>/{detail.wedding.slug}?to=Nama</code>. Jadwal acara otomatis mengikuti sesi tamu yang dipilih di Kirim Undangan (mendukung 2, 3, atau lebih event). Tamu belum terdaftar otomatis mendapat <strong>Event A (Default)</strong>. Isi <strong>Label Sesi</strong> langsung pada tiap Event di bawah.</p>
                 </div>
 
                 <div class="security-card">
@@ -574,14 +576,6 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
                   <label class="wide">Event Section Header Image URL<input name="eventImageUrl" value={assets.eventImage || ''} placeholder="https://example.com/event.jpg" /></label>
                   <label class="wide">Upload Event Header Image<input type="file" name="eventImageFile" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" /></label>
                 </div>
-                <div class="security-card" data-double-event-labels hidden={!(settings?.doubleEventEnabled ?? false)} style="margin-bottom: 18px;">
-                  <strong style="font-size: 13px; color: #0f172a;">Pengaturan Label Sesi (Double Event Aktif)</strong>
-                  <p class="hint" style="margin: 0;">Beri nama jelas untuk Event A &amp; Event B agar mudah dipilih saat menambah tamu (contoh: <em>Sesi Siang</em> &amp; <em>Sesi Sore</em>). Jika acara sama dan hanya beda jam, isi Nama &amp; Alamat yang sama pada Event 1 &amp; Event 2 lalu bedakan Date &amp; Start Time.</p>
-                  <div class="form-grid">
-                    <label>Label Event A (Default)<input name="eventALabel" value={content.eventALabel || ''} placeholder="Contoh: Sesi Siang" /></label>
-                    <label>Label Event B<input name="eventBLabel" value={content.eventBLabel || ''} placeholder="Contoh: Sesi Sore" /></label>
-                  </div>
-                </div>
                 <div class="event-list" id="events_container">
                   {eventValues.map((event, index) => (
                     <fieldset class="event-card repeater-item">
@@ -592,6 +586,7 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
                       <div class="form-grid">
                         <label>Event Name<input name="eventName" value={event.name} required={index === 0} placeholder="Wedding Ceremony" /></label>
                         <label>Date<input type="datetime-local" name="eventDate" value={toLocalInput(event.date)} required={index === 0} /></label>
+                        <label class="wide" data-session-label-field hidden={!(settings?.doubleEventEnabled ?? false)}>Label Sesi / Event (untuk Pilihan Tamu)<input type="text" name="eventSessionLabel" value={eventSessionLabels[index] || ''} placeholder="Contoh: Sesi Siang / Sesi Sore / VIP (kosongkan jika mengikuti Event Name)" /></label>
                         <label>Start Time<input type="text" name="eventStartTime" value={event.startTime} placeholder="09:00 / 16:00 WITA" /></label>
                         <label>End Time<input name="eventEndTime" value={event.endTime} placeholder="Finish" /></label>
                         <label>Venue Name<input name="eventVenueName" value={event.venueName} /></label>
@@ -1033,6 +1028,7 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
         <div class="form-grid">
           <label>Event Name<input name="eventName" placeholder="Wedding Ceremony" /></label>
           <label>Date<input type="datetime-local" name="eventDate" /></label>
+          <label class="wide" data-session-label-field hidden={!(settings?.doubleEventEnabled ?? false)}>Label Sesi / Event (untuk Pilihan Tamu)<input type="text" name="eventSessionLabel" placeholder="Contoh: Sesi Siang / Sesi Sore / VIP (kosongkan jika mengikuti Event Name)" /></label>
           <label>Start Time<input type="text" name="eventStartTime" placeholder="09:00 / 16:00 WITA" /></label>
           <label>End Time<input name="eventEndTime" placeholder="Finish" /></label>
           <label>Venue Name<input name="eventVenueName" /></label>

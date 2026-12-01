@@ -487,6 +487,18 @@ export function computeSnapshotDiff(
       }
     });
 
+    const oldSessionsStr = Array.isArray(oldContent.sessionLabels) ? oldContent.sessionLabels.filter(Boolean).join(', ') : '';
+    const newSessionsStr = Array.isArray(newContent.sessionLabels) ? newContent.sessionLabels.filter(Boolean).join(', ') : '';
+    if (oldSessionsStr !== newSessionsStr) {
+      diffs.push({
+        field: 'content.sessionLabels',
+        label: 'Event Session Labels',
+        category: 'couple',
+        oldValue: oldSessionsStr || '(Empty)',
+        newValue: newSessionsStr || '(Empty)'
+      });
+    }
+
     const oldAssets = (oldS.theme_config as any)?.assets || {};
     const newAssets = (newS.theme_config as any)?.assets || {};
     const oldCss = (oldS.theme_config as any)?.customCss || '';

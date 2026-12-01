@@ -8,7 +8,7 @@ if (!session || (session.role === 'client' && session.slug !== slug)) {
 
 import ClientLayout from "../../../layouts/ClientLayout.astro";
 import { getSlugReportDetail } from "../../../services/dashboard-report";
-import { buildGuestEventOptions } from "../../../utils/template-helpers";
+import { buildGuestEventOptions, getEventSessionLabels } from "../../../utils/template-helpers";
 
 const report = await getSlugReportDetail(slug, new Date(), {
   includeAnalytics: false,
@@ -31,10 +31,7 @@ const privateGuestOnly = Boolean(report.settings?.privateGuestOnly);
 const schemaMissingGuestEvents = Boolean(report.schemaMissingGuestEvents);
 const eventOptions = buildGuestEventOptions(
   (report.events || []).map((e) => ({ event_name: e.name, start_time: e.startTime })),
-  {
-    eventALabel: report.settings?.content?.eventALabel,
-    eventBLabel: report.settings?.content?.eventBLabel
-  }
+  getEventSessionLabels(report.settings?.content, report.events?.length || 0)
 );
 const rawAliases = (report.settings?.content?.slugAliases && typeof report.settings.content.slugAliases === 'object')
   ? (report.settings.content.slugAliases as Record<string, any>)
@@ -134,35 +131,32 @@ const slugOptions = [
         </div>
       )}
 
-      <div class="kirim-filter-search">
-        <span class="material-symbols-outlined kirim-filter-search__icon" aria-hidden="true">search</span>
-        <input
-          type="search"
-          id="guest-list-search"
-          class="form-input kirim-filter-search__input"
-          placeholder="Cari tamu di daftar (nama / no WA)..."
-          autocomplete="off"
-        />
-      </div>
-
-      {doubleEventEnabled && (
-        <div class="guest-event-filters" id="guest-event-filters" style="display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-          <button type="button" class="filter-btn filter-btn--active" data-event-group="all">
-            Semua Sesi (<span id="event-count-all">0</span>)
-          </button>
-          <button type="button" class="filter-btn filter-btn--outline" data-event-group="event_a">
-            {eventOptions[0].shortLabel} (<span id="event-count-a">0</span>)
-          </button>
-          <button type="button" class="filter-btn filter-btn--outline" data-event-group="event_b">
-            {eventOptions[1].shortLabel} (<span id="event-count-b">0</span>)
-          </button>
+      <div class={`kirim-filter-toolbar ${doubleEventEnabled ? 'kirim-filter-toolbar--double' : ''}`}>
+        <div class="kirim-filter-search">
+          <span class="material-symbols-outlined kirim-filter-search__icon" aria-hidden="true">search</span>
+          <input
+            type="search"
+            id="guest-list-search"
+            class="form-input kirim-filter-search__input"
+            placeholder="Cari tamu (nama / WA)..."
+            autocomplete="off"
+          />
         </div>
-      )}
 
-      <div class="guest-status-filters" id="guest-status-filters" style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
-        <button class="filter-btn filter-btn--active" data-status="all">Semua (<span id="count-all">0</span>)</button>
-        <button class="filter-btn filter-btn--outline" data-status="opened">Sudah Dibuka (<span id="count-opened">0</span>)</button>
-        <button class="filter-btn filter-btn--outline" data-status="unopened">Belum Dibuka (<span id="count-unopened">0</span>)</button>
+        {doubleEventEnabled && (
+          <select id="guest-event-filters" class="form-input kirim-filter-select" aria-label="Filter Event / Sesi">
+            <option value="all" selected>Semua Sesi (0)</option>
+            {eventOptions.map((opt) => (
+              <option value={opt.value}>{opt.shortLabel} (0)</option>
+            ))}
+          </select>
+        )}
+
+        <select id="guest-status-filters" class="form-input kirim-filter-select" aria-label="Filter Status Buka">
+          <option value="all" selected>Semua (0)</option>
+          <option value="opened">Sudah Dibuka (0)</option>
+          <option value="unopened">Belum Dibuka (0)</option>
+        </select>
       </div>
 
       <div class="kirim-guests" id="kirim-guests-container">
@@ -235,15 +229,21 @@ const slugOptions = [
       function updateFilterCounts() {
         const query = getGuestSearchQuery();
         const searchMatched = guestsData.filter((g) => matchesSearchQuery(g, query));
-        const countEventA = searchMatched.filter((g) => (g.eventGroup || 'event_a') === 'event_a').length;
-        const countEventB = searchMatched.filter((g) => g.eventGroup === 'event_b').length;
 
-        const evAllEl = document.getElementById('event-count-all');
-        const evAEl = document.getElementById('event-count-a');
-        const evBEl = document.getElementById('event-count-b');
-        if (evAllEl) evAllEl.textContent = searchMatched.length;
-        if (evAEl) evAEl.textContent = countEventA;
-        if (evBEl) evBEl.textContent = countEventB;
+        const eventFilterSelect = document.getElementById('guest-event-filters');
+        if (eventFilterSelect) {
+          const eventLabelMap = Object.fromEntries([
+            ['all', 'Semua Sesi'],
+            ...(eventOptions || []).map((opt) => [opt.value, opt.shortLabel])
+          ]);
+          Array.from(eventFilterSelect.options).forEach((optEl) => {
+            const val = optEl.value;
+            const count = val === 'all'
+              ? searchMatched.length
+              : searchMatched.filter((g) => (g.eventGroup || 'event_a') === val).length;
+            optEl.textContent = `${eventLabelMap[val] || val} (${count})`;
+          });
+        }
 
         const eventScoped = activeEventFilter === 'all'
           ? searchMatched
@@ -252,12 +252,15 @@ const slugOptions = [
         const opened = eventScoped.filter((g) => Boolean(g.openedAt)).length;
         const unopened = total - opened;
 
-        const countAll = document.getElementById('count-all');
-        const countOpened = document.getElementById('count-opened');
-        const countUnopened = document.getElementById('count-unopened');
-        if (countAll) countAll.textContent = total;
-        if (countOpened) countOpened.textContent = opened;
-        if (countUnopened) countUnopened.textContent = unopened;
+        const statusFilterSelect = document.getElementById('guest-status-filters');
+        if (statusFilterSelect) {
+          const countsByStatus = { all: total, opened, unopened };
+          const statusLabelMap = { all: 'Semua', opened: 'Sudah Dibuka', unopened: 'Belum Dibuka' };
+          Array.from(statusFilterSelect.options).forEach((optEl) => {
+            const val = optEl.value;
+            optEl.textContent = `${statusLabelMap[val] || val} (${countsByStatus[val] ?? 0})`;
+          });
+        }
       }
 
       function applyFilters() {
@@ -566,10 +569,9 @@ Om Shanti, Shanti, Shanti, Om.`
         });
       }
 
-      function bindFilterGroup(containerId, attrName, onSelect) {
-        const container = document.getElementById(containerId);
-        if (!container) return;
-        const btns = container.querySelectorAll('.filter-btn');
+      const sessionLinkContainer = document.getElementById('session-link-filters');
+      if (sessionLinkContainer) {
+        const btns = sessionLinkContainer.querySelectorAll('.filter-btn');
         btns.forEach((btn) => {
           btn.addEventListener('click', () => {
             btns.forEach((b) => {
@@ -578,28 +580,30 @@ Om Shanti, Shanti, Shanti, Om.`
             });
             btn.classList.add('filter-btn--active');
             btn.classList.remove('filter-btn--outline');
-            onSelect(btn.getAttribute(attrName) || '');
+            activeSlug = btn.getAttribute('data-target-slug') || slug;
           });
         });
       }
 
-      bindFilterGroup('session-link-filters', 'data-target-slug', (val) => {
-        activeSlug = val || slug;
-      });
+      const eventFilterSelect = document.getElementById('guest-event-filters');
+      if (eventFilterSelect) {
+        eventFilterSelect.addEventListener('change', () => {
+          activeEventFilter = eventFilterSelect.value || 'all';
+          applyFilters();
+          currentPage = 1;
+          renderGuests();
+        });
+      }
 
-      bindFilterGroup('guest-event-filters', 'data-event-group', (val) => {
-        activeEventFilter = val || 'all';
-        applyFilters();
-        currentPage = 1;
-        renderGuests();
-      });
-
-      bindFilterGroup('guest-status-filters', 'data-status', (val) => {
-        activeStatusFilter = val || 'all';
-        applyFilters();
-        currentPage = 1;
-        renderGuests();
-      });
+      const statusFilterSelect = document.getElementById('guest-status-filters');
+      if (statusFilterSelect) {
+        statusFilterSelect.addEventListener('change', () => {
+          activeStatusFilter = statusFilterSelect.value || 'all';
+          applyFilters();
+          currentPage = 1;
+          renderGuests();
+        });
+      }
 
       const guestFilterSearchInput = document.getElementById('guest-list-search');
       if (guestFilterSearchInput) {
@@ -871,10 +875,12 @@ Om Shanti, Shanti, Shanti, Om.`
           const XLSX = window.XLSX;
           const rows = doubleEventEnabled
             ? [
-                ['Nama', 'No. WA', 'Event / Sesi (A / B)'],
-                ['Budi Santoso', '08123456789', 'A'],
-                ['Siti Rahayu', '08987654321', 'B'],
-                ['Ahmad Fauzi', '08567891234', eventShortLabels.event_b || 'B']
+                ['Nama', 'No. WA', 'Event / Sesi'],
+                ...(eventOptions || []).map((opt, idx) => [
+                  ['Budi Santoso', 'Siti Rahayu', 'Ahmad Fauzi', 'Dewi Lestari'][idx] || `Tamu Contoh ${idx + 1}`,
+                  ['08123456789', '08987654321', '08567891234', '08112233445'][idx] || '081234567890',
+                  opt.shortLabel
+                ])
               ]
             : [
                 ['Nama', 'No. WA'],

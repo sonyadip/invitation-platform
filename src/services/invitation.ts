@@ -2,7 +2,9 @@ import { supabase } from '../lib/supabase';
 import { getSupabaseAdmin } from '../lib/supabase-admin';
 import type { FullInvitationData, GuestEventGroup, LoveStoryItem, SlugAliasConfig } from '../types';
 import {
+  buildGuestEventOptions,
   decodeHtmlEntities,
+  getEventSessionLabels,
   isMissingColumnError,
   normalizeEventGroup,
   normalizeGuestNameKey
@@ -258,13 +260,16 @@ export async function getInvitationByDomainOrSlug(
         ? [mappedAliasEvents[targetEventIndex]]
         : mappedAliasEvents;
     } else if (doubleEventEnabled && rawEvents.length > 0) {
-      const targetGroup = normalizeEventGroup(matchedGuest?.event_group);
-      const selectedEvent = targetGroup === 'event_b' && rawEvents.length > 1
-        ? rawEvents[1]
-        : rawEvents[0];
-      resolvedEvents = [selectedEvent];
-      if (selectedEvent?.event_date) {
-        resolvedWedding.wedding_date = selectedEvent.event_date;
+      const sessionLabels = getEventSessionLabels(settingsRes.data?.theme_config?.content, rawEvents.length);
+      const eventOptions = buildGuestEventOptions(rawEvents, sessionLabels);
+      const targetGroup = normalizeEventGroup(matchedGuest?.event_group, eventOptions);
+      const matchedOption = eventOptions.find((opt) => opt.value === targetGroup) || eventOptions[0];
+      const groupedEvents = matchedOption.eventIndices
+        .map((idx) => rawEvents[idx])
+        .filter(Boolean);
+      resolvedEvents = groupedEvents.length > 0 ? groupedEvents : [rawEvents[0]];
+      if (resolvedEvents[0]?.event_date) {
+        resolvedWedding.wedding_date = resolvedEvents[0].event_date;
       }
     } else {
       resolvedEvents = rawEvents;

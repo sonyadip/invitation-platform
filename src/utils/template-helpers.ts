@@ -488,22 +488,34 @@ export const resolveInvitationSeo = (options: {
   };
 };
 
-export type GuestEventGroup = 'event_a' | 'event_b';
+export type GuestEventGroup = string;
 
 export function normalizeGuestNameKey(name: unknown): string {
   return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-export function normalizeEventGroup(
-  value: unknown,
-  customLabels?: { eventALabel?: string; eventBLabel?: string }
-): GuestEventGroup {
-  const raw = normalizeGuestNameKey(value);
-  if (!raw) return 'event_a';
-  if (raw === 'event_b' || raw === 'event b' || raw === 'b' || raw === '2') return 'event_b';
-  const labelB = normalizeGuestNameKey(customLabels?.eventBLabel);
-  if (labelB && (raw === labelB || raw.includes(labelB))) return 'event_b';
-  return 'event_a';
+export function getEventGroupKey(index: number): GuestEventGroup {
+  if (index >= 0 && index < 26) {
+    return `event_${String.fromCharCode(97 + index)}`;
+  }
+  return `event_${Math.max(1, index + 1)}`;
+}
+
+export function getEventGroupCode(group: string): string {
+  const match = /^event_([a-z0-9]+)$/i.exec(String(group || '').trim());
+  return match ? `Event ${match[1].toUpperCase()}` : 'Event A';
+}
+
+export function getEventSessionLabels(content: any, minCount = 2): string[] {
+  const stored = Array.isArray(content?.sessionLabels) ? content.sessionLabels : [];
+  const count = Math.max(minCount, stored.length, 2);
+  return Array.from({ length: count }, (_, idx) => {
+    const val = typeof stored[idx] === 'string' ? stored[idx].trim() : '';
+    if (val) return val;
+    if (idx === 0 && typeof content?.eventALabel === 'string') return content.eventALabel.trim();
+    if (idx === 1 && typeof content?.eventBLabel === 'string') return content.eventBLabel.trim();
+    return '';
+  });
 }
 
 export function isMissingColumnError(error: any, columnNames: string[]): boolean {
@@ -515,34 +527,137 @@ export function isMissingColumnError(error: any, columnNames: string[]): boolean
 
 export interface GuestEventOption {
   value: GuestEventGroup;
-  code: 'Event A' | 'Event B';
+  code: string;
   label: string;
   shortLabel: string;
+  eventIndices: number[];
 }
 
+type LegacyEventLabels = { eventALabel?: string; eventBLabel?: string };
+
+function resolveSessionLabelList(
+  labelsOrLegacy: string[] | LegacyEventLabels | undefined,
+  eventCount: number
+): string[] {
+  if (Array.isArray(labelsOrLegacy)) {
+    return getEventSessionLabels({ sessionLabels: labelsOrLegacy }, eventCount);
+  }
+  return getEventSessionLabels(labelsOrLegacy || {}, eventCount);
+}
+
+/**
+ * Builds dynamic guest session options from any number (2, 3, 4+) of wedding events.
+ * Events sharing the same non-empty custom session label are grouped together automatically.
+ */
 export function buildGuestEventOptions(
   events: Array<{ event_name?: string; start_time?: string }>,
-  customLabels?: { eventALabel?: string; eventBLabel?: string }
-): [GuestEventOption, GuestEventOption] {
-  const formatOption = (
-    value: GuestEventGroup,
-    code: 'Event A' | 'Event B',
-    customLabel: string | undefined,
-    ev?: { event_name?: string; start_time?: string }
-  ): GuestEventOption => {
-    const cleanedCustom = String(customLabel || '').trim();
-    const evName = String(ev?.event_name || '').trim();
-    const evTime = String(ev?.start_time || '').trim();
-    const shortLabel = cleanedCustom || (evName ? `${code}: ${evName}` : code);
-    const details = [cleanedCustom && evName && evName !== cleanedCustom ? evName : '', evTime].filter(Boolean).join(' · ');
-    const defaultSuffix = value === 'event_a' ? ' (Default)' : '';
-    const label = details ? `${shortLabel} — ${details}${defaultSuffix}` : `${shortLabel}${defaultSuffix}`;
-    return { value, code, label, shortLabel };
-  };
+  labelsOrLegacy?: string[] | LegacyEventLabels
+): GuestEventOption[] {
+  const labels = resolveSessionLabelList(labelsOrLegacy, events.length);
+  const safeEvents = events.length > 0 ? events : [{}, {}];
+  const groups: Array<{
+    value: GuestEventGroup;
+    code: string;
+    customLabel: string;
+    eventIndices: number[];
+  }> = [];
+  const groupByLabel = new Map<string, number>();
 
-  return [
-    formatOption('event_a', 'Event A', customLabels?.eventALabel, events[0]),
-    formatOption('event_b', 'Event B', customLabels?.eventBLabel, events[1] || events[0])
-  ];
+  safeEvents.forEach((_ev, idx) => {
+    const customLabel = String(labels[idx] || '').trim();
+    const labelKey = customLabel ? normalizeGuestNameKey(customLabel) : '';
+    if (labelKey && groupByLabel.has(labelKey)) {
+      groups[groupByLabel.get(labelKey)!].eventIndices.push(idx);
+      return;
+    }
+
+    const value = getEventGroupKey(idx);
+    const groupIdx = groups.length;
+    if (labelKey) groupByLabel.set(labelKey, groupIdx);
+    groups.push({
+      value,
+      code: getEventGroupCode(value),
+      customLabel,
+      eventIndices: [idx]
+    });
+  });
+
+  return groups.map((group, groupPos) => {
+    const primaryEv = safeEvents[group.eventIndices[0]];
+    const evNames = Array.from(
+      new Set(group.eventIndices.map((idx) => String(safeEvents[idx]?.event_name || '').trim()).filter(Boolean))
+    );
+    const evTime = group.eventIndices
+      .map((idx) => String(safeEvents[idx]?.start_time || '').trim())
+      .filter(Boolean)
+      .join(', ');
+    const shortLabel = group.customLabel || (evNames[0] ? `${group.code}: ${evNames[0]}` : group.code);
+    const firstEvName = String(primaryEv?.event_name || '').trim();
+    const joinedNames = evNames.join(' + ');
+    const nameDetail = !group.customLabel || (joinedNames && joinedNames !== group.customLabel && firstEvName !== group.customLabel)
+      ? joinedNames
+      : '';
+    const details = [group.customLabel ? nameDetail : evNames.slice(1).join(' + '), evTime].filter(Boolean).join(' · ');
+    const defaultSuffix = groupPos === 0 ? ' (Default)' : '';
+    const label = details ? `${shortLabel} — ${details}${defaultSuffix}` : `${shortLabel}${defaultSuffix}`;
+    return {
+      value: group.value,
+      code: group.code,
+      label,
+      shortLabel,
+      eventIndices: group.eventIndices
+    };
+  });
+}
+
+export function normalizeEventGroup(
+  value: unknown,
+  optionsOrLegacy?: GuestEventOption[] | LegacyEventLabels
+): GuestEventGroup {
+  const options = Array.isArray(optionsOrLegacy) ? optionsOrLegacy : undefined;
+  const fallbackValue = options?.[0]?.value || 'event_a';
+  const raw = normalizeGuestNameKey(value);
+  if (!raw) return fallbackValue;
+
+  const eventMatch = /^event[\s_-]*([a-z])$/i.exec(raw);
+  if (eventMatch) {
+    const candidate = `event_${eventMatch[1].toLowerCase()}`;
+    if (!options || options.some((o) => o.value === candidate)) return candidate;
+  }
+
+  if (/^[a-z]$/i.test(raw)) {
+    const candidate = `event_${raw.toLowerCase()}`;
+    if (!options || options.some((o) => o.value === candidate)) return candidate;
+  }
+
+  if (/^\d+$/.test(raw)) {
+    const num = Number(raw);
+    if (options && num >= 1 && num <= options.length) {
+      return options[num - 1].value;
+    }
+    if (num >= 1 && num <= 26) {
+      return getEventGroupKey(num - 1);
+    }
+  }
+
+  if (options) {
+    const exactMatch = options.find((opt) => {
+      const s = normalizeGuestNameKey(opt.shortLabel);
+      const c = normalizeGuestNameKey(opt.code);
+      return raw === s || raw === c || raw === opt.value;
+    });
+    if (exactMatch) return exactMatch.value;
+
+    const partialMatch = options.find((opt) => {
+      const s = normalizeGuestNameKey(opt.shortLabel);
+      return s.length > 0 && raw.includes(s);
+    });
+    if (partialMatch) return partialMatch.value;
+  } else if (!Array.isArray(optionsOrLegacy) && optionsOrLegacy) {
+    const labelB = normalizeGuestNameKey(optionsOrLegacy.eventBLabel);
+    if (labelB && (raw === labelB || raw.includes(labelB))) return 'event_b';
+  }
+
+  return fallbackValue;
 }
 

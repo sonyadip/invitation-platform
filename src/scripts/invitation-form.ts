@@ -85,36 +85,39 @@ function setupRepeater(
   });
 }
 
+function getSlotCode(index: number): string {
+  return index >= 0 && index < 26
+    ? `Event ${String.fromCharCode(65 + index)}`
+    : `Event ${index + 1}`;
+}
+
 function syncDoubleEventUI() {
   const toggle = document.querySelector<HTMLInputElement>('input[name="doubleEventEnabled"]');
-  const labelsBox = document.querySelector<HTMLElement>('[data-double-event-labels]');
   const eventsContainer = document.getElementById('events_container');
   const enabled = Boolean(toggle?.checked);
 
-  if (labelsBox) labelsBox.hidden = !enabled;
   if (!eventsContainer) return;
-
-  const labelAInput = document.querySelector<HTMLInputElement>('input[name="eventALabel"]');
-  const labelBInput = document.querySelector<HTMLInputElement>('input[name="eventBLabel"]');
-  const labelAText = labelAInput?.value.trim();
-  const labelBText = labelBInput?.value.trim();
 
   eventsContainer.querySelectorAll('.repeater-item').forEach((item, index) => {
     const badge = item.querySelector<HTMLElement>('.event-slot-tag');
+    const sessionField = item.querySelector<HTMLElement>('[data-session-label-field]');
+    const sessionInput = item.querySelector<HTMLInputElement>('input[name="eventSessionLabel"]');
+
+    if (sessionField) {
+      sessionField.hidden = !enabled;
+    }
+
     if (!badge) return;
     if (!enabled) {
       badge.hidden = true;
       badge.textContent = '';
       return;
     }
+
     badge.hidden = false;
-    if (index === 0) {
-      badge.textContent = labelAText ? `Event A (Default): ${labelAText}` : 'Event A (Default)';
-    } else if (index === 1) {
-      badge.textContent = labelBText ? `Event B: ${labelBText}` : 'Event B';
-    } else {
-      badge.textContent = 'Event Tambahan (Tidak dipakai Double Event)';
-    }
+    const slotPrefix = index === 0 ? `${getSlotCode(index)} (Default)` : getSlotCode(index);
+    const labelText = sessionInput?.value.trim() || '';
+    badge.textContent = labelText ? `${slotPrefix}: ${labelText}` : slotPrefix;
   });
 }
 
@@ -281,8 +284,11 @@ export function initInvitationForm(options: InvitationFormOptions) {
   }
 
   document.querySelector<HTMLInputElement>('input[name="doubleEventEnabled"]')?.addEventListener('change', syncDoubleEventUI);
-  document.querySelector<HTMLInputElement>('input[name="eventALabel"]')?.addEventListener('input', syncDoubleEventUI);
-  document.querySelector<HTMLInputElement>('input[name="eventBLabel"]')?.addEventListener('input', syncDoubleEventUI);
+  document.getElementById('events_container')?.addEventListener('input', (e) => {
+    if ((e.target as HTMLElement | null)?.matches('input[name="eventSessionLabel"]')) {
+      syncDoubleEventUI();
+    }
+  });
   syncDoubleEventUI();
 
   initSettingToggles();

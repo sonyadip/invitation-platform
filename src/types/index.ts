@@ -28,7 +28,7 @@ export interface Wedding {
   updated_at: string;
 }
 
-export type GuestEventGroup = 'event_a' | 'event_b';
+export type GuestEventGroup = string;
 
 export interface SlugAliasConfig {
   label?: string;
@@ -89,6 +89,7 @@ export interface ThemeConfig {
     primarySessionLabel?: string;
     eventALabel?: string;
     eventBLabel?: string;
+    sessionLabels?: string[];
     slugAliases?: Record<string, SlugAliasConfig>;
     [key: string]: any;
   };

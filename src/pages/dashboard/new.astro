@@ -48,8 +48,7 @@ const defaults = {
   accessPassword: '',
   doubleEventEnabled: false,
   privateGuestOnly: false,
-  eventALabel: '',
-  eventBLabel: '',
+  eventSessionLabels: ['', ''],
   clientPassword: '',
   expirationDate: '',
   heroVideoUrl: '',
@@ -116,8 +115,7 @@ if (Astro.request.method === 'POST') {
     ...parsed,
     purchasePrice: parsed.purchasePrice ?? '',
     accessPassword: parsed.accessPassword || '',
-    eventALabel: parsed.eventALabel || '',
-    eventBLabel: parsed.eventBLabel || '',
+    eventSessionLabels: parsed.eventSessionLabels || [],
     clientPassword: parsed.clientPassword || '',
     musicUrl: parsed.musicUrl || '',
     expirationDate: parsed.expirationDate || '',
@@ -281,11 +279,11 @@ if (Astro.request.method === 'POST') {
           <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
             <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; color: var(--admin-zinc-900);">
               <input type="checkbox" name="doubleEventEnabled" id="doubleEventToggle" checked={values.doubleEventEnabled} style="width: 16px; height: 16px; margin: 0;" />
-              <span>Aktifkan Double Event (Pisah Tamu ke Event A / Event B)</span>
+              <span>Aktifkan Filter Event / Sesi per Tamu (Multi-Session)</span>
             </label>
-            <span style="font-size: 11px; color: var(--admin-text-muted);">1 Link · 2 Sesi</span>
+            <span style="font-size: 11px; color: var(--admin-text-muted);">1 Link · Per Sesi</span>
           </div>
-          <span class="hint">Tamu memakai 1 link tunggal; event otomatis memilih Event A (Event 1) atau Event B (Event 2) sesuai pengaturan di Kirim Undangan. Tamu non-daftar otomatis ke Event A.</span>
+          <span class="hint">Tamu memakai 1 link tunggal; jadwal acara otomatis mengikuti pilihan sesi tamu di Kirim Undangan (mendukung 2, 3, atau lebih event). Tamu non-daftar otomatis ke Event A. Isi Label Sesi langsung di tiap Event di bawah.</span>
         </div>
 
         <div style="background: #ffffff; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); padding: 14px; display: flex; flex-direction: column; gap: 6px;">
@@ -528,21 +526,6 @@ if (Astro.request.method === 'POST') {
         </div>
       </div>
 
-      <div data-double-event-labels hidden={!values.doubleEventEnabled} style="background: var(--admin-zinc-50); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md); padding: 14px 16px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px;">
-        <div style="font-weight: 600; font-size: 13px; color: var(--admin-zinc-900);">Pengaturan Label Sesi (Double Event Aktif)</div>
-        <span class="hint" style="margin: 0;">Isi label jelas untuk Event A &amp; Event B (contoh: Sesi Siang &amp; Sesi Sore). Event 1 dipakai sebagai Event A (Default) dan Event 2 sebagai Event B.</span>
-        <div class="form-grid">
-          <div class="field-group">
-            <label>Label Event A (Default)</label>
-            <input name="eventALabel" value={values.eventALabel} placeholder="Contoh: Sesi Siang" />
-          </div>
-          <div class="field-group">
-            <label>Label Event B</label>
-            <input name="eventBLabel" value={values.eventBLabel} placeholder="Contoh: Sesi Sore" />
-          </div>
-        </div>
-      </div>
-
       <div id="events_container" style="display: flex; flex-direction: column; gap: 14px;">
         {values.events.map((event, index) => (
           <div class="repeater-item" style="background: var(--admin-zinc-50); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md); padding: 18px;">
@@ -558,6 +541,10 @@ if (Astro.request.method === 'POST') {
               <div class="field-group">
                 <label>Date & Time <span class="required">*</span></label>
                 <input type="datetime-local" name="eventDate" value={toLocalInput(event.date)} required={index === 0} />
+              </div>
+              <div class="field-group wide" data-session-label-field hidden={!values.doubleEventEnabled}>
+                <label>Label Sesi / Event (untuk Pilihan Tamu)</label>
+                <input type="text" name="eventSessionLabel" value={values.eventSessionLabels?.[index] || ''} placeholder="Contoh: Sesi Siang / Sesi Sore / VIP" />
               </div>
               <div class="field-group">
                 <label>Start Time</label>
@@ -875,6 +862,10 @@ if (Astro.request.method === 'POST') {
         <div class="field-group">
           <label>Date & Time</label>
           <input type="datetime-local" name="eventDate" />
+        </div>
+        <div class="field-group wide" data-session-label-field hidden={!values.doubleEventEnabled}>
+          <label>Label Sesi / Event (untuk Pilihan Tamu)</label>
+          <input type="text" name="eventSessionLabel" placeholder="Contoh: Sesi Siang / Sesi Sore / VIP" />
         </div>
         <div class="field-group">
           <label>Start Time</label>

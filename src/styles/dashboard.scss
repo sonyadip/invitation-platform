@@ -2106,31 +2106,71 @@ button, input, textarea, select {
   font-size: 20px;
 }
 
+.kirim-filter-toolbar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+  min-width: 0;
+
+  @media (min-width: 768px) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
 .kirim-filter-search {
   position: relative;
-  margin-bottom: 12px;
+  grid-column: 1 / -1;
+  min-width: 0;
+
+  @media (min-width: 768px) {
+    flex: 1.5;
+  }
 }
 .kirim-filter-search__icon {
   position: absolute;
-  left: 12px;
+  left: 11px;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 18px;
+  font-size: 17px;
   color: #9ca3af;
   pointer-events: none;
 }
 .kirim-filter-search__input {
   width: 100%;
   min-width: 0;
+  height: 36px;
   box-sizing: border-box;
-  padding: 9px 14px 9px 38px !important;
-  font-size: 13px;
+  padding: 6px 12px 6px 34px !important;
+  font-size: 12.5px;
+  border-radius: 8px;
   background-color: #f9fafb;
 }
-.guest-event-filters,
-.guest-status-filters {
+.kirim-filter-select {
+  width: 100%;
   min-width: 0;
-  max-width: 100%;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 6px 26px 6px 10px !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 8px;
+  background-color: #f9fafb;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  @media (min-width: 768px) {
+    flex: 1;
+    max-width: 190px;
+  }
+}
+.kirim-filter-toolbar:not(.kirim-filter-toolbar--double) .kirim-filter-select {
+  grid-column: 1 / -1;
+
+  @media (min-width: 768px) {
+    max-width: 210px;
+  }
 }
 
 .kirim-undangan-layout .bento-card {
@@ -2209,6 +2249,9 @@ button, input, textarea, select {
   font-size: 11px;
   font-weight: 600;
   line-height: 1.4;
+  background: #f3f4f6;
+  color: #374151;
+  border: 1px solid #e5e7eb;
 }
 .guest-event-pill--event_a {
   background: #eff6ff;
@@ -2219,6 +2262,21 @@ button, input, textarea, select {
   background: #fef3c7;
   color: #b45309;
   border: 1px solid #fde68a;
+}
+.guest-event-pill--event_c {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+.guest-event-pill--event_d {
+  background: #f3e8ff;
+  color: #6d28d9;
+  border: 1px solid #ddd6fe;
+}
+.guest-event-pill--event_e {
+  background: #ffe4e6;
+  color: #be123c;
+  border: 1px solid #fecdd3;
 }
 .kirim-guests__btn-edit {
   padding: 6px 12px;

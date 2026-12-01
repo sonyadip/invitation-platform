@@ -5,6 +5,8 @@ import { getSupabaseAdmin, hasWeddingWriteAccess } from '../../lib/supabase-admi
 import { jsonResponse } from '../../utils/http';
 import { getSessionFromCookies } from '../../utils/session';
 import {
+  buildGuestEventOptions,
+  getEventSessionLabels,
   isMissingColumnError,
   normalizeEventGroup,
   normalizeGuestNameKey
@@ -73,18 +75,23 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
         return jsonResponse({ error: 'Tidak ada data tamu valid untuk diimpor.' }, 400);
       }
 
-      const { data: settingsRow } = await adminSupabase
-        .from('invitation_settings')
-        .select('theme_config')
-        .eq('wedding_id', weddingId)
-        .maybeSingle();
+      const [{ data: settingsRow }, { data: eventRows }] = await Promise.all([
+        adminSupabase
+          .from('invitation_settings')
+          .select('theme_config')
+          .eq('wedding_id', weddingId)
+          .maybeSingle(),
+        adminSupabase
+          .from('wedding_events')
+          .select('event_name, start_time')
+          .eq('wedding_id', weddingId)
+          .order('sort_order', { ascending: true })
+      ]);
       const content = (settingsRow as any)?.theme_config?.content || {};
-      const customLabels = {
-        eventALabel: content.eventALabel,
-        eventBLabel: content.eventBLabel
-      };
+      const sessionLabels = getEventSessionLabels(content, eventRows?.length || 0);
+      const eventOptions = buildGuestEventOptions(eventRows || [], sessionLabels);
 
-      const uniqueGuests: Array<{ name: string; phone: string | null; eventGroup: 'event_a' | 'event_b' }> = [];
+      const uniqueGuests: Array<{ name: string; phone: string | null; eventGroup: string }> = [];
       let skippedDuplicates = 0;
 
       for (const g of validGuests) {
@@ -98,7 +105,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
         uniqueGuests.push({
           name: cleanName,
           phone: g.phone ? String(g.phone).trim() : null,
-          eventGroup: normalizeEventGroup(g.eventGroup ?? g.event ?? g.session, customLabels)
+          eventGroup: normalizeEventGroup(g.eventGroup ?? g.event ?? g.session, eventOptions)
         });
       }
 
@@ -155,7 +162,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
         .select(FULL_GUEST_COLS);
 
       if (error && isMissingColumnError(error, ['event_group'])) {
-        if (uniqueGuests.some((g) => g.eventGroup === 'event_b')) {
+        if (uniqueGuests.some((g) => g.eventGroup !== 'event_a')) {
           return jsonResponse(
             { error: 'Kolom event_group belum tersedia di database. Jalankan migrasi SQL terlebih dahulu.' },
             400
@@ -232,7 +239,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
       .single();
 
     if (error && isMissingColumnError(error, ['event_group'])) {
-      if (resolvedEventGroup === 'event_b') {
+      if (resolvedEventGroup !== 'event_a') {
         return jsonResponse(
           { error: 'Kolom event_group belum tersedia di database. Jalankan migrasi SQL terlebih dahulu.' },
           400
@@ -320,7 +327,7 @@ export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
       .single();
 
     if (error && isMissingColumnError(error, ['event_group'])) {
-      if (resolvedEventGroup === 'event_b') {
+      if (resolvedEventGroup !== 'event_a') {
         return jsonResponse(
           { error: 'Kolom event_group belum tersedia di database. Jalankan migrasi SQL terlebih dahulu.' },
           400

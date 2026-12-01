@@ -37,6 +37,7 @@ export interface InvitationFormInput {
   privateGuestOnly: boolean;
   eventALabel: string | null;
   eventBLabel: string | null;
+  eventSessionLabels: string[];
   clientPassword: string | null;
   expirationDate: string | null;
   heroVideoUrl: string | null;
@@ -204,6 +205,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
   const eventVenueNames = values('eventVenueName');
   const eventVenueAddresses = values('eventVenueAddress');
   const eventMapsUrls = values('eventMapsUrl');
+  const eventSessionLabelValues = values('eventSessionLabel');
   const storyYears = values('storyYear');
   const storyTitles = values('storyTitle');
   const storyDescriptions = values('storyDescription');
@@ -214,17 +216,30 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
   const sliderImageUrlValues = values('sliderImageUrl');
   const galleryImageUrlValues = values('galleryImageUrl');
   const galleryVideoUrlValues = values('galleryVideoUrl');
-  const events = eventNames
+  const rawEventsWithLabels = eventNames
     .map((name, index) => ({
-      name,
-      date: eventDates[index] ? new Date(eventDates[index]).toISOString() : '',
-      startTime: eventStartTimes[index] || '',
-      endTime: eventEndTimes[index] || '',
-      venueName: eventVenueNames[index] || '',
-      venueAddress: eventVenueAddresses[index] || '',
-      mapsUrl: eventMapsUrls[index] || ''
+      event: {
+        name,
+        date: eventDates[index] ? new Date(eventDates[index]).toISOString() : '',
+        startTime: eventStartTimes[index] || '',
+        endTime: eventEndTimes[index] || '',
+        venueName: eventVenueNames[index] || '',
+        venueAddress: eventVenueAddresses[index] || '',
+        mapsUrl: eventMapsUrls[index] || ''
+      },
+      sessionLabel: eventSessionLabelValues[index] || ''
     }))
-    .filter((event) => event.name || event.date || event.venueName || event.venueAddress || event.mapsUrl);
+    .filter(({ event }) => event.name || event.date || event.venueName || event.venueAddress || event.mapsUrl);
+  const events = rawEventsWithLabels.map(({ event }) => event);
+  const eventSessionLabels = rawEventsWithLabels.map(({ sessionLabel }) => sessionLabel);
+  if (!eventSessionLabels.some(Boolean)) {
+    const legacyA = nullableValue('eventALabel') || '';
+    const legacyB = nullableValue('eventBLabel') || '';
+    if (legacyA || legacyB) {
+      eventSessionLabels[0] = legacyA;
+      if (events.length > 1 || legacyB) eventSessionLabels[1] = legacyB;
+    }
+  }
   // When events span different dates (e.g., past Akad + upcoming Ngunduh Mantu), anchor countdown to reception unless Double Event mode assigns Event A explicitly.
   const firstEventDay = events[0]?.date ? events[0].date.slice(0, 10) : '';
   const hasMultiDayEvents = !checked('doubleEventEnabled') && events.length > 1 && events.some((event) => event.date && event.date.slice(0, 10) !== firstEventDay);
@@ -279,8 +294,9 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     accessPassword: nullableValue('accessPassword'),
     doubleEventEnabled: checked('doubleEventEnabled'),
     privateGuestOnly: checked('privateGuestOnly'),
-    eventALabel: nullableValue('eventALabel'),
-    eventBLabel: nullableValue('eventBLabel'),
+    eventALabel: (eventSessionLabels[0] || '').trim() || nullableValue('eventALabel'),
+    eventBLabel: (eventSessionLabels[1] || '').trim() || nullableValue('eventBLabel'),
+    eventSessionLabels,
     clientPassword: nullableValue('clientPassword'),
     expirationDate: nullableDateValue('expirationDate') || (() => {
       const targetDate = primaryEvent?.date || events[0]?.date;
@@ -721,8 +737,9 @@ export function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInpu
     fgLogoLabel: input.fgLogoImageUrl ? (input.fgLogoLabel || undefined) : undefined,
     fgLogoLinkUrl: input.fgLogoImageUrl ? (input.fgLogoLinkUrl || undefined) : undefined,
     fgLogoColorMode: input.fgLogoImageUrl ? input.fgLogoColorMode : undefined,
-    eventALabel: input.eventALabel || undefined,
-    eventBLabel: input.eventBLabel || undefined,
+    eventALabel: (input.eventSessionLabels?.[0] || input.eventALabel || '').trim() || undefined,
+    eventBLabel: (input.eventSessionLabels?.[1] || input.eventBLabel || '').trim() || undefined,
+    sessionLabels: input.eventSessionLabels?.some(Boolean) ? input.eventSessionLabels : undefined,
     slugAliases: themeConfig.content?.slugAliases || undefined
   };
 
