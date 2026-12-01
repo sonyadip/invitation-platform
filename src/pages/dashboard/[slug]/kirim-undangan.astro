@@ -499,10 +499,19 @@ Om Shanti, Shanti, Shanti, Om.`
         });
       }
 
+      const normalizeGuestKey = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
       async function addGuest() {
         const name = addInput.value.trim();
         let phone = addWaInput ? addWaInput.value.trim() : '';
         if (!name) return;
+
+        const targetKey = normalizeGuestKey(name);
+        if (guestsData.some((g) => normalizeGuestKey(g.name) === targetKey)) {
+          window.showToast({ type: 'warning', message: `Nama tamu "${name}" sudah ada dalam daftar.` });
+          addInput.focus();
+          return;
+        }
 
         addBtn.disabled = true;
         addInput.disabled = true;
@@ -538,7 +547,10 @@ Om Shanti, Shanti, Shanti, Om.`
             renderGuests();
             window.showToast({ type: 'success', message: 'Tamu baru berhasil ditambahkan.' });
           } else {
-            window.showToast({ type: 'error', message: result.error || 'Gagal menambahkan tamu.' });
+            window.showToast({
+              type: response.status === 409 ? 'warning' : 'error',
+              message: result.error || 'Gagal menambahkan tamu.'
+            });
           }
         } catch (error) {
           console.error(error);
@@ -761,9 +773,12 @@ Om Shanti, Shanti, Shanti, Om.`
               applyFilters();
               currentPage = 1;
               renderGuests();
-              window.showToast({ type: 'success', message: `Berhasil mengimpor ${newGuests.length} tamu.` });
+              window.showToast({ type: 'success', message: result.message || `Berhasil mengimpor ${newGuests.length} tamu.` });
             } else {
-              window.showToast({ type: 'error', message: result.error || 'Gagal mengimpor data tamu.' });
+              window.showToast({
+                type: response.status === 409 ? 'warning' : 'error',
+                message: result.error || 'Gagal mengimpor data tamu.'
+              });
             }
           } catch (err) {
             console.error('Gagal mengimpor tamu:', err);
