@@ -19,10 +19,17 @@ export const prerender = false;
 const { slug } = Astro.params;
 
 const { identifier, isDomain } = resolveInvitationIdentifier(Astro.url, slug);
+const guestName = Astro.url.searchParams.get('to') || null;
+const session = Astro.locals.session !== undefined
+  ? Astro.locals.session
+  : await getSessionFromCookies(Astro.cookies);
 let data: Awaited<ReturnType<typeof getInvitationByDomainOrSlug>> = null;
 
 try {
-  data = await getInvitationByDomainOrSlug(identifier, isDomain);
+  data = await getInvitationByDomainOrSlug(identifier, isDomain, {
+    guestName,
+    runtimeEnv: Astro.locals.runtime?.env
+  });
 } catch (error) {
   console.error(`[SSR Fatal] Database connection error for invitation "${identifier}":`, error);
   return new Response('Terjadi gangguan sistem sementara. Silakan coba beberapa saat lagi.', {
@@ -39,6 +46,18 @@ if (!data) {
 }
 
 const { wedding, settings } = data;
+const isPersonalizedAccess = Boolean(settings.double_event_enabled || settings.private_guest_only);
+
+if (settings.private_guest_only && session?.role !== 'admin' && !data.matchedGuest) {
+  return new Response('Undangan tidak ditemukan atau telah dihapus.', {
+    status: 404,
+    headers: {
+      'Cache-Control': 'private, no-store',
+      Vary: 'Cookie'
+    }
+  });
+}
+
 const now = new Date();
 const unlockResult = await handlePasswordUnlock({
   request: Astro.request,
@@ -54,9 +73,6 @@ if (unlockResult.success && unlockResult.redirectUrl) {
 
 const errorMessage = unlockResult.errorMessage;
 const isUnlocked = await isInvitationUnlocked(Astro.cookies, wedding.id, settings.access_password);
-const session = Astro.locals.session !== undefined
-  ? Astro.locals.session
-  : await getSessionFromCookies(Astro.cookies);
 const canBypassExpired = canBypassExpiredInvitation(session, wedding);
 const { isMaintenance, isExpired, isExpiredRaw, isPasswordLocked } = getInvitationAccessState(
   settings,
@@ -64,12 +80,14 @@ const { isMaintenance, isExpired, isExpiredRaw, isPasswordLocked } = getInvitati
   now,
   canBypassExpired
 );
-const guestName = Astro.url.searchParams.get('to') || null;
 const homeUrl = isDomain ? 'https://senadda.id/' : '/';
 
-// Prevent browsers/proxies from serving stale cached responses across login/logout transitions.
-if (isExpiredRaw) {
+// Prevent browsers/proxies from serving stale cached responses across login/logout or per-guest session views.
+if (isExpiredRaw || isPersonalizedAccess) {
   Astro.response.headers.set('Cache-Control', 'private, no-store');
+  if (isPersonalizedAccess) {
+    Astro.response.headers.set('Vary', 'Cookie');
+  }
 }
 
 if (shouldTrackInvitationView(settings, wedding.status, isMaintenance, isPasswordLocked, Astro.url, isExpiredRaw)) {

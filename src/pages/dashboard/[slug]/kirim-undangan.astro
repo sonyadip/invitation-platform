@@ -8,6 +8,7 @@ if (!session || (session.role === 'client' && session.slug !== slug)) {
 
 import ClientLayout from "../../../layouts/ClientLayout.astro";
 import { getSlugReportDetail } from "../../../services/dashboard-report";
+import { buildGuestEventOptions } from "../../../utils/template-helpers";
 
 const report = await getSlugReportDetail(slug, new Date(), {
   includeAnalytics: false,
@@ -25,6 +26,16 @@ const initialGuests = report.sentInvitations || [];
 const initialTemplates = report.waTemplates || {};
 const weddingId = report.summary.weddingId;
 const isMetatah = Boolean(report.summary.template?.includes('metatah'));
+const doubleEventEnabled = Boolean(report.settings?.doubleEventEnabled);
+const privateGuestOnly = Boolean(report.settings?.privateGuestOnly);
+const schemaMissingGuestEvents = Boolean(report.schemaMissingGuestEvents);
+const eventOptions = buildGuestEventOptions(
+  (report.events || []).map((e) => ({ event_name: e.name, start_time: e.startTime })),
+  {
+    eventALabel: report.settings?.content?.eventALabel,
+    eventBLabel: report.settings?.content?.eventBLabel
+  }
+);
 const rawAliases = (report.settings?.content?.slugAliases && typeof report.settings.content.slugAliases === 'object')
   ? (report.settings.content.slugAliases as Record<string, any>)
   : {};
@@ -82,15 +93,34 @@ const slugOptions = [
         </div>
       </div>
 
+      {schemaMissingGuestEvents && (
+        <div style="background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; padding: 10px 14px; border-radius: 10px; font-size: 12px; margin-bottom: 14px; overflow-wrap: anywhere; word-break: break-word;">
+          Kolom database fitur Event A/B &amp; Private belum aktif. Jalankan migrasi <code style="word-break: break-all;">db/migrations/20261201_double_event_and_private_guests.sql</code> terlebih dahulu.
+        </div>
+      )}
+
+      {privateGuestOnly && (
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 10px 14px; border-radius: 10px; font-size: 12px; margin-bottom: 14px;">
+          🔒 <strong>Mode Private Link Aktif</strong> — hanya tamu yang terdaftar di daftar di bawah ini yang dapat membuka undangan.
+        </div>
+      )}
+
       <div class="kirim-search">
         <input class="form-input kirim-search__input" placeholder="Ketik Nama Tamu..." type="text" />
         <input class="form-input kirim-search__input-wa" placeholder="No WA (Opsional)" type="tel" />
-        <button class="kirim-search__btn">
+        {doubleEventEnabled && (
+          <select class="form-input kirim-search__select" id="add-guest-event" aria-label="Pilih Event / Sesi Tamu">
+            {eventOptions.map((opt, idx) => (
+              <option value={opt.value} selected={idx === 0}>{opt.label}</option>
+            ))}
+          </select>
+        )}
+        <button class="kirim-search__btn" title="Tambah Tamu">
           <span class="material-symbols-outlined kirim-search__icon">add</span>
         </button>
       </div>
 
-      {slugOptions.length > 1 && (
+      {!doubleEventEnabled && slugOptions.length > 1 && (
         <div class="filter-scroll no-scrollbar" id="session-link-filters" style="margin-bottom: 12px;">
           {slugOptions.map((opt, idx) => (
             <button
@@ -121,13 +151,14 @@ const slugOptions = [
     </section>
   </div>
   
-  <script is:inline define:vars={{ initialGuests, initialTemplates, weddingId, slug, isMetatah }}>
+  <script is:inline define:vars={{ initialGuests, initialTemplates, weddingId, slug, isMetatah, doubleEventEnabled, eventOptions }}>
     document.addEventListener('DOMContentLoaded', () => {
       const guestsContainer = document.querySelector('.kirim-guests');
       let guestsData = initialGuests.map(g => ({
         id: g.id,
         name: g.guestName || g.name,
         phone: g.phone,
+        eventGroup: g.eventGroup === 'event_b' ? 'event_b' : 'event_a',
         openedAt: g.openedAt || null,
         lastOpenedAt: g.lastOpenedAt || null,
         openCount: Number(g.openCount || 0)
@@ -135,9 +166,11 @@ const slugOptions = [
       
       let activeStatusFilter = 'all';
       let activeSlug = slug;
+      let editingGuestId = null;
       let filteredData = [...guestsData];
       let currentPage = 1;
       const itemsPerPage = 10;
+      const eventShortLabels = Object.fromEntries((eventOptions || []).map(opt => [opt.value, opt.shortLabel]));
 
       function escapeHtml(str) {
         return String(str ?? '')
@@ -206,9 +239,29 @@ const slugOptions = [
         }
 
         paginatedData.forEach((guest, i) => {
+          const isEditing = editingGuestId !== null && String(editingGuestId) === String(guest.id);
           const newRow = document.createElement('div');
-          newRow.className = `kirim-guests__item ${i < paginatedData.length - 1 ? 'kirim-guests__item--bordered' : ''}`;
+          newRow.className = `kirim-guests__item ${isEditing ? 'kirim-guests__item--editing' : ''} ${i < paginatedData.length - 1 ? 'kirim-guests__item--bordered' : ''}`;
           newRow.dataset.id = guest.id;
+
+          if (isEditing) {
+            const eventSelectHtml = doubleEventEnabled
+              ? `<select class="form-input kirim-edit-event" aria-label="Pilih Event / Sesi">${(eventOptions || []).map(opt => `<option value="${escapeHtml(opt.value)}" ${guest.eventGroup === opt.value ? 'selected' : ''}>${escapeHtml(opt.label)}</option>`).join('')}</select>`
+              : '';
+            newRow.innerHTML = `
+              <div class="kirim-guests__edit-panel ${doubleEventEnabled ? '' : 'kirim-guests__edit-panel--no-event'}">
+                <input type="text" class="form-input kirim-edit-name" value="${escapeHtml(guest.name)}" placeholder="Nama Tamu" />
+                <input type="tel" class="form-input kirim-edit-phone" value="${escapeHtml(guest.phone || '')}" placeholder="No WA (Opsional)" />
+                ${eventSelectHtml}
+                <div class="kirim-guests__edit-actions">
+                  <button type="button" class="kirim-guests__btn-wa kirim-edit-save">Simpan</button>
+                  <button type="button" class="kirim-guests__btn-copy kirim-edit-cancel">Batal</button>
+                </div>
+              </div>
+            `;
+            guestsContainer.appendChild(newRow);
+            return;
+          }
           
           let waButtonHtml = '';
           if (guest.phone) {
@@ -223,15 +276,22 @@ const slugOptions = [
             : `<span class="guest-status-badge guest-status-badge--unopened">
                 <span class="guest-status-dot guest-status-dot--unopened"></span> Belum dibuka
                </span>`;
+          const eventBadge = doubleEventEnabled
+            ? `<span class="guest-event-pill guest-event-pill--${escapeHtml(guest.eventGroup || 'event_a')}">${escapeHtml(eventShortLabels[guest.eventGroup] || eventShortLabels.event_a || 'Event A')}</span>`
+            : '';
 
           newRow.innerHTML = `
               <div class="kirim-guests__info">
                 <h4 class="kirim-guests__name">${escapeHtml(guest.name)}</h4>
-                ${statusBadge}
+                <div class="kirim-guests__meta">
+                  ${statusBadge}
+                  ${eventBadge}
+                </div>
               </div>
               <div class="kirim-guests__actions">
                 <button class="kirim-guests__btn-copy">Salin</button>
                 ${waButtonHtml}
+                <button type="button" class="kirim-guests__btn-edit">Edit</button>
                 <button class="kirim-guests__btn-delete">
                   <span class="material-symbols-outlined kirim-guests__delete-icon">close</span>
                 </button>
@@ -489,6 +549,7 @@ Om Shanti, Shanti, Shanti, Om.`
 
       const addInput = document.querySelector('.kirim-search__input');
       const addWaInput = document.querySelector('.kirim-search__input-wa');
+      const addEventSelect = document.getElementById('add-guest-event');
       const addBtn = document.querySelector('.kirim-search__btn');
 
       if (addInput) {
@@ -504,6 +565,7 @@ Om Shanti, Shanti, Shanti, Om.`
       async function addGuest() {
         const name = addInput.value.trim();
         let phone = addWaInput ? addWaInput.value.trim() : '';
+        const eventGroup = addEventSelect ? addEventSelect.value : 'event_a';
         if (!name) return;
 
         const targetKey = normalizeGuestKey(name);
@@ -516,6 +578,7 @@ Om Shanti, Shanti, Shanti, Om.`
         addBtn.disabled = true;
         addInput.disabled = true;
         if (addWaInput) addWaInput.disabled = true;
+        if (addEventSelect) addEventSelect.disabled = true;
 
         if (phone.startsWith('0')) {
           phone = '62' + phone.substring(1);
@@ -526,7 +589,7 @@ Om Shanti, Shanti, Shanti, Om.`
           const response = await fetch('/api/guests', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ weddingId, name, phone })
+            body: JSON.stringify({ weddingId, name, phone, eventGroup })
           });
           const result = await response.json();
           if (result.success && result.item) {
@@ -534,6 +597,7 @@ Om Shanti, Shanti, Shanti, Om.`
               id: result.item.id,
               name: result.item.guest_name,
               phone: result.item.phone,
+              eventGroup: result.item.event_group === 'event_b' ? 'event_b' : 'event_a',
               openedAt: result.item.opened_at || null,
               lastOpenedAt: result.item.last_opened_at || null,
               openCount: Number(result.item.open_count || 0)
@@ -541,6 +605,7 @@ Om Shanti, Shanti, Shanti, Om.`
             
             addInput.value = '';
             if (addWaInput) addWaInput.value = '';
+            if (addEventSelect) addEventSelect.value = 'event_a';
             
             applyFilters();
             currentPage = 1;
@@ -559,6 +624,7 @@ Om Shanti, Shanti, Shanti, Om.`
           addBtn.disabled = false;
           addInput.disabled = false;
           if (addWaInput) addWaInput.disabled = false;
+          if (addEventSelect) addEventSelect.disabled = false;
           addInput.focus();
         }
       }
@@ -572,6 +638,82 @@ Om Shanti, Shanti, Shanti, Om.`
 
       if (guestsContainer) {
         guestsContainer.addEventListener('click', async (e) => {
+          const editBtn = e.target.closest('.kirim-guests__btn-edit');
+          if (editBtn) {
+            const row = editBtn.closest('.kirim-guests__item');
+            editingGuestId = row?.dataset.id || null;
+            renderGuests();
+            return;
+          }
+
+          const cancelEditBtn = e.target.closest('.kirim-edit-cancel');
+          if (cancelEditBtn) {
+            editingGuestId = null;
+            renderGuests();
+            return;
+          }
+
+          const saveEditBtn = e.target.closest('.kirim-edit-save');
+          if (saveEditBtn) {
+            const row = saveEditBtn.closest('.kirim-guests__item');
+            const id = row?.dataset.id;
+            const nameInput = row?.querySelector('.kirim-edit-name');
+            const phoneInput = row?.querySelector('.kirim-edit-phone');
+            const eventSelect = row?.querySelector('.kirim-edit-event');
+            const nextName = nameInput ? nameInput.value.trim() : '';
+            let nextPhone = phoneInput ? phoneInput.value.trim() : '';
+            const nextEventGroup = eventSelect ? eventSelect.value : 'event_a';
+
+            if (!id || !nextName) {
+              window.showToast({ type: 'warning', message: 'Nama tamu tidak boleh kosong.' });
+              return;
+            }
+            const nextKey = normalizeGuestKey(nextName);
+            if (guestsData.some((g) => String(g.id) !== String(id) && normalizeGuestKey(g.name) === nextKey)) {
+              window.showToast({ type: 'warning', message: `Nama tamu "${nextName}" sudah ada dalam daftar.` });
+              return;
+            }
+            if (nextPhone.startsWith('0')) nextPhone = '62' + nextPhone.substring(1);
+            nextPhone = nextPhone.replace(/[^0-9]/g, '');
+
+            saveEditBtn.disabled = true;
+            try {
+              const res = await fetch('/api/guests', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, name: nextName, phone: nextPhone, eventGroup: nextEventGroup })
+              });
+              const result = await res.json();
+              if (result.success && result.item) {
+                guestsData = guestsData.map((g) =>
+                  String(g.id) === String(id)
+                    ? {
+                        ...g,
+                        name: result.item.guest_name,
+                        phone: result.item.phone,
+                        eventGroup: result.item.event_group === 'event_b' ? 'event_b' : 'event_a'
+                      }
+                    : g
+                );
+                editingGuestId = null;
+                applyFilters();
+                renderGuests();
+                window.showToast({ type: 'success', message: 'Data tamu berhasil diperbarui.' });
+              } else {
+                window.showToast({
+                  type: res.status === 409 ? 'warning' : 'error',
+                  message: result.error || 'Gagal memperbarui tamu.'
+                });
+              }
+            } catch (err) {
+              console.error('Gagal edit tamu:', err);
+              window.showToast({ type: 'error', message: 'Terjadi kesalahan jaringan saat menyimpan perubahan.' });
+            } finally {
+              saveEditBtn.disabled = false;
+            }
+            return;
+          }
+
           const deleteBtn = e.target.closest('.kirim-guests__btn-delete');
           if (deleteBtn) {
             const row = deleteBtn.closest('.kirim-guests__item');
@@ -664,14 +806,21 @@ Om Shanti, Shanti, Shanti, Om.`
             });
           }
           const XLSX = window.XLSX;
-          const rows = [
-            ['Nama', 'No. WA'],
-            ['Budi Santoso', '08123456789'],
-            ['Siti Rahayu', '08987654321'],
-            ['Ahmad Fauzi', '08567891234'],
-          ];
+          const rows = doubleEventEnabled
+            ? [
+                ['Nama', 'No. WA', 'Event / Sesi (A / B)'],
+                ['Budi Santoso', '08123456789', 'A'],
+                ['Siti Rahayu', '08987654321', 'B'],
+                ['Ahmad Fauzi', '08567891234', eventShortLabels.event_b || 'B']
+              ]
+            : [
+                ['Nama', 'No. WA'],
+                ['Budi Santoso', '08123456789'],
+                ['Siti Rahayu', '08987654321'],
+                ['Ahmad Fauzi', '08567891234']
+              ];
           const ws = XLSX.utils.aoa_to_sheet(rows);
-          ws['!cols'] = [{ wch: 30 }, { wch: 20 }];
+          ws['!cols'] = doubleEventEnabled ? [{ wch: 30 }, { wch: 20 }, { wch: 22 }] : [{ wch: 30 }, { wch: 20 }];
           const wb = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(wb, ws, 'Tamu');
           XLSX.writeFile(wb, 'template-tamu.xlsx');
@@ -717,7 +866,11 @@ Om Shanti, Shanti, Shanti, Om.`
             for (let i = startIdx; i < data.length; i++) {
               const name = String(data[i][0] ?? '').trim();
               if (!name) continue;
-              rows.push({ name, phone: String(data[i][1] ?? '').trim() });
+              rows.push({
+                name,
+                phone: String(data[i][1] ?? '').trim(),
+                eventGroup: String(data[i][2] ?? '').trim()
+              });
             }
           } else {
             const text = await file.text();
@@ -731,7 +884,11 @@ Om Shanti, Shanti, Shanti, Om.`
               const parts = line.split(sep);
               const name = parts[0] ? parts[0].replace(/^"|"$/g, '').trim() : '';
               if (!name) continue;
-              rows.push({ name, phone: parts[1] ? parts[1].replace(/^"|"$/g, '').trim() : '' });
+              rows.push({
+                name,
+                phone: parts[1] ? parts[1].replace(/^"|"$/g, '').trim() : '',
+                eventGroup: parts[2] ? parts[2].replace(/^"|"$/g, '').trim() : ''
+              });
             }
           }
 
@@ -749,7 +906,7 @@ Om Shanti, Shanti, Shanti, Om.`
               let p = r.phone || '';
               if (p.startsWith('0')) p = '62' + p.substring(1);
               p = p.replace(/[^0-9]/g, '');
-              return { name: r.name, phone: p };
+              return { name: r.name, phone: p, eventGroup: r.eventGroup || 'event_a' };
             });
 
             const response = await fetch('/api/guests', {
@@ -764,6 +921,7 @@ Om Shanti, Shanti, Shanti, Om.`
                 id: item.id,
                 name: item.guest_name,
                 phone: item.phone,
+                eventGroup: item.event_group === 'event_b' ? 'event_b' : 'event_a',
                 openedAt: item.opened_at || null,
                 lastOpenedAt: item.last_opened_at || null,
                 openCount: Number(item.open_count || 0)

@@ -1,7 +1,9 @@
 import type { APIRoute } from 'astro';
 import { supabase } from '../../lib/supabase';
 import { getSupabaseAdmin, hasWeddingWriteAccess } from '../../lib/supabase-admin';
+import { findRegisteredGuestByName } from '../../services/invitation';
 import { jsonResponse } from '../../utils/http';
+import { isMissingColumnError } from '../../utils/template-helpers';
 import { validateRSVPInput } from '../../utils/security';
 import { getSessionFromCookies } from '../../utils/session';
 import { logActivity } from '../../services/activity-log';
@@ -9,7 +11,7 @@ import { isNonLiveInvitationId } from '../../services/invitation-preview';
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, cookies, locals }) => {
   try {
     const payload = await request.json();
     const { weddingId, name, attendance, count, message } = payload;
@@ -38,11 +40,27 @@ export const POST: APIRoute = async ({ request }) => {
       });
     }
 
-    const { data: settings, error: settingsError } = await (supabase
+    let settings: any = null;
+    let settingsError: any = null;
+
+    const fullSettingsRes = await (supabase
       .from('invitation_settings')
-      .select('rsvp_enabled, expiration_date')
+      .select('rsvp_enabled, expiration_date, private_guest_only')
       .eq('wedding_id', weddingId)
       .maybeSingle() as any);
+
+    if (fullSettingsRes.error && isMissingColumnError(fullSettingsRes.error, ['private_guest_only'])) {
+      const fallbackRes = await (supabase
+        .from('invitation_settings')
+        .select('rsvp_enabled, expiration_date')
+        .eq('wedding_id', weddingId)
+        .maybeSingle() as any);
+      settings = fallbackRes.data;
+      settingsError = fallbackRes.error;
+    } else {
+      settings = fullSettingsRes.data;
+      settingsError = fullSettingsRes.error;
+    }
 
     if (settingsError || !settings) {
       console.error('[RSVP API] settings lookup failed', { weddingId, settingsError });
@@ -58,6 +76,19 @@ export const POST: APIRoute = async ({ request }) => {
     }
 
     const validated = validateRSVPInput(name, attendance, count);
+
+    if (settings.private_guest_only) {
+      const session = locals.session || await getSessionFromCookies(cookies);
+      if (session?.role !== 'admin') {
+        const matched = await findRegisteredGuestByName(weddingId, validated.name, locals.runtime?.env);
+        if (!matched) {
+          return jsonResponse(
+            { error: 'Undangan ini bersifat privat. Hanya tamu terdaftar yang dapat mengirim konfirmasi.' },
+            403
+          );
+        }
+      }
+    }
 
     const insertPayload = {
       wedding_id: weddingId,

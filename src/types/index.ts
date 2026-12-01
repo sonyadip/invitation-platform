@@ -28,6 +28,8 @@ export interface Wedding {
   updated_at: string;
 }
 
+export type GuestEventGroup = 'event_a' | 'event_b';
+
 export interface SlugAliasConfig {
   label?: string;
   weddingDate?: string;
@@ -85,6 +87,8 @@ export interface ThemeConfig {
     fgLogoLinkUrl?: string;
     fgLogoColorMode?: 'original' | 'white';
     primarySessionLabel?: string;
+    eventALabel?: string;
+    eventBLabel?: string;
     slugAliases?: Record<string, SlugAliasConfig>;
     [key: string]: any;
   };
@@ -124,6 +128,8 @@ export interface InvitationSettings {
   expiration_date: string | null;
   password_protection_enabled: boolean;
   access_password: string | null;
+  double_event_enabled?: boolean;
+  private_guest_only?: boolean;
   sections: SectionToggles;
   theme_config: ThemeConfig;
   created_at: string;
@@ -198,6 +204,11 @@ export interface FullInvitationData {
   gallery: GalleryImage[];
   gifts: GiftAccount[];
   wishes: RSVP[];
+  matchedGuest?: {
+    id: string;
+    guest_name: string;
+    event_group: GuestEventGroup;
+  } | null;
 }
 
 export type ActivityActorType = 'admin' | 'client' | 'guest' | 'system';

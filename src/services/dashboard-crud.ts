@@ -1,6 +1,7 @@
 import { getSupabaseAdmin } from '../lib/supabase-admin';
 import type { LoveStoryItem, SectionToggles, ThemeConfig } from '../types';
 import { formatSafeExternalUrl, sanitizeSvgMarkup } from '../utils/security';
+import { isMissingColumnError } from '../utils/template-helpers';
 import { logActivity } from './activity-log';
 import { captureRevisionSnapshot } from './revision';
 import { uploadToR2, isR2StorageConfigured } from './r2-storage';
@@ -32,6 +33,10 @@ export interface InvitationFormInput {
   maintenanceMode: boolean;
   passwordProtectionEnabled: boolean;
   accessPassword: string | null;
+  doubleEventEnabled: boolean;
+  privateGuestOnly: boolean;
+  eventALabel: string | null;
+  eventBLabel: string | null;
   clientPassword: string | null;
   expirationDate: string | null;
   heroVideoUrl: string | null;
@@ -220,9 +225,9 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
       mapsUrl: eventMapsUrls[index] || ''
     }))
     .filter((event) => event.name || event.date || event.venueName || event.venueAddress || event.mapsUrl);
-  // When events span different dates (e.g., past Akad + upcoming Ngunduh Mantu), anchor the countdown/hero date to the reception/main event.
+  // When events span different dates (e.g., past Akad + upcoming Ngunduh Mantu), anchor countdown to reception unless Double Event mode assigns Event A explicitly.
   const firstEventDay = events[0]?.date ? events[0].date.slice(0, 10) : '';
-  const hasMultiDayEvents = events.length > 1 && events.some((event) => event.date && event.date.slice(0, 10) !== firstEventDay);
+  const hasMultiDayEvents = !checked('doubleEventEnabled') && events.length > 1 && events.some((event) => event.date && event.date.slice(0, 10) !== firstEventDay);
   const primaryEvent = hasMultiDayEvents
     ? (events.find((event) => /resepsi|ngunduh/i.test(event.name)) || events[events.length - 1] || events[0])
     : events[0];
@@ -272,6 +277,10 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     maintenanceMode: checked('maintenanceMode'),
     passwordProtectionEnabled: checked('passwordProtectionEnabled'),
     accessPassword: nullableValue('accessPassword'),
+    doubleEventEnabled: checked('doubleEventEnabled'),
+    privateGuestOnly: checked('privateGuestOnly'),
+    eventALabel: nullableValue('eventALabel'),
+    eventBLabel: nullableValue('eventBLabel'),
     clientPassword: nullableValue('clientPassword'),
     expirationDate: nullableDateValue('expirationDate') || (() => {
       const targetDate = primaryEvent?.date || events[0]?.date;
@@ -657,7 +666,7 @@ function cloneThemeConfig(themeConfig: any): ThemeConfig {
   return JSON.parse(JSON.stringify(themeConfig || defaultThemeConfig));
 }
 
-function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInput): ThemeConfig {
+export function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInput): ThemeConfig {
   const themeConfig = cloneThemeConfig(baseThemeConfig);
   themeConfig.theme = themeConfig.theme || defaultThemeConfig.theme;
   themeConfig.layout = themeConfig.layout || defaultThemeConfig.layout;
@@ -711,7 +720,10 @@ function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInput): The
     verseSource: input.introVerseSource || undefined,
     fgLogoLabel: input.fgLogoImageUrl ? (input.fgLogoLabel || undefined) : undefined,
     fgLogoLinkUrl: input.fgLogoImageUrl ? (input.fgLogoLinkUrl || undefined) : undefined,
-    fgLogoColorMode: input.fgLogoImageUrl ? input.fgLogoColorMode : undefined
+    fgLogoColorMode: input.fgLogoImageUrl ? input.fgLogoColorMode : undefined,
+    eventALabel: input.eventALabel || undefined,
+    eventBLabel: input.eventBLabel || undefined,
+    slugAliases: themeConfig.content?.slugAliases || undefined
   };
 
   Object.keys(content).forEach((key) => {
@@ -975,6 +987,30 @@ async function deleteUnsharedStorageImages(
   if (error) throw toDashboardError(error, 'Failed to delete invitation images from storage.');
 }
 
+async function saveInvitationSettingsSafe(
+  supabase: Awaited<ReturnType<typeof getSupabaseAdmin>>,
+  mode: 'insert' | 'update',
+  weddingId: string,
+  payload: Record<string, any>
+) {
+  const exec = (data: Record<string, any>) =>
+    mode === 'insert'
+      ? supabase.from('invitation_settings').insert({ wedding_id: weddingId, ...data })
+      : supabase.from('invitation_settings').update(data).eq('wedding_id', weddingId);
+
+  let { error } = await exec(payload);
+  if (error && isMissingColumnError(error, ['double_event_enabled', 'private_guest_only'])) {
+    if (payload.double_event_enabled || payload.private_guest_only) {
+      throw new Error(
+        'Kolom double_event_enabled / private_guest_only belum ada di Supabase. Jalankan db/migrations/20261201_double_event_and_private_guests.sql terlebih dahulu.'
+      );
+    }
+    const { double_event_enabled: _d, private_guest_only: _p, ...legacyPayload } = payload;
+    ({ error } = await exec(legacyPayload));
+  }
+  return error;
+}
+
 export async function createInvitation(input: InvitationFormInput) {
   validateInvitationForm(input);
   const supabase = await getSupabaseAdmin();
@@ -1010,24 +1046,23 @@ export async function createInvitation(input: InvitationFormInput) {
 
   if (weddingError) throw toDashboardError(weddingError, 'Failed to create wedding.');
 
-  const { error: settingsError } = await supabase
-    .from('invitation_settings')
-    .insert({
-      wedding_id: wedding.id,
-      rsvp_enabled: resolvedInput.rsvpEnabled,
-      music_enabled: resolvedInput.musicEnabled,
-      countdown_enabled: resolvedInput.countdownEnabled,
-      gallery_enabled: resolvedInput.galleryEnabled,
-      wishes_enabled: resolvedInput.wishesEnabled,
-      gift_enabled: resolvedInput.giftEnabled,
-      view_counter_enabled: resolvedInput.viewCounterEnabled,
-      maintenance_mode: resolvedInput.maintenanceMode,
-      password_protection_enabled: resolvedInput.passwordProtectionEnabled,
-      access_password: resolvedInput.accessPassword,
-      expiration_date: resolvedInput.expirationDate,
-      sections: buildSections(null, resolvedInput),
-      theme_config: buildThemeConfig(null, resolvedInput)
-    });
+  const settingsError = await saveInvitationSettingsSafe(supabase, 'insert', wedding.id, {
+    rsvp_enabled: resolvedInput.rsvpEnabled,
+    music_enabled: resolvedInput.musicEnabled,
+    countdown_enabled: resolvedInput.countdownEnabled,
+    gallery_enabled: resolvedInput.galleryEnabled,
+    wishes_enabled: resolvedInput.wishesEnabled,
+    gift_enabled: resolvedInput.giftEnabled,
+    view_counter_enabled: resolvedInput.viewCounterEnabled,
+    maintenance_mode: resolvedInput.maintenanceMode,
+    password_protection_enabled: resolvedInput.passwordProtectionEnabled,
+    access_password: resolvedInput.accessPassword,
+    double_event_enabled: resolvedInput.doubleEventEnabled,
+    private_guest_only: resolvedInput.privateGuestOnly,
+    expiration_date: resolvedInput.expirationDate,
+    sections: buildSections(null, resolvedInput),
+    theme_config: buildThemeConfig(null, resolvedInput)
+  });
 
   if (settingsError) throw toDashboardError(settingsError, 'Failed to create invitation settings.');
   await replaceWeddingEvents(supabase, wedding.id, resolvedInput.events);
@@ -1095,24 +1130,23 @@ export async function updateInvitation(weddingId: string, input: InvitationFormI
     throw toDashboardError(currentSettingsError, 'Failed to load current invitation settings.');
   }
 
-  const { error: settingsError } = await supabase
-    .from('invitation_settings')
-    .update({
-      rsvp_enabled: resolvedInput.rsvpEnabled,
-      music_enabled: resolvedInput.musicEnabled,
-      countdown_enabled: resolvedInput.countdownEnabled,
-      gallery_enabled: resolvedInput.galleryEnabled,
-      wishes_enabled: resolvedInput.wishesEnabled,
-      gift_enabled: resolvedInput.giftEnabled,
-      view_counter_enabled: resolvedInput.viewCounterEnabled,
-      maintenance_mode: resolvedInput.maintenanceMode,
-      password_protection_enabled: resolvedInput.passwordProtectionEnabled,
-      access_password: resolvedInput.accessPassword,
-      expiration_date: resolvedInput.expirationDate,
-      sections: buildSections((currentSettings as any)?.sections, resolvedInput),
-      theme_config: buildThemeConfig((currentSettings as any)?.theme_config, resolvedInput)
-    })
-    .eq('wedding_id', weddingId);
+  const settingsError = await saveInvitationSettingsSafe(supabase, 'update', weddingId, {
+    rsvp_enabled: resolvedInput.rsvpEnabled,
+    music_enabled: resolvedInput.musicEnabled,
+    countdown_enabled: resolvedInput.countdownEnabled,
+    gallery_enabled: resolvedInput.galleryEnabled,
+    wishes_enabled: resolvedInput.wishesEnabled,
+    gift_enabled: resolvedInput.giftEnabled,
+    view_counter_enabled: resolvedInput.viewCounterEnabled,
+    maintenance_mode: resolvedInput.maintenanceMode,
+    password_protection_enabled: resolvedInput.passwordProtectionEnabled,
+    access_password: resolvedInput.accessPassword,
+    double_event_enabled: resolvedInput.doubleEventEnabled,
+    private_guest_only: resolvedInput.privateGuestOnly,
+    expiration_date: resolvedInput.expirationDate,
+    sections: buildSections((currentSettings as any)?.sections, resolvedInput),
+    theme_config: buildThemeConfig((currentSettings as any)?.theme_config, resolvedInput)
+  });
 
   if (settingsError) throw toDashboardError(settingsError, 'Failed to update invitation settings.');
   await replaceWeddingEvents(supabase, weddingId, resolvedInput.events);
@@ -1293,8 +1327,7 @@ export async function duplicateInvitation(weddingId: string) {
 
   const settings = settingsRes.data as any;
   if (settings) {
-    const { error } = await supabase.from('invitation_settings').insert({
-      wedding_id: duplicatedWedding.id,
+    const error = await saveInvitationSettingsSafe(supabase, 'insert', duplicatedWedding.id, {
       rsvp_enabled: settings.rsvp_enabled,
       music_enabled: settings.music_enabled,
       music_autoplay: settings.music_autoplay,
@@ -1308,6 +1341,8 @@ export async function duplicateInvitation(weddingId: string) {
       expiration_date: settings.expiration_date,
       password_protection_enabled: settings.password_protection_enabled,
       access_password: settings.access_password,
+      double_event_enabled: Boolean(settings.double_event_enabled),
+      private_guest_only: Boolean(settings.private_guest_only),
       sections: settings.sections,
       theme_config: settings.theme_config
     });

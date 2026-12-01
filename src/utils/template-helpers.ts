@@ -488,3 +488,61 @@ export const resolveInvitationSeo = (options: {
   };
 };
 
+export type GuestEventGroup = 'event_a' | 'event_b';
+
+export function normalizeGuestNameKey(name: unknown): string {
+  return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function normalizeEventGroup(
+  value: unknown,
+  customLabels?: { eventALabel?: string; eventBLabel?: string }
+): GuestEventGroup {
+  const raw = normalizeGuestNameKey(value);
+  if (!raw) return 'event_a';
+  if (raw === 'event_b' || raw === 'event b' || raw === 'b' || raw === '2') return 'event_b';
+  const labelB = normalizeGuestNameKey(customLabels?.eventBLabel);
+  if (labelB && (raw === labelB || raw.includes(labelB))) return 'event_b';
+  return 'event_a';
+}
+
+export function isMissingColumnError(error: any, columnNames: string[]): boolean {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '');
+  if (code !== '42703' && code !== 'PGRST204' && !msg.includes('column')) return false;
+  return columnNames.some((col) => msg.includes(col));
+}
+
+export interface GuestEventOption {
+  value: GuestEventGroup;
+  code: 'Event A' | 'Event B';
+  label: string;
+  shortLabel: string;
+}
+
+export function buildGuestEventOptions(
+  events: Array<{ event_name?: string; start_time?: string }>,
+  customLabels?: { eventALabel?: string; eventBLabel?: string }
+): [GuestEventOption, GuestEventOption] {
+  const formatOption = (
+    value: GuestEventGroup,
+    code: 'Event A' | 'Event B',
+    customLabel: string | undefined,
+    ev?: { event_name?: string; start_time?: string }
+  ): GuestEventOption => {
+    const cleanedCustom = String(customLabel || '').trim();
+    const evName = String(ev?.event_name || '').trim();
+    const evTime = String(ev?.start_time || '').trim();
+    const shortLabel = cleanedCustom || (evName ? `${code}: ${evName}` : code);
+    const details = [cleanedCustom && evName && evName !== cleanedCustom ? evName : '', evTime].filter(Boolean).join(' · ');
+    const defaultSuffix = value === 'event_a' ? ' (Default)' : '';
+    const label = details ? `${shortLabel} — ${details}${defaultSuffix}` : `${shortLabel}${defaultSuffix}`;
+    return { value, code, label, shortLabel };
+  };
+
+  return [
+    formatOption('event_a', 'Event A', customLabels?.eventALabel, events[0]),
+    formatOption('event_b', 'Event B', customLabels?.eventBLabel, events[1] || events[0])
+  ];
+}
+

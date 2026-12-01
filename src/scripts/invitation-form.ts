@@ -39,7 +39,8 @@ const DEFAULT_REPEATERS: readonly RepeaterConfig[] = [
 
 function setupRepeater(
   { containerId, btnId, templateId }: RepeaterConfig,
-  confirmDelete: boolean
+  confirmDelete: boolean,
+  onMutate?: () => void
 ) {
   const container = document.getElementById(containerId);
   const btn = document.getElementById(btnId);
@@ -51,6 +52,7 @@ function setupRepeater(
       const idxSpan = item.querySelector('.idx');
       if (idxSpan) idxSpan.textContent = String(index + 1);
     });
+    onMutate?.();
   };
 
   btn.addEventListener('click', () => {
@@ -79,6 +81,39 @@ function setupRepeater(
     if (item) {
       item.remove();
       updateIndexes();
+    }
+  });
+}
+
+function syncDoubleEventUI() {
+  const toggle = document.querySelector<HTMLInputElement>('input[name="doubleEventEnabled"]');
+  const labelsBox = document.querySelector<HTMLElement>('[data-double-event-labels]');
+  const eventsContainer = document.getElementById('events_container');
+  const enabled = Boolean(toggle?.checked);
+
+  if (labelsBox) labelsBox.hidden = !enabled;
+  if (!eventsContainer) return;
+
+  const labelAInput = document.querySelector<HTMLInputElement>('input[name="eventALabel"]');
+  const labelBInput = document.querySelector<HTMLInputElement>('input[name="eventBLabel"]');
+  const labelAText = labelAInput?.value.trim();
+  const labelBText = labelBInput?.value.trim();
+
+  eventsContainer.querySelectorAll('.repeater-item').forEach((item, index) => {
+    const badge = item.querySelector<HTMLElement>('.event-slot-tag');
+    if (!badge) return;
+    if (!enabled) {
+      badge.hidden = true;
+      badge.textContent = '';
+      return;
+    }
+    badge.hidden = false;
+    if (index === 0) {
+      badge.textContent = labelAText ? `Event A (Default): ${labelAText}` : 'Event A (Default)';
+    } else if (index === 1) {
+      badge.textContent = labelBText ? `Event B: ${labelBText}` : 'Event B';
+    } else {
+      badge.textContent = 'Event Tambahan (Tidak dipakai Double Event)';
     }
   });
 }
@@ -242,8 +277,13 @@ export function initInvitationForm(options: InvitationFormOptions) {
   const confirmDelete = Boolean(options.confirmDelete);
 
   for (const config of DEFAULT_REPEATERS) {
-    setupRepeater(config, confirmDelete);
+    setupRepeater(config, confirmDelete, config.containerId === 'events_container' ? syncDoubleEventUI : undefined);
   }
+
+  document.querySelector<HTMLInputElement>('input[name="doubleEventEnabled"]')?.addEventListener('change', syncDoubleEventUI);
+  document.querySelector<HTMLInputElement>('input[name="eventALabel"]')?.addEventListener('input', syncDoubleEventUI);
+  document.querySelector<HTMLInputElement>('input[name="eventBLabel"]')?.addEventListener('input', syncDoubleEventUI);
+  syncDoubleEventUI();
 
   initSettingToggles();
   initFgLogoPreview();

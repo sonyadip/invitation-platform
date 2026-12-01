@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from '../lib/supabase-admin';
 import { logActivity } from './activity-log';
+import { isMissingColumnError } from '../utils/template-helpers';
 import type {
   InvitationRevision,
   RevisionSnapshot,
@@ -209,27 +210,40 @@ export async function restoreRevision(
     }
 
     if (snapshot.settings) {
-      const s = snapshot.settings;
-      const { error: updateSettingsError } = await supabase
+      const s = snapshot.settings as any;
+      const baseSettingsPayload = {
+        rsvp_enabled: s.rsvp_enabled,
+        music_enabled: s.music_enabled,
+        music_autoplay: s.music_autoplay,
+        countdown_enabled: s.countdown_enabled,
+        gallery_enabled: s.gallery_enabled,
+        wishes_enabled: s.wishes_enabled,
+        gift_enabled: s.gift_enabled,
+        share_enabled: s.share_enabled,
+        view_counter_enabled: s.view_counter_enabled,
+        maintenance_mode: s.maintenance_mode,
+        expiration_date: s.expiration_date,
+        password_protection_enabled: s.password_protection_enabled,
+        access_password: s.access_password,
+        sections: s.sections,
+        theme_config: s.theme_config
+      };
+
+      let { error: updateSettingsError } = await supabase
         .from('invitation_settings')
         .update({
-          rsvp_enabled: s.rsvp_enabled,
-          music_enabled: s.music_enabled,
-          music_autoplay: s.music_autoplay,
-          countdown_enabled: s.countdown_enabled,
-          gallery_enabled: s.gallery_enabled,
-          wishes_enabled: s.wishes_enabled,
-          gift_enabled: s.gift_enabled,
-          share_enabled: s.share_enabled,
-          view_counter_enabled: s.view_counter_enabled,
-          maintenance_mode: s.maintenance_mode,
-          expiration_date: s.expiration_date,
-          password_protection_enabled: s.password_protection_enabled,
-          access_password: s.access_password,
-          sections: s.sections,
-          theme_config: s.theme_config
+          ...baseSettingsPayload,
+          double_event_enabled: Boolean(s.double_event_enabled),
+          private_guest_only: Boolean(s.private_guest_only)
         })
         .eq('wedding_id', weddingId);
+
+      if (updateSettingsError && isMissingColumnError(updateSettingsError, ['double_event_enabled', 'private_guest_only'])) {
+        ({ error: updateSettingsError } = await supabase
+          .from('invitation_settings')
+          .update(baseSettingsPayload)
+          .eq('wedding_id', weddingId));
+      }
 
       if (updateSettingsError) {
         throw new Error(`Failed to restore invitation settings: ${updateSettingsError.message}`);
@@ -408,7 +422,9 @@ export function computeSnapshotDiff(
       { key: 'share_enabled', label: 'Share Buttons' },
       { key: 'view_counter_enabled', label: 'Visitor Counter' },
       { key: 'maintenance_mode', label: 'Maintenance Mode' },
-      { key: 'password_protection_enabled', label: 'Password Protection' }
+      { key: 'password_protection_enabled', label: 'Password Protection' },
+      { key: 'double_event_enabled', label: 'Double Event (Event A / B)' },
+      { key: 'private_guest_only', label: 'Private Guest List (404)' }
     ];
 
     featureToggles.forEach(({ key, label }) => {
@@ -446,6 +462,8 @@ export function computeSnapshotDiff(
       { key: 'brideInstagramUrl', label: 'Bride Instagram', cat: 'couple' },
       { key: 'instagramUrl', label: 'Shared Instagram', cat: 'couple' },
       { key: 'heroEyebrow', label: 'Hero Eyebrow', cat: 'theme' },
+      { key: 'eventALabel', label: 'Event A Label', cat: 'couple' },
+      { key: 'eventBLabel', label: 'Event B Label', cat: 'couple' },
       { key: 'introVerse', label: 'Opening Verse / Quote', cat: 'theme' },
       { key: 'introVerseSource', label: 'Verse Source', cat: 'theme' },
       { key: 'giftDescription', label: 'Gift Instructions', cat: 'gifts' },

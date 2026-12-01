@@ -1,9 +1,80 @@
 import { supabase } from '../lib/supabase';
-import type { FullInvitationData, LoveStoryItem, SlugAliasConfig } from '../types';
-import { decodeHtmlEntities } from '../utils/template-helpers';
+import { getSupabaseAdmin } from '../lib/supabase-admin';
+import type { FullInvitationData, GuestEventGroup, LoveStoryItem, SlugAliasConfig } from '../types';
+import {
+  decodeHtmlEntities,
+  isMissingColumnError,
+  normalizeEventGroup,
+  normalizeGuestNameKey
+} from '../utils/template-helpers';
 import { transformMediaUrls } from '../utils/cdn';
 
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
+
+export interface GetInvitationOptions {
+  guestName?: string | null;
+  runtimeEnv?: Record<string, string | undefined>;
+}
+
+/**
+ * Looks up a guest row in `sent_invitations` using normalized whitespace/case matching.
+ */
+export async function findRegisteredGuestByName(
+  weddingId: string,
+  rawGuestName: string | null | undefined,
+  runtimeEnv?: Record<string, string | undefined>
+): Promise<{ id: string; guest_name: string; event_group: GuestEventGroup } | null> {
+  const targetKey = normalizeGuestNameKey(rawGuestName);
+  if (!targetKey) return null;
+
+  const adminSupabase = await getSupabaseAdmin(runtimeEnv);
+  const singleSpaceName = String(rawGuestName || '').trim().replace(/\s+/g, ' ');
+  const escaped = singleSpaceName.replace(/[\\%_]/g, '\\$&');
+
+  const querySingle = async (withEventGroup: boolean) => {
+    const cols = withEventGroup ? 'id, guest_name, event_group' : 'id, guest_name';
+    return adminSupabase
+      .from('sent_invitations')
+      .select(cols)
+      .eq('wedding_id', weddingId)
+      .ilike('guest_name', escaped)
+      .limit(1)
+      .maybeSingle();
+  };
+
+  let supportsEventGroup = true;
+  let { data, error } = await querySingle(true);
+  if (error && isMissingColumnError(error, ['event_group'])) {
+    supportsEventGroup = false;
+    const retry = await querySingle(false);
+    data = retry.data;
+    error = retry.error;
+  }
+
+  if (data) {
+    return {
+      id: (data as any).id,
+      guest_name: (data as any).guest_name,
+      event_group: normalizeEventGroup((data as any).event_group)
+    };
+  }
+
+  // Fallback for legacy guest rows with irregular spacing
+  const { data: fallbackRows } = await adminSupabase
+    .from('sent_invitations')
+    .select(supportsEventGroup ? 'id, guest_name, event_group' : 'id, guest_name')
+    .eq('wedding_id', weddingId)
+    .limit(2000);
+
+  const matched = (fallbackRows || []).find((row: any) => normalizeGuestNameKey(row.guest_name) === targetKey) as any;
+  if (!matched) return null;
+
+  return {
+    id: matched.id,
+    guest_name: matched.guest_name,
+    event_group: normalizeEventGroup(matched.event_group)
+  };
+}
 
 function parseLoveStory(story: unknown): LoveStoryItem[] {
   if (!story) return [];
@@ -56,7 +127,8 @@ async function findWeddingBySlugAlias(aliasSlug: string) {
  */
 export async function getInvitationByDomainOrSlug(
   identifier: string,
-  isDomain: boolean
+  isDomain: boolean,
+  options: GetInvitationOptions = {}
 ): Promise<FullInvitationData | null> {
   try {
     let weddingId: string | null = null;
@@ -148,7 +220,7 @@ export async function getInvitationByDomainOrSlug(
 
     const resolvedWedding = aliasConfig?.weddingDate
       ? { ...wedding, wedding_date: aliasConfig.weddingDate }
-      : wedding;
+      : { ...wedding };
 
     const rawEvents = eventsRes.data || [];
     const targetEventIndex = (() => {
@@ -157,21 +229,46 @@ export async function getInvitationByDomainOrSlug(
       return receptionIdx !== -1 ? receptionIdx : 0;
     })();
 
-    const resolvedEvents = rawEvents.map((ev: any, index: number) => {
-      if (!aliasConfig) return ev;
-      const nextDate = aliasConfig.weddingDate
-        ? (ev.event_date ? `${aliasConfig.weddingDate.slice(0, 10)}${String(ev.event_date).slice(10)}` : aliasConfig.weddingDate)
-        : ev.event_date;
-      if (index !== targetEventIndex) {
-        return aliasConfig.weddingDate ? { ...ev, event_date: nextDate } : ev;
+    const doubleEventEnabled = Boolean(settingsRes.data?.double_event_enabled);
+    const privateGuestOnly = Boolean(settingsRes.data?.private_guest_only);
+
+    const matchedGuest = (doubleEventEnabled || privateGuestOnly) && options.guestName
+      ? await findRegisteredGuestByName(wedding.id, options.guestName, options.runtimeEnv)
+      : null;
+
+    let resolvedEvents: any[];
+    if (aliasConfig) {
+      const mappedAliasEvents = rawEvents.map((ev: any, index: number) => {
+        const nextDate = aliasConfig.weddingDate
+          ? (ev.event_date ? `${aliasConfig.weddingDate.slice(0, 10)}${String(ev.event_date).slice(10)}` : aliasConfig.weddingDate)
+          : ev.event_date;
+        if (index !== targetEventIndex) {
+          return aliasConfig.weddingDate ? { ...ev, event_date: nextDate } : ev;
+        }
+        return {
+          ...ev,
+          event_date: aliasConfig.weddingDate || ev.event_date,
+          start_time: aliasConfig.startTime || ev.start_time,
+          end_time: aliasConfig.endTime || ev.end_time
+        };
+      });
+      // Legacy session alias links (e.g. /rama-bela-siang) must keep rendering a single session card
+      // even after Double Event populates multiple rows in wedding_events.
+      resolvedEvents = doubleEventEnabled && targetEventIndex >= 0
+        ? [mappedAliasEvents[targetEventIndex]]
+        : mappedAliasEvents;
+    } else if (doubleEventEnabled && rawEvents.length > 0) {
+      const targetGroup = normalizeEventGroup(matchedGuest?.event_group);
+      const selectedEvent = targetGroup === 'event_b' && rawEvents.length > 1
+        ? rawEvents[1]
+        : rawEvents[0];
+      resolvedEvents = [selectedEvent];
+      if (selectedEvent?.event_date) {
+        resolvedWedding.wedding_date = selectedEvent.event_date;
       }
-      return {
-        ...ev,
-        event_date: aliasConfig.weddingDate || ev.event_date,
-        start_time: aliasConfig.startTime || ev.start_time,
-        end_time: aliasConfig.endTime || ev.end_time
-      };
-    });
+    } else {
+      resolvedEvents = rawEvents;
+    }
 
     return {
       wedding: transformMediaUrls({
@@ -186,7 +283,8 @@ export async function getInvitationByDomainOrSlug(
         ...w,
         guest_name: decodeHtmlEntities(w.guest_name),
         message: decodeHtmlEntities(w.message)
-      }))
+      })),
+      matchedGuest
     };
   } catch (error) {
     console.error('getInvitationByDomainOrSlug critical error:', error);

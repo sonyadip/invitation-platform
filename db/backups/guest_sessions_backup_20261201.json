@@ -1,0 +1,4775 @@
+{
+  "backedUpAt": "2026-12-01T08:03:16.828Z",
+  "ramaBelaWedding": [
+    {
+      "id": "7a25e3f4-cfb3-408d-9256-2bd77339aac2",
+      "slug": "rama-bela",
+      "bride_name": "Bela",
+      "groom_name": "Rama",
+      "bride_full_name": "dr. Nur Rauufi Salsabila",
+      "groom_full_name": "dr. I Gusti Ngurah Rama Krishna",
+      "wedding_date": "2026-12-11T08:00:00+00:00",
+      "venue_name": "",
+      "venue_address": "Br. Tunon, Singakerta, Ubud, Gianyar",
+      "maps_url": "https://maps.app.goo.gl/vRhER3SbHGqrQvK7A?g_st=ic",
+      "story": [],
+      "music_url": "https://media.senadda.id/rama-bela/music/a-thousand-years-wedding.mp3",
+      "template": "nocturne",
+      "status": "published",
+      "deleted_at": null,
+      "deleted_by": null,
+      "created_at": "2026-11-30T12:09:27.182641+00:00",
+      "updated_at": "2026-12-01T06:39:06.668238+00:00",
+      "client_password_hash": "d8dfe0ebb53c3ee6c547d7dd583f9975bb2790b2d055427e2ce21ff79dfae0ee",
+      "purchase_price": 250000
+    }
+  ],
+  "ramaBelaEvents": [
+    {
+      "id": "8ef994f8-0c6e-4eae-ae2d-6ba678a82384",
+      "wedding_id": "7a25e3f4-cfb3-408d-9256-2bd77339aac2",
+      "event_name": "Resepsi",
+      "event_date": "2026-12-11T08:00:00+00:00",
+      "start_time": "16:00 WITA",
+      "end_time": "Selesai",
+      "venue_name": "",
+      "venue_address": "Br. Tunon, Singakerta, Ubud, Gianyar",
+      "maps_url": "https://maps.app.goo.gl/vRhER3SbHGqrQvK7A?g_st=ic",
+      "sort_order": 1,
+      "created_at": "2026-12-01T05:45:36.583378+00:00"
+    }
+  ],
+  "allInvitationSettings": [
+    {
+      "id": "6d0c9b3c-f44c-4402-8ce6-b3861dcfb008",
+      "wedding_id": "90adbffe-893d-4674-8908-6cec4fcc57db",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2026-10-04T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": false
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#ffffff",
+          "fontBody": "Inter",
+          "textColor": "#000000",
+          "fontHeading": "Playfair Display",
+          "primaryColor": "#000000",
+          "secondaryColor": "#ffffff"
+        },
+        "assets": {
+          "heroImage": "https://media.senadda.id/yudis-ami/hero/1786616671325-c3626ab6-c147-4b9d-be3a-4bab2592e099.webp",
+          "rsvpImage": "https://media.senadda.id/yudis-ami/rsvp/1786619786273-01a6a595-82a3-441d-88a3-f73a831af7cf.webp",
+          "brideImage": "https://media.senadda.id/yudis-ami/couple/1786616671365-0cd1cc8e-60e0-444f-a1ab-149be1433168.webp",
+          "coverImage": "https://media.senadda.id/yudis-ami/hero/1786616671325-c3626ab6-c147-4b9d-be3a-4bab2592e099.webp",
+          "eventImage": "https://media.senadda.id/yudis-ami/gallery/1786619861875-4d8e53ed-8e14-4353-8755-4d2b6a7299f8.webp",
+          "groomImage": "https://media.senadda.id/yudis-ami/hero/1786615825400-323e9f4e-34cf-417c-93a5-6cb7c886c228.webp",
+          "closingImage": "https://media.senadda.id/yudis-ami/closing/1786619786307-40259fee-21cc-4ced-8e82-826c9fe3812a.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "brideAddress": "Br. Roban Tulikup Gianyar",
+          "groomAddress": "Br. Palak Desa Keramas",
+          "brideChildOrder": "2",
+          "brideFatherName": "I Komang Jayawijaya",
+          "brideMotherName": "Ni Kadek Suratmi",
+          "groomChildOrder": "3",
+          "groomFatherName": "I Wayan Karta",
+          "groomMotherName": "Alm. Ni Ketut Limbur",
+          "brideChildNumber": "kedua",
+          "groomChildNumber": "ketiga",
+          "brideInstagramUrl": "https://www.instagram.com/Juliami_06",
+          "groomInstagramUrl": "https://www.instagram.com/Yudis_splas"
+        }
+      },
+      "created_at": "2026-08-13T09:03:21.567941+00:00",
+      "updated_at": "2026-09-20T05:05:41.997337+00:00",
+      "wa_templates": {
+        "Teman": "",
+        "Formal": "",
+        "Keluarga": ""
+      }
+    },
+    {
+      "id": "17aee680-c124-47c5-9f40-5e43171f780f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2026-12-29T16:59:59+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": true,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#f1e9de",
+          "fontBody": "Cormorant Garamond",
+          "textColor": "#524B3B",
+          "fontHeading": "EB Garamond",
+          "primaryColor": "#58341B",
+          "secondaryColor": "#CCBDA7"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/sandi-dina/og/og-thumbnail.jpg",
+          "heroImage": "https://media.senadda.id/sandi-dina/hero/cover.webp",
+          "brideImage": "https://media.senadda.id/sandi-dina/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/sandi-dina/hero/cover.webp",
+          "eventImage": "https://media.senadda.id/sandi-dina/event/event.webp",
+          "groomImage": "https://media.senadda.id/sandi-dina/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/sandi-dina/closing/closing.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 2
+        },
+        "content": {
+          "verse": "Apa yang menjadi takdirmu, akan menemukan jalannya untuk menemukanmu.",
+          "verseSource": "— Ali bin Abi Thalib",
+          "brideAddress": "Sumatera Barat",
+          "groomAddress": "Jl. Soebrantas Gg. Amal No. 51 (Belakang KFC Panam)",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+          "brideFatherName": "Erman",
+          "brideMotherName": "Yanti Santosa",
+          "giftDescription": "Doa restu Anda merupakan karunia yang sangat berarti bagi kami. Namun jika Anda bermaksud memberikan tanda kasih, Anda dapat menyampaikannya melalui:",
+          "groomFatherName": "Abdul Razak",
+          "groomMotherName": "Indrawati",
+          "rsvpDescription": "Mohon konfirmasi kehadiran Anda dan berikan doa restu untuk kami.",
+          "brideChildNumber": "2",
+          "groomChildNumber": "3",
+          "brideInstagramUrl": "https://www.instagram.com/dinaerynti",
+          "groomInstagramUrl": "https://www.instagram.com/mhdtrisandi20"
+        }
+      },
+      "created_at": "2026-11-24T04:58:06.594423+00:00",
+      "updated_at": "2026-11-24T05:04:12.848499+00:00",
+      "wa_templates": {
+        "Teman": "Assalamu'alaikum, Halo *[NAMA]*!\n\nSemoga kabarmu selalu baik ya. Kami ingin mengundang kamu untuk hadir dan berbagi kebahagiaan di acara Ngunduh Mantu pernikahan kami:\n\n*Sandi & Dina*\nMinggu, 29 November 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiran dan doa restumu sangat berarti bagi kami. Ditunggu kedatangannya ya!",
+        "Formal": "Assalamu'alaikum Warahmatullahi Wabarakatuh,\n\nKepada Yth. *[NAMA]*,\n\nDengan memohon rahmat dan ridho Allah SWT, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pernikahan / Ngunduh Mantu kami:\n\n*Sandi & Dina*\nMinggu, 29 November 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nWassalamu'alaikum Warahmatullahi Wabarakatuh.",
+        "Keluarga": "Assalamu'alaikum Warahmatullahi Wabarakatuh,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nDengan memohon rahmat dan ridho Allah SWT, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pernikahan / Ngunduh Mantu kami:\n\n*Sandi & Dina*\nMinggu, 29 November 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nWassalamu'alaikum Warahmatullahi Wabarakatuh."
+      }
+    },
+    {
+      "id": "39d887e6-efa3-4828-9465-af8f777d5226",
+      "wedding_id": "1d128774-aed7-4eb7-8669-18993fb2b7b8",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2026-11-01T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#171717",
+          "fontBody": "Josefin Sans",
+          "textColor": "#f8f5ef",
+          "fontHeading": "Cormorant Garamond",
+          "primaryColor": "#f2eee8",
+          "secondaryColor": "#171717"
+        },
+        "assets": {
+          "giftImage": "https://media.senadda.id/andi-ayu/gallery/DMS02576.webp",
+          "heroImage": "https://media.senadda.id/andi-ayu/hero/cover.webp",
+          "rsvpImage": "https://media.senadda.id/andi-ayu/gallery/DMS02612.webp",
+          "brideImage": "https://media.senadda.id/andi-ayu/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/andi-ayu/hero/cover.webp",
+          "eventImage": "https://media.senadda.id/andi-ayu/gallery/DMS02644.webp",
+          "groomImage": "https://media.senadda.id/andi-ayu/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/andi-ayu/closing/thank-you.webp",
+          "heroImageTwo": "https://media.senadda.id/andi-ayu/gallery/DMS02631.webp",
+          "heroImageFour": "https://media.senadda.id/andi-ayu/gallery/DMS02590.webp",
+          "countdownImage": "https://media.senadda.id/andi-ayu/gallery/DMS02631.webp",
+          "galleryBgImage": "https://media.senadda.id/andi-ayu/gallery/DMS02590.webp",
+          "heroImageThree": "https://media.senadda.id/andi-ayu/gallery/DMS02608.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "bridePrefix": "Putri kedua dari",
+          "groomPrefix": "Putra kedua dari",
+          "brideAddress": "Banjar Pengajaran, Desa Berangbang, Negara",
+          "groomAddress": "Banjar Munduk Tumpeng Kelod, Desa Berangbang, Negara",
+          "brideFatherName": "I Kade Mujaya",
+          "brideMotherName": "Ni Luh Karang Dianti",
+          "groomFatherName": "I Ketut Swastawa",
+          "groomMotherName": "Ni Ketut Sudistri",
+          "brideChildNumber": "kedua",
+          "groomChildNumber": "kedua",
+          "brideInstagramUrl": "https://www.instagram.com/kadek_ayu_07",
+          "groomInstagramUrl": "https://www.instagram.com/madeandikawahyu"
+        }
+      },
+      "created_at": "2026-09-11T14:38:42.334319+00:00",
+      "updated_at": "2026-09-20T05:05:42.132974+00:00",
+      "wa_templates": {
+        "Teman": "",
+        "Formal": "",
+        "Keluarga": ""
+      }
+    },
+    {
+      "id": "e16d9420-a79b-4c3a-8ce6-5d147db1925f",
+      "wedding_id": "a5f72740-488f-4ee7-8865-5b5c1f2f9d6b",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2026-11-03T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#171717",
+          "fontBody": "Josefin Sans",
+          "textColor": "#f8f5ef",
+          "fontHeading": "Cormorant Garamond",
+          "primaryColor": "#f2eee8",
+          "secondaryColor": "#171717"
+        },
+        "assets": {
+          "giftImage": "https://media.senadda.id/teja-mita/gallery/DMS01844.webp",
+          "heroImage": "https://media.senadda.id/teja-mita/hero/cover.webp",
+          "rsvpImage": "https://media.senadda.id/teja-mita/gallery/DMS01812.webp",
+          "brideImage": "https://media.senadda.id/teja-mita/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/teja-mita/hero/cover.webp",
+          "eventImage": "https://media.senadda.id/teja-mita/gallery/DMS01704.webp",
+          "groomImage": "https://media.senadda.id/teja-mita/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/teja-mita/closing/thank-you.webp",
+          "heroImageTwo": "https://media.senadda.id/teja-mita/gallery/DMS01882.webp",
+          "metatahImage": "https://media.senadda.id/teja-mita/ceremony/metatah.webp",
+          "heroImageFour": "https://media.senadda.id/teja-mita/gallery/DMS01779.webp",
+          "countdownImage": "https://media.senadda.id/teja-mita/gallery/DMS01882.webp",
+          "galleryBgImage": "https://media.senadda.id/teja-mita/gallery/DMS01716.webp",
+          "heroImageThree": "https://media.senadda.id/teja-mita/gallery/DMS01799.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "bridePrefix": "Putri kedua dari",
+          "groomPrefix": "Putra pertama dari",
+          "brideAddress": "Br. Buruan, Desa Buruan, Blahbatuh, Gianyar",
+          "groomAddress": "Banjar Kemenuh Induk, Desa Kemenuh, Sukawati, Gianyar",
+          "brideFatherName": "I Wayan Yoga",
+          "brideMotherName": "Ni Nyoman Wensi",
+          "groomFatherName": "I Putu Wiradnyana",
+          "groomMotherName": "Ni Komang Arini",
+          "potongGigiTitle": "Mepandes / Potong Gigi",
+          "brideChildNumber": "kedua",
+          "groomChildNumber": "pertama",
+          "brideInstagramUrl": "",
+          "groomInstagramUrl": "",
+          "potongGigiMembers": [
+            "Bagus Gede Teja Pramana",
+            "Bagus Ade Adhi Dharma Putra",
+            "Bagus Komang Kaemenu"
+          ]
+        }
+      },
+      "created_at": "2026-09-18T14:28:22.732414+00:00",
+      "updated_at": "2026-09-20T05:05:42.412035+00:00",
+      "wa_templates": {
+        "Teman": "",
+        "Formal": "",
+        "Keluarga": ""
+      }
+    },
+    {
+      "id": "bdda6b8b-0a84-41ed-9ba5-9803ff92629f",
+      "wedding_id": "444369c3-4f87-468c-b0a4-a67c006fadb4",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2027-01-11T07:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": true,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#090909",
+          "fontBody": "Bitter",
+          "textColor": "#ffffff",
+          "fontHeading": "Belleza",
+          "primaryColor": "#ffffff",
+          "secondaryColor": "#111111"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/tude-putri/og/og-thumbnail.jpg",
+          "videoUrl": "https://media.senadda.id/tude-putri/video/c0708.mp4",
+          "heroImage": "https://media.senadda.id/tude-putri/hero/cover.webp",
+          "heroVideo": "https://media.senadda.id/tude-putri/video/c0708-1.mp4",
+          "brideImage": "https://media.senadda.id/tude-putri/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/tude-putri/hero/cover.webp",
+          "eventImage": "https://media.senadda.id/tude-putri/event/event.webp",
+          "groomImage": "https://media.senadda.id/tude-putri/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/tude-putri/closing/closing.webp",
+          "sliderImages": [
+            "https://media.senadda.id/tude-putri/slider/cover-132.webp",
+            "https://media.senadda.id/tude-putri/slider/cover-99.webp",
+            "https://media.senadda.id/tude-putri/slider/cover-51.webp"
+          ],
+          "countdownImage": "https://media.senadda.id/tude-putri/countdown/countdown.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 2
+        },
+        "content": {
+          "verse": "Wahai pasangan suami-isteri, semoga kalian tetap bersatu dan tidak pernah terpisahkan. Semoga kalian mencapai hidup penuh kebahagiaan, tinggal di rumah yang penuh kegembiraan bersama seluruh keturunanmu.",
+          "bridePrefix": "Putri pertama dari",
+          "groomPrefix": "Putra pertama dari",
+          "verseSource": "(Rgveda : X.85.42)",
+          "brideAddress": "Br. Sengguan, Ds. Penarungan, Kec. Mengwi, Kab. Badung, Bali",
+          "groomAddress": "Br. Payangandesa, Ds. Melinggih, Kec. Payangan, Kab. Gianyar, Bali",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+          "brideChildOrder": "1",
+          "brideFatherName": "I Made Deri",
+          "brideMotherName": "Ni Made Kerni",
+          "giftDescription": "Tanpa mengurangi rasa hormat kami, bagi tamu yang ingin mengirimkan hadiah kepada kedua mempelai dapat mengirimnya melalui :",
+          "groomChildOrder": "1",
+          "groomFatherName": "Made Gus Indrahadi",
+          "groomMotherName": "Almarhumah Ni Putu Ristayanti S.Sn",
+          "rsvpDescription": "Mohon konfirmasi kehadiran Anda dan berikan doa restu untuk kami.",
+          "brideChildNumber": "pertama",
+          "groomChildNumber": "pertama",
+          "groomInstagramUrl": "https://www.instagram.com/tudeink_"
+        }
+      },
+      "created_at": "2026-11-25T00:08:40.000708+00:00",
+      "updated_at": "2026-11-25T07:52:28.722055+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami:\n\n*Tude & Putri*\nJumat, 11 Desember 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami:\n\n*Tude & Putri*\nJumat, 11 Desember 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami:\n\n*Tude & Putri*\nJumat, 11 Desember 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "465ff2dc-0e73-42d4-8909-779d01671bcc",
+      "wedding_id": "2f6117d9-9c61-4d90-ab93-9f4306bf8c9f",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2026-10-05T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#111111",
+          "fontBody": "Josefin Sans",
+          "textColor": "#FFFFFF",
+          "fontHeading": "CVR",
+          "primaryColor": "#FFFFFF",
+          "secondaryColor": "#111111"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/yudi-meita/og/og-thumbnail.jpg",
+          "heroImage": "https://media.senadda.id/yudi-meita/hero/cover-preview.jpg",
+          "brideImage": "https://media.senadda.id/yudi-meita/couple/1787747006762-bride.webp",
+          "coverImage": "https://media.senadda.id/yudi-meita/hero/cover-preview.jpg",
+          "groomImage": "https://media.senadda.id/yudi-meita/couple/1787747006762-groom.webp",
+          "closingImage": "https://media.senadda.id/yudi-meita/closing/1787747006762-closing.webp",
+          "heroImageTwo": "https://media.senadda.id/yudi-meita/gallery/1787747006762-gallery-8.webp",
+          "heroImageThree": "https://media.senadda.id/yudi-meita/gallery/1787747006762-gallery-6.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "brideAddress": "Dusun Gunung Rata, Getakan, Klungkung",
+          "groomAddress": "Br. Tanggahan Peken, Sulahan, Susut, Bangli",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+          "brideChildOrder": "2",
+          "brideFatherName": "I Nyoman Suardana",
+          "brideMotherName": "Ni Made Ariani (Alm.)",
+          "giftDescription": "Bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih, dapat melalui transfer ke rekening berikut:",
+          "groomChildOrder": "1",
+          "groomFatherName": "I Ketut Darmika",
+          "groomMotherName": "Ni Wayan Kariasih",
+          "brideChildNumber": "kedua",
+          "groomChildNumber": "pertama",
+          "brideInstagramUrl": "https://www.instagram.com/meitawidiantariii",
+          "groomInstagramUrl": "https://www.instagram.com/yudi_artayasa"
+        }
+      },
+      "created_at": "2026-08-25T14:55:08.786629+00:00",
+      "updated_at": "2026-09-20T05:05:42.610677+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami:\n\n*Yudi & Meita*\nSabtu, 5 September 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami:\n\n*Yudi & Meita*\nSabtu, 5 September 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami:\n\n*Yudi & Meita*\nSabtu, 5 September 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "7452504d-7f6b-4d6f-b01a-eda2e41141bc",
+      "wedding_id": "2d089219-5b91-44be-8895-923af1d6e2e3",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2026-11-28T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": false
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#111111",
+          "fontBody": "Josefin Sans",
+          "textColor": "#FFFFFF",
+          "fontHeading": "CVR",
+          "primaryColor": "#FFFFFF",
+          "secondaryColor": "#111111"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/respa-mela/og/og-thumbnail.jpg",
+          "heroImage": "https://media.senadda.id/respa-mela/hero/cover.webp",
+          "brideImage": "https://media.senadda.id/respa-mela/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/respa-mela/hero/cover.webp",
+          "groomImage": "https://media.senadda.id/respa-mela/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/respa-mela/closing/closing.webp",
+          "heroImageTwo": "https://media.senadda.id/respa-mela/gallery/DMS04301.webp",
+          "heroImageThree": "https://media.senadda.id/respa-mela/gallery/DMS04370.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "bridePrefix": "Putri pertama dari",
+          "groomPrefix": "Putra keempat dari",
+          "brideAddress": "Br. Kebon Kelod, Belega, Blahbatuh",
+          "groomAddress": "Br. Abianseka, Mas, Ubud",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+          "brideChildOrder": "1",
+          "brideFatherName": "I Wayan Jiwi",
+          "brideMotherName": "Ni Made Ragi",
+          "giftDescription": "Bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih, dapat melalui transfer ke rekening berikut:",
+          "groomChildOrder": "4",
+          "groomFatherName": "I Nengah Tirta",
+          "groomMotherName": "Ni Nyoman Kerni",
+          "brideChildNumber": "pertama",
+          "groomChildNumber": "keempat",
+          "brideInstagramUrl": "https://www.instagram.com/melat_i27",
+          "groomInstagramUrl": "https://www.instagram.com/respaxx"
+        }
+      },
+      "created_at": "2026-09-19T00:47:08.931311+00:00",
+      "updated_at": "2026-09-20T05:05:42.7564+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami:\n\n*Respa & Mela*\nSenin, 28 September 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami:\n\n*Respa & Mela*\nSenin, 28 September 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami:\n\n*Respa & Mela*\nSenin, 28 September 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "87de1f30-b0ee-4b80-b887-9dc56b108d56",
+      "wedding_id": "28dbbf5f-9e96-41c3-9557-f1723f78e5fe",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": false,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2026-11-13T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": false,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": false
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#111111",
+          "fontBody": "Josefin Sans",
+          "textColor": "#FFFFFF",
+          "fontHeading": "CVR",
+          "primaryColor": "#FFFFFF",
+          "secondaryColor": "#111111"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/yudis-ica/og/og-thumbnail.jpg",
+          "heroImage": "https://media.senadda.id/yudis-ica/hero/cover.webp",
+          "brideImage": "https://media.senadda.id/yudis-ica/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/yudis-ica/hero/cover.webp",
+          "groomImage": "https://media.senadda.id/yudis-ica/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/yudis-ica/gallery/gallery-11.webp",
+          "heroImageTwo": "https://media.senadda.id/yudis-ica/gallery/gallery-11.webp",
+          "heroImageThree": "https://media.senadda.id/yudis-ica/gallery/gallery-10.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "quoteText": "Segala sesuatu yang bersatu sudah ditakdirkan Tuhan. Dicintai dan mencintai adalah keanugerahan diciptakan Tuhan kepada insan-Nya untuk saling berpasangan.",
+          "brideAddress": "Gg. Pogot Karang Buyuk Ampenan Sel., Kec. Ampenan, Kota Mataram, Nusa Tenggara Bar.",
+          "groomAddress": "Jln Raya Sekardadi, Sekardadi, Kecamatan Kintamani, Kabupaten Bangli",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu kepada kedua mempelai.",
+          "brideChildOrder": "1",
+          "brideFatherName": "Suwarto",
+          "brideMotherName": "Siti Aisyah",
+          "giftDescription": "Bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih, dapat melalui transfer ke rekening berikut:",
+          "groomChildOrder": "2",
+          "groomFatherName": "I Nengah Kaler",
+          "groomMotherName": "I Gusti Ayu Astini",
+          "brideChildNumber": "pertama",
+          "groomChildNumber": "kedua"
+        }
+      },
+      "created_at": "2026-09-29T04:16:09.725+00:00",
+      "updated_at": "2026-09-29T06:59:34.429738+00:00",
+      "wa_templates": {
+        "Teman": "Halo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara resepsi pernikahan kami:\n\n*Yudis & Ica*\nSelasa, 13 Oktober 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!",
+        "Formal": "Kepada Yth. *[NAMA]*,\n\nDengan memohon rahmat dan ridho Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara resepsi pernikahan kami:\n\n*Yudis & Ica*\nSelasa, 13 Oktober 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.",
+        "Keluarga": "Kepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nDengan penuh rasa syukur, kami mengundang Bapak/Ibu/Keluarga untuk hadir pada acara resepsi pernikahan kami:\n\n*Yudis & Ica*\nSelasa, 13 Oktober 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu."
+      }
+    },
+    {
+      "id": "da651e28-c4e1-4a4f-93de-1cdf9e1fa51e",
+      "wedding_id": "bc9ab61f-4e9c-4e65-b54a-8a6fabf0d8ef",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2026-12-12T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#090909",
+          "fontBody": "Bitter",
+          "textColor": "#ffffff",
+          "fontHeading": "Belleza",
+          "primaryColor": "#ffffff",
+          "secondaryColor": "#111111"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/abdi-eka/og/og-thumbnail-new.jpg",
+          "heroImage": "https://media.senadda.id/abdi-eka/hero/cover-new.webp",
+          "brideImage": "https://media.senadda.id/abdi-eka/couple/bride-v2.webp",
+          "coverImage": "https://media.senadda.id/abdi-eka/hero/cover-new.webp",
+          "eventImage": "https://media.senadda.id/abdi-eka/gallery/DMS01432.webp",
+          "groomImage": "https://media.senadda.id/abdi-eka/couple/groom-v2.webp",
+          "closingImage": "https://media.senadda.id/abdi-eka/closing/closing-v2.webp",
+          "countdownImage": "https://media.senadda.id/abdi-eka/gallery/DMS01238.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 2
+        },
+        "content": {
+          "verse": "Wahai pasangan suami-isteri, semoga kalian tetap bersatu dan tidak pernah terpisahkan. Semoga kalian mencapai hidup penuh kebahagiaan, tinggal di rumah yang penuh kegembiraan bersama seluruh keturunanmu.",
+          "bridePrefix": "Putri pertama dari",
+          "groomPrefix": "Putra pertama dari",
+          "verseSource": "(Rgveda : X.85.42)",
+          "brideAddress": "Br. Susut Kaje, Susut, Bangli",
+          "groomAddress": "Br. Tangkas, Susut, Bangli",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+          "brideChildOrder": "1",
+          "brideFatherName": "I Wayan Pika",
+          "brideMotherName": "Ni Wayan Candri Asih",
+          "groomChildOrder": "1",
+          "groomFatherName": "I Nyoman Wardana",
+          "groomMotherName": "Ni Made Gunasih (alm)",
+          "brideChildNumber": "pertama",
+          "groomChildNumber": "pertama",
+          "brideInstagramUrl": "",
+          "groomInstagramUrl": ""
+        }
+      },
+      "created_at": "2026-09-30T14:16:33.276818+00:00",
+      "updated_at": "2026-10-02T09:44:04.06407+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami:\n\n*Abdi & Eka*\nSenin, 12 Oktober 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami:\n\n*Abdi & Eka*\nSenin, 12 Oktober 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami:\n\n*Abdi & Eka*\nSenin, 12 Oktober 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "ce2031d7-cfd6-4b41-b33a-3e4b9cf7b57d",
+      "wedding_id": "875e36f5-71b5-490b-9e5f-91edff241529",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": false,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2026-11-16T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": false,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": false
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#111111",
+          "fontBody": "Josefin Sans",
+          "textColor": "#FFFFFF",
+          "fontHeading": "CVR",
+          "primaryColor": "#FFFFFF",
+          "secondaryColor": "#111111"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/arnawa-gung-indah/og/og-thumbnail.jpg",
+          "heroImage": "https://media.senadda.id/arnawa-gung-indah/hero/cover.webp",
+          "brideImage": "https://media.senadda.id/arnawa-gung-indah/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/arnawa-gung-indah/hero/cover.webp",
+          "groomImage": "https://media.senadda.id/arnawa-gung-indah/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/arnawa-gung-indah/closing/closing.webp",
+          "heroImageTwo": "https://media.senadda.id/arnawa-gung-indah/gallery/DMS02030.webp",
+          "heroImageThree": "https://media.senadda.id/arnawa-gung-indah/gallery/DMS02128.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "bridePrefix": "Putri pertama dari",
+          "groomPrefix": "Putra kedelapan dari",
+          "brideAddress": "Br. Dadia Puri Agung Taman Bali",
+          "groomAddress": "Desa Batukandik, Br. Dungkap 1",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+          "brideChildOrder": "1",
+          "brideFatherName": "Anak Agung Made Putra Wijaya",
+          "brideMotherName": "Rai Sri Adi",
+          "giftDescription": "Bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih, dapat melalui transfer ke rekening berikut:",
+          "groomChildOrder": "8",
+          "groomFatherName": "I Made Lateng",
+          "groomMotherName": "Ni Wayan Nagi",
+          "brideChildNumber": "pertama",
+          "groomChildNumber": "kedelapan",
+          "brideInstagramUrl": "https://www.instagram.com/gungindah27_",
+          "groomInstagramUrl": ""
+        }
+      },
+      "created_at": "2026-10-02T10:20:55.10746+00:00",
+      "updated_at": "2026-10-02T11:48:12.06383+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami:\n\n*Arnawa & Gung Indah*\nJumat, 16 Oktober 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami:\n\n*Arnawa & Gung Indah*\nJumat, 16 Oktober 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami:\n\n*Arnawa & Gung Indah*\nJumat, 16 Oktober 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "83e53e1c-1800-41b9-8a8d-b8fc5ccd4fb8",
+      "wedding_id": "df2fd2f7-2ff1-42df-9a45-e0870f8092aa",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": false,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2027-11-01T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "media": false,
+        "music": true,
+        "share": true,
+        "story": true,
+        "video": false,
+        "wishes": true,
+        "gallery": false,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": true,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#ffffff",
+          "fontBody": "Onest",
+          "textColor": "#111111",
+          "fontHeading": "Onest",
+          "primaryColor": "#5E0ED7",
+          "secondaryColor": "#111111"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/metatah-bugbug/og/og-thumbnail.jpg",
+          "heroImage": "/images/metatah-bg.jpg",
+          "coverImage": "/images/metatah-bg.jpg"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "coverTitle": "Mepandes",
+          "introTitle": "Mepandes",
+          "participants": [
+            {
+              "name": "Katya",
+              "role": "Putri Kedua",
+              "order": 1,
+              "parents": [
+                "Bapak I Nengah Sudiarta",
+                "Ibu Ni Wayan Sukati"
+              ],
+              "fullName": "Ni Kadek Katya Amanda",
+              "nickname": "Katya"
+            },
+            {
+              "name": "Andy",
+              "role": "Putra Ketiga",
+              "order": 2,
+              "parents": [
+                "Bapak I Nengah Sudiarta",
+                "Ibu Ni Wayan Sukati"
+              ],
+              "fullName": "I Komang Andy Saputra",
+              "nickname": "Andy"
+            },
+            {
+              "name": "Restu",
+              "role": "Putra Pertama",
+              "order": 3,
+              "parents": [
+                "Bapak I Ketut Sueca",
+                "Ibu Ni Luh Suryani"
+              ],
+              "fullName": "I Putu Gede Restu Arya Winata",
+              "nickname": "Restu"
+            },
+            {
+              "name": "Angga",
+              "role": "Putra Kedua",
+              "order": 4,
+              "parents": [
+                "Bapak I Nyoman Merta",
+                "Ibu Ni Nyoman Budianing"
+              ],
+              "fullName": "I Kade Angga Arya Wiranata",
+              "nickname": "Angga"
+            },
+            {
+              "name": "Krishna",
+              "role": "Putra Ketiga",
+              "order": 5,
+              "parents": [
+                "Bapak I Wayan Sukarta",
+                "Ibu Ni Wayan Koniasih"
+              ],
+              "fullName": "I Komang Krishna Satria Arya Remington",
+              "nickname": "Krishna"
+            },
+            {
+              "name": "Kevindra",
+              "role": "Putra Pertama",
+              "order": 6,
+              "parents": [
+                "Bapak I Wayan Tengah",
+                "Ibu Anak Agung Ayu Sutania"
+              ],
+              "fullName": "I Gede Kevindra Darma Aditya",
+              "nickname": "Kevindra"
+            },
+            {
+              "name": "Queen",
+              "role": "Putri Kedua",
+              "order": 7,
+              "parents": [
+                "Bapak I Wayan Tengah",
+                "Ibu Anak Agung Ayu Sutania"
+              ],
+              "fullName": "Ni Kadek Queen Adelina",
+              "nickname": "Queen"
+            }
+          ],
+          "sidebarGroom": "Mepandes",
+          "ceremonyTitle": "Mepandes / Metatah",
+          "familyInviting": "Keluarga Besar I Wayan Sukarta",
+          "ceremonyEyebrow": "Upacara Manusa Yadnya",
+          "hideClosingNames": true,
+          "hidePesertaTitle": true,
+          "introAnimationName": "Mepandes",
+          "pesertaSectionTitle": "Peserta Upacara",
+          "pesertaSectionEyebrow": "Metatah / Potong Gigi"
+        }
+      },
+      "created_at": "2026-11-01T08:51:18.489038+00:00",
+      "updated_at": "2026-11-20T09:51:35.180939+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami sekeluarga ingin mengundang kamu untuk hadir dan memberikan doa restu pada Upacara Mepandes / Metatah (Potong Gigi) putra-putri kami.\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiran dan doa restumu sangat berarti bagi kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami sekeluarga bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada Upacara Manusa Yadnya (Mepandes / Metatah / Potong Gigi) putra-putri kami.\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami sekeluarga apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]* & Keluarga,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami sekeluarga bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir dan memberikan doa restu pada Upacara Manusa Yadnya (Mepandes / Metatah) putra-putri kami.\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami sekeluarga apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "c721f04e-a09f-4e00-a6b2-d0b841377cb7",
+      "wedding_id": "f8cb8312-e6ea-4629-a63b-5fd9055d6d0c",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2027-01-10T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#f1e9de",
+          "fontBody": "Cormorant Garamond",
+          "textColor": "#524B3B",
+          "fontHeading": "EB Garamond",
+          "primaryColor": "#58341B",
+          "secondaryColor": "#CCBDA7"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/muspa-kristina/og/og-thumbnail.jpg",
+          "heroImage": "https://media.senadda.id/muspa-kristina/hero/cover.webp",
+          "brideImage": "https://media.senadda.id/muspa-kristina/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/muspa-kristina/hero/cover.webp",
+          "eventImage": "https://media.senadda.id/muspa-kristina/gallery/DMS03194.webp",
+          "groomImage": "https://media.senadda.id/muspa-kristina/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/muspa-kristina/closing/closing.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 2
+        },
+        "content": {
+          "verse": "Wahai pasangan suami-isteri, semoga kalian tetap bersatu dan tidak pernah terpisahkan. Semoga kalian mencapai hidup penuh kebahagiaan, tinggal di rumah yang penuh kegembiraan bersama seluruh keturunanmu.",
+          "bridePrefix": "Putri kedua dari",
+          "groomPrefix": "Putra kedua dari",
+          "verseSource": "(Rgveda : X.85.42)",
+          "brideAddress": "Br. Dinas Bukit Sari, Kec. Tembuku, Kab. Bangli",
+          "groomAddress": "Br. Dinas Bubung, Ds. Suter, Kec. Kintamani, Kab. Bangli",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+          "brideChildOrder": "2",
+          "brideFatherName": "I Wayan Sari Adnyana",
+          "brideMotherName": "Ni Wayan Sringanti",
+          "giftDescription": "Doa restu Anda merupakan karunia yang sangat berarti bagi kami. Namun jika Anda bermaksud memberikan tanda kasih, Anda dapat menyampaikannya melalui:",
+          "groomChildOrder": "2",
+          "groomFatherName": "I Ketut Merta",
+          "groomMotherName": "Ni Wayan Kartini",
+          "rsvpDescription": "Mohon konfirmasi kehadiran Anda dan berikan doa restu untuk kami.",
+          "brideChildNumber": "kedua",
+          "groomChildNumber": "kedua"
+        }
+      },
+      "created_at": "2026-11-22T12:21:10.096655+00:00",
+      "updated_at": "2026-11-22T12:21:10.096655+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami:\n\n*Muspa & Kristina*\nKamis, 10 Desember 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami:\n\n*Muspa & Kristina*\nKamis, 10 Desember 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami:\n\n*Muspa & Kristina*\nKamis, 10 Desember 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "d4036411-a25b-4485-b35e-dc275f04c948",
+      "wedding_id": "19e09064-1a4d-4fda-b33f-436c354541eb",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2027-01-27T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": false
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#111111",
+          "fontBody": "Josefin Sans",
+          "textColor": "#FFFFFF",
+          "fontHeading": "CVR",
+          "primaryColor": "#FFFFFF",
+          "secondaryColor": "#111111"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/rah-agus-komala/og/og-thumbnail.jpg",
+          "heroImage": "https://media.senadda.id/rah-agus-komala/hero/cover.webp",
+          "brideImage": "https://media.senadda.id/rah-agus-komala/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/rah-agus-komala/hero/cover.webp",
+          "groomImage": "https://media.senadda.id/rah-agus-komala/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/rah-agus-komala/closing/closing.webp",
+          "heroImageTwo": "https://media.senadda.id/rah-agus-komala/gallery/DMS00217.webp",
+          "heroImageThree": "https://media.senadda.id/rah-agus-komala/gallery/DMS00100.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "bridePrefix": "Putri pertama dari",
+          "groomPrefix": "Putra kedua dari",
+          "brideAddress": "Br. Sindu, Sayan, Ubud",
+          "groomAddress": "Br. Prajamukti, Bona Kangin, Blahbatuh, Gianyar",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+          "brideChildOrder": "1",
+          "brideFatherName": "I Nyoman Suada",
+          "brideMotherName": "Ni Nyoman Wati",
+          "giftDescription": "Bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih, dapat melalui transfer ke rekening berikut:",
+          "groomChildOrder": "2",
+          "groomFatherName": "I Gusti Made Mudayasa",
+          "groomMotherName": "Ni Nyoman Bakti",
+          "brideChildNumber": "pertama",
+          "groomChildNumber": "kedua"
+        }
+      },
+      "created_at": "2026-11-05T05:41:49.113185+00:00",
+      "updated_at": "2026-11-05T06:31:02.158605+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami:\n\n*Rah Agus & Komala*\nMinggu, 27 Desember 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami:\n\n*Rah Agus & Komala*\nMinggu, 27 Desember 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami:\n\n*Rah Agus & Komala*\nMinggu, 27 Desember 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "5474a560-ad79-4ad2-abdf-7263ad523dfb",
+      "wedding_id": "89fb68be-d7e2-4367-a2cc-67b49f43cd4d",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2026-12-31T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#111111",
+          "fontBody": "Josefin Sans",
+          "textColor": "#FFFFFF",
+          "fontHeading": "CVR",
+          "primaryColor": "#FFFFFF",
+          "secondaryColor": "#111111"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/dipa-indri/og/og-thumbnail.jpg",
+          "heroImage": "https://media.senadda.id/dipa-indri/hero/cover.webp",
+          "brideImage": "https://media.senadda.id/dipa-indri/couple/bride-dms02599.webp",
+          "coverImage": "https://media.senadda.id/dipa-indri/hero/cover.webp",
+          "groomImage": "https://media.senadda.id/dipa-indri/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/dipa-indri/closing/closing.webp",
+          "heroImageTwo": "https://media.senadda.id/dipa-indri/gallery/DMS02621.webp",
+          "heroImageFour": "https://media.senadda.id/dipa-indri/gallery/DMS02718.webp",
+          "heroImageThree": "https://media.senadda.id/dipa-indri/gallery/DMS02746.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "bridePrefix": "Putri pertama dari",
+          "groomPrefix": "Putra pertama dari",
+          "brideAddress": "Link. Roban, Bitera, Gianyar",
+          "groomAddress": "Link. Triwangsa, Beng, Gianyar",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+          "brideChildOrder": "1",
+          "brideFatherName": "I Wayan Siman",
+          "brideMotherName": null,
+          "giftDescription": "Bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih, dapat melalui transfer ke rekening berikut:",
+          "groomChildOrder": "1",
+          "groomFatherName": "I Dewa Made Wijaya",
+          "groomMotherName": "Ni Wayan Sarwiti",
+          "brideChildNumber": "pertama",
+          "groomChildNumber": "pertama"
+        }
+      },
+      "created_at": "2026-11-07T15:13:40.242157+00:00",
+      "updated_at": "2026-11-07T23:44:22.191107+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami:\n\n*Dipa & Indri*\nJumat, 27 November 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami:\n\n*Dipa & Indri*\nJumat, 27 November 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami:\n\n*Dipa & Indri*\nJumat, 27 November 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "b69be2a4-5348-4005-9789-4dbe5e0fcefb",
+      "wedding_id": "6feba69f-16c3-45b1-97c4-8da179cac67d",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": false,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2026-12-31T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": false,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#111111",
+          "fontBody": "Josefin Sans",
+          "textColor": "#FFFFFF",
+          "fontHeading": "CVR",
+          "primaryColor": "#FFFFFF",
+          "secondaryColor": "#111111"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/sengkuk-gex-ani/og/og-thumbnail.jpg",
+          "heroImage": "https://media.senadda.id/sengkuk-gex-ani/hero/cover.webp",
+          "brideImage": "https://media.senadda.id/sengkuk-gex-ani/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/sengkuk-gex-ani/hero/cover-v2.webp",
+          "groomImage": "https://media.senadda.id/sengkuk-gex-ani/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/sengkuk-gex-ani/gallery/DMS02408.webp",
+          "heroImageTwo": "https://media.senadda.id/sengkuk-gex-ani/gallery/DMS02403.webp",
+          "heroImageFour": "https://media.senadda.id/sengkuk-gex-ani/hero/cover-cropped-top.webp",
+          "heroImageThree": "https://media.senadda.id/sengkuk-gex-ani/gallery/DMS02485.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "bridePrefix": "Putri pertama dari",
+          "groomPrefix": "Putra keempat dari",
+          "brideAddress": "Banjar Pokas, Blahbatuh, Gianyar",
+          "groomAddress": "Br. Tengah, Bonbiyu, Blahbatuh, Gianyar",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+          "brideChildOrder": "1",
+          "brideFatherName": "I Gusti Ketut Sudarsana (Alm.)",
+          "brideMotherName": "Ni Wayan Trimin",
+          "giftDescription": "Bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih, dapat melalui transfer ke rekening berikut:",
+          "groomChildOrder": "4",
+          "groomFatherName": "I Made Lantar (Alm.)",
+          "groomMotherName": "Ni Nyoman Sari (Alm.)",
+          "brideChildNumber": "pertama",
+          "groomChildNumber": "keempat"
+        }
+      },
+      "created_at": "2026-11-07T12:18:43.417405+00:00",
+      "updated_at": "2026-11-07T14:07:05.503693+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami:\n\n*Sengkuk & Gex Ani*\nJumat, 20 November 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami:\n\n*Sengkuk & Gex Ani*\nJumat, 20 November 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami:\n\n*Sengkuk & Gex Ani*\nJumat, 20 November 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "931b462a-774e-4c13-a0ba-cd0c9d03be2d",
+      "wedding_id": "f53eca27-45fd-4c08-9041-e01b38ecfd56",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2027-01-12T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#171717",
+          "fontBody": "Josefin Sans",
+          "textColor": "#f8f5ef",
+          "fontHeading": "Cormorant Garamond",
+          "primaryColor": "#f2eee8",
+          "secondaryColor": "#171717"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/priadnyana-nila/og/og-thumbnail.jpg",
+          "giftImage": "https://media.senadda.id/priadnyana-nila/gallery/DSC00285.webp",
+          "heroImage": "https://media.senadda.id/priadnyana-nila/hero/cover.webp",
+          "rsvpImage": "https://media.senadda.id/priadnyana-nila/gallery/DSC00243.webp",
+          "brideImage": "https://media.senadda.id/priadnyana-nila/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/priadnyana-nila/hero/cover.webp",
+          "eventImage": "https://media.senadda.id/priadnyana-nila/gallery/DSC00125.webp",
+          "groomImage": "https://media.senadda.id/priadnyana-nila/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/priadnyana-nila/gallery/DSC09950.webp",
+          "heroImageTwo": "https://media.senadda.id/priadnyana-nila/gallery/DSC00285.webp",
+          "heroImageFour": "https://media.senadda.id/priadnyana-nila/gallery/DSC00125.webp",
+          "countdownImage": "https://media.senadda.id/priadnyana-nila/gallery/DSC00285.webp",
+          "galleryBgImage": "https://media.senadda.id/priadnyana-nila/gallery/DSC00114.webp",
+          "heroImageThree": "https://media.senadda.id/priadnyana-nila/gallery/DSC00114.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "bridePrefix": "Putri pertama dari",
+          "groomPrefix": "Putra ketiga dari",
+          "brideAddress": "Dusun Kanginan, Desa Besan, Klungkung",
+          "groomAddress": "Dusun Klodan, Desa Besan, Klungkung",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami, apabila Bapak/Ibu/Saudara/i berkenan hadir di hari bahagia kami.",
+          "brideChildOrder": "1",
+          "brideFatherName": "I Wayan Tarsana",
+          "brideMotherName": "Ni Wayan Muliani",
+          "giftDescription": "Tanpa mengurangi rasa hormat, bagi tamu yang ingin mengirimkan hadiah kasih dapat melalui rekening berikut.",
+          "groomChildOrder": "3",
+          "groomFatherName": "I Wayan Widasna",
+          "groomMotherName": "Ni Komang Suarni",
+          "rsvpDescription": "Mohon konfirmasi kehadiran Anda dan berikan doa restu untuk kami.",
+          "brideChildNumber": "pertama",
+          "groomChildNumber": "ketiga",
+          "brideInstagramUrl": "https://www.instagram.com/nilaoktapian",
+          "groomInstagramUrl": "https://www.instagram.com/pemudaroyal_17"
+        },
+        "customCss": "body.template-deauville .cover-section__title-block h1 .deauville-name--glasvia {\r\n  font-size: 48px;\r\n  line-height: 0.94;\r\n}\r\n\r\nbody.template-deauville .cover-section__title-block h1 .deauville-name--letterx {\r\n  margin-top: -22px;\r\n  font-size: 62px;\r\n}\r\n\r\nbody.template-deauville .hero-section__names h2.deauville-name--glasvia {\r\n  font-size: 46px;\r\n  line-height: 0.94;\r\n}\r\n\r\nbody.template-deauville .hero-section__names .deauville-name--letterx {\r\n  margin-top: -20px;\r\n  font-size: 58px;\r\n}\r\n\r\n@media (max-width: 1023px) {\r\n  body.template-deauville .cover-section__title-block h1 .deauville-name--glasvia {\r\n    font-size: 40px;\r\n  }\r\n\r\n  body.template-deauville .cover-section__title-block h1 .deauville-name--letterx {\r\n   \r\n  }\r\n\r\n  body.template-deauville .hero-section__names h2.deauville-name--glasvia {\r\n    font-size: 40px;\r\n  }\r\n\r\n  body.template-deauville .hero-section__names .deauville-name--letterx {\r\n    \r\n  }\r\n}\r\n\r\nbody.template-deauville .gallery-item--wide img {\r\n    object-position: center;\r\n}"
+      },
+      "created_at": "2026-11-19T04:55:03.895108+00:00",
+      "updated_at": "2026-11-19T05:46:06.700571+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pernikahan kami:\n\n*Priadnyana & Nila*\nSabtu, 12 Desember 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pernikahan kami:\n\n*Priadnyana & Nila*\nSabtu, 12 Desember 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pernikahan kami:\n\n*Priadnyana & Nila*\nSabtu, 12 Desember 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "1152eb22-efb4-4968-81cf-80ef1ab4db0f",
+      "wedding_id": "95ab03bb-c0c8-429c-b757-5978c11ff66a",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2027-01-30T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#0E0E0E",
+          "fontBody": "Poppins",
+          "textColor": "#FFFFFF",
+          "fontHeading": "Ivy Mode",
+          "primaryColor": "#FFFFFF",
+          "secondaryColor": "#0E0E0E"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/gus-eka-elsa/og/og-thumbnail-dms02888.jpg",
+          "musicUrl": "https://media.senadda.id/gus-eka-elsa/music/marry-your-daughter.mp3",
+          "heroImage": "https://media.senadda.id/gus-eka-elsa/hero/cover.webp",
+          "brideImage": "https://media.senadda.id/gus-eka-elsa/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/gus-eka-elsa/gallery/DMS02888.webp",
+          "groomImage": "https://media.senadda.id/gus-eka-elsa/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/gus-eka-elsa/closing/closing.webp",
+          "heroImageTwo": "https://media.senadda.id/gus-eka-elsa/gallery/hero-2.webp",
+          "sliderImages": [
+            "https://media.senadda.id/gus-eka-elsa/hero/cover.webp"
+          ],
+          "heroImageThree": "https://media.senadda.id/gus-eka-elsa/gallery/DMS02761.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "bridePrefix": "Putri kedua dari",
+          "groomPrefix": "Putra pertama dari",
+          "brideAddress": "Br. Brahmana, Sawan, Buleleng, Bali",
+          "groomAddress": "Br. Triwangsa, Brasela, Payangan, Gianyar, Bali",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.",
+          "brideChildOrder": "2",
+          "brideFatherName": "Gede Arnaya",
+          "brideMotherName": "Kadek Suliasih",
+          "giftDescription": "Bagi Bapak/Ibu/Saudara/i yang ingin memberikan tanda kasih, dapat melalui transfer ke rekening berikut:",
+          "groomChildOrder": "1",
+          "groomFatherName": "Ida Bagus Putu Giri",
+          "groomMotherName": "Ida Ayu Made Puspawati",
+          "brideChildNumber": "kedua",
+          "groomChildNumber": "pertama"
+        },
+        "customCss": "body.template-allure .couple__header-divider {\r\n  width: 81%;\r\n}\r\n\r\nbody.template-allure .person__photo-wrap {\r\n  width: 240px;\r\n}\r\n\r\nbody.template-allure .person__photo-frame {\r\n  width: 240px;\r\n  height: 280px;\r\n}"
+      },
+      "created_at": "2026-11-17T16:24:35.594986+00:00",
+      "updated_at": "2026-11-18T16:34:51.378744+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pernikahan kami:\n\n*Gus Eka & Elsa*\nRabu, 30 Desember 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pernikahan kami:\n\n*Gus Eka & Elsa*\nRabu, 30 Desember 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pernikahan kami:\n\n*Gus Eka & Elsa*\nRabu, 30 Desember 2026\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "aac8f541-b93d-431c-b604-f5553b23627e",
+      "wedding_id": "dc2f864e-d4e0-43f3-a4c7-d563e15bfa1b",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": false,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2027-10-01T00:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "media": false,
+        "music": true,
+        "share": true,
+        "story": true,
+        "video": false,
+        "wishes": true,
+        "gallery": false,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": true,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#ffffff",
+          "fontBody": "Onest",
+          "textColor": "#111111",
+          "fontHeading": "Onest",
+          "primaryColor": "#5E0ED7",
+          "secondaryColor": "#111111"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "metaTitle": "Manusa Yadnya",
+          "coverTitle": "Keluarga<br/>Pande Ceria",
+          "introTitle": "Keluarga<br/>Pande Ceria",
+          "giftBtnHide": "Sembunyikan rekening",
+          "giftBtnShow": "Lihat Rekening",
+          "closingNames": "Keluarga Pande Ceria",
+          "coverEyebrow": "Upacara Rsi Gana dan Mepandes",
+          "introEyebrow": "Upacara Rsi Gana dan Mepandes",
+          "participants": [
+            {
+              "name": "Depy",
+              "role": "Putri Pertama",
+              "order": 1,
+              "photo": "https://media.senadda.id/invitations/pande-ceria/participants/depy.webp",
+              "fullName": "Ni Putu Depy Niriyanthi Angel, S.H., M.A.P",
+              "nickname": "Depy",
+              "instagram": "https://instagram.com/depy18"
+            },
+            {
+              "name": "Marcia",
+              "role": "Putri Pertama",
+              "order": 2,
+              "fullName": "Ni Wayan Marcia Dita Hita Cahyani, S.Ak",
+              "nickname": "Marcia",
+              "instagram": "https://instagram.com/cianophile_"
+            },
+            {
+              "name": "Nadya",
+              "role": "Putri Kedua",
+              "order": 3,
+              "fullName": "Ni Kadek Nadya Arnaliyanthy",
+              "nickname": "Nadya",
+              "instagram": "https://instagram.com/nadyaarnaliyanthy"
+            },
+            {
+              "name": "Dika",
+              "role": "Putra Kedua",
+              "order": 4,
+              "fullName": "Serda I Kadek Cahya Ardika",
+              "nickname": "Dika",
+              "instagram": "https://instagram.com/_dikaa.ne"
+            },
+            {
+              "name": "Risma",
+              "role": "Putri Kedua",
+              "order": 5,
+              "fullName": "Ni Made Risma Hita Nugraheni",
+              "nickname": "Risma",
+              "instagram": "https://instagram.com/risma_hitaa"
+            },
+            {
+              "name": "Mang Adi",
+              "role": "Putra Ketiga",
+              "order": 6,
+              "photo": "https://media.senadda.id/invitations/pande-ceria/participants/mang-adi.webp",
+              "fullName": "I Komang Adi Prancatama",
+              "nickname": "Mang Adi",
+              "instagram": "https://instagram.com/prancatama"
+            },
+            {
+              "name": "Kisya",
+              "role": "Putri Pertama",
+              "order": 7,
+              "fullName": "Ni Putu Anindya Kisya Pradnyadewi",
+              "nickname": "Kisya",
+              "instagram": "https://instagram.com/kisya_nindya"
+            },
+            {
+              "name": "Yodia",
+              "role": "Putra Ketiga",
+              "order": 8,
+              "photo": "https://media.senadda.id/invitations/pande-ceria/participants/yodia.webp",
+              "fullName": "I Komang Yodia Pradnyana",
+              "nickname": "Yodia",
+              "instagram": "https://instagram.com/komangyodya_p3453"
+            },
+            {
+              "name": "Dita",
+              "role": "Putri Kelima",
+              "order": 9,
+              "fullName": "Ni Made Dita Arista Widyantari",
+              "nickname": "Dita",
+              "instagram": "https://instagram.com/itaaa_kerngg"
+            },
+            {
+              "name": "Acha",
+              "role": "Putra Ketiga",
+              "order": 10,
+              "photo": "https://media.senadda.id/invitations/pande-ceria/participants/acha.webp",
+              "fullName": "Komang Aditya Acharyana",
+              "nickname": "Acha",
+              "instagram": "https://instagram.com/xqachaqx"
+            },
+            {
+              "name": "Dedy",
+              "role": "Putra Keempat",
+              "order": 11,
+              "fullName": "I Ketut Dedy Suarthawan",
+              "nickname": "Dedy",
+              "instagram": "https://instagram.com/deddedokkk"
+            },
+            {
+              "name": "Krisnanda",
+              "role": "Putra Ketiga",
+              "order": 12,
+              "fullName": "I Komang Krisnanda Candra Ardana",
+              "nickname": "Krisnanda",
+              "instagram": "https://instagram.com/c4ndr4a4"
+            },
+            {
+              "name": "Kania",
+              "role": "Putri Pertama",
+              "order": 13,
+              "fullName": "Ni Putu Astini Kania Dewi",
+              "nickname": "Kania",
+              "instagram": "https://instagram.com/vnyast_niaa"
+            },
+            {
+              "name": "Meira",
+              "role": "Putri Pertama",
+              "order": 14,
+              "fullName": "Ni Putu Meira Mardiani",
+              "nickname": "Meira",
+              "instagram": "https://instagram.com/meraa_1429"
+            },
+            {
+              "name": "Chika",
+              "role": "Putri Pertama",
+              "order": 15,
+              "fullName": "Putu Chika Kirana Putri",
+              "nickname": "Chika",
+              "instagram": ""
+            }
+          ],
+          "sidebarGroom": "Keluarga Pande Ceria",
+          "ceremonyTitle": "Mepandes / Metatah",
+          "sidebarEyebrow": "Upacara Rsi Gana dan Mepandes",
+          "ceremonyEyebrow": "Upacara Rsi Gana dan Mepandes",
+          "giftDescription": "Tanpa mengurangi rasa hormat, bagi tamu yang ingin mengirimkan hadiah kasih dapat melalui rekening berikut.",
+          "metaDescription": "Undangan Mepandes dan Rsi Gana.\nMinggu, 15 November 2026.",
+          "introAnimationName": "Keluarga<br/>Pande Ceria",
+          "pesertaSectionTitle": "Peserta Upacara",
+          "pesertaSectionEyebrow": "Mepandes / Metatah",
+          "introAnimationSubtitle": "Manusa Yadnya"
+        }
+      },
+      "created_at": "2026-10-03T10:34:07.563134+00:00",
+      "updated_at": "2026-11-20T09:51:00.047899+00:00",
+      "wa_templates": {
+        "Teman": "",
+        "Formal": "",
+        "Keluarga": ""
+      }
+    },
+    {
+      "id": "539046de-f532-4c88-b653-6690b7ea41fa",
+      "wedding_id": "89461e37-a4bb-44fd-873c-52994198d18c",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2027-01-11T06:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#f3f4f1",
+          "fontBody": "Onest, Arial, sans-serif",
+          "textColor": "#111111",
+          "fontHeading": "Onest, Arial, sans-serif",
+          "primaryColor": "#0b0b0b",
+          "secondaryColor": "#ffffff"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/tu-ade-suaryani/og/og-thumbnail.jpg",
+          "heroImage": "https://media.senadda.id/tu-ade-suaryani/hero/cover.webp",
+          "brideImage": "https://media.senadda.id/tu-ade-suaryani/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/tu-ade-suaryani/hero/cover.webp",
+          "groomImage": "https://media.senadda.id/tu-ade-suaryani/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/tu-ade-suaryani/closing/closing.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "verse": "Wahai pasangan suami-isteri, semoga kalian tetap bersatu dan tidak pernah terpisahkan. Semoga kalian mencapai hidup penuh kebahagiaan, tinggal di rumah yang penuh kegembiraan bersama seluruh keturunanmu.",
+          "bridePrefix": "Putri pertama dari",
+          "groomPrefix": "Putra pertama dari",
+          "verseSource": "(Rgveda : X.85.42)",
+          "brideAddress": "Br. Dinas Telaga Tunjung, Desa Timpag, Kec. Kerambitan, Kab. Tabanan",
+          "groomAddress": "Br. Luwus, Desa Luwus, Kec. Baturiti, Kab. Tabanan",
+          "closingMessage": "Merupakan suatu kebahagiaan dan kehormatan bagi kami sekeluarga, apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu di hari bahagia kami.",
+          "brideFatherName": "Ir. I Made Suarsa",
+          "brideMotherName": "Ni Wayan Sri Aryati (Almh.)",
+          "giftDescription": "Tanpa mengurangi rasa hormat, bagi tamu yang ingin mengirimkan hadiah kasih dapat melalui rekening berikut.",
+          "groomFatherName": "I Wayan Artana",
+          "groomMotherName": "Ni Kadek Sukasih",
+          "rsvpDescription": "Mohon konfirmasi kehadiran Anda dan berikan doa restu untuk kami.",
+          "brideChildNumber": "pertama",
+          "groomChildNumber": "pertama",
+          "brideInstagramUrl": "https://www.instagram.com/suaryani.pt",
+          "groomInstagramUrl": "https://www.instagram.com/aderaipradana_"
+        },
+        "customCss": "body.template-air .gallery-section__item:nth-child(13) {\n  grid-column: 1 / -1;\n  grid-row: span 2;\n}"
+      },
+      "created_at": "2026-12-01T01:36:39.083178+00:00",
+      "updated_at": "2026-12-01T06:20:03.505345+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami:\n\n*Tu Ade & Suaryani*\nJumat, 11 Desember 2026\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami:\n\n*Tu Ade & Suaryani*\nJumat, 11 Desember 2026\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami:\n\n*Tu Ade & Suaryani*\nJumat, 11 Desember 2026\n\nDetail acara dapat dilihat melalui tautan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "bb5c2f73-a832-4552-b213-ee3a856775a4",
+      "wedding_id": "d2d70d7a-b867-4078-8471-9644e7df95a9",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": false,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2027-01-20T08:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": true,
+        "video": false,
+        "wishes": true,
+        "gallery": false,
+        "countdown": true,
+        "coupleInfo": true,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#ffffff",
+          "fontBody": "Inter",
+          "textColor": "#111111",
+          "fontHeading": "Cinzel",
+          "primaryColor": "#111111",
+          "secondaryColor": "#555555"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "coverTitle": "Arya & Laksmi",
+          "introTitle": "Arya & Laksmi",
+          "slugAliases": {
+            "sample-wedding-siang": {
+              "label": "Sesi Siang (11:00 WITA)",
+              "endTime": "Selesai",
+              "startTime": "11:00 WITA",
+              "weddingDate": "2026-12-20T11:00:00+08:00"
+            }
+          },
+          "closingNames": "Arya & Laksmi",
+          "primarySessionLabel": "Sesi Sore (16:00 WITA)"
+        }
+      },
+      "created_at": "2026-10-03T10:41:50.015085+00:00",
+      "updated_at": "2026-12-01T06:56:23.029839+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami.\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami.\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami.\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    },
+    {
+      "id": "c5088a1c-43d6-42a3-a72e-0730e86ad1a4",
+      "wedding_id": "7a25e3f4-cfb3-408d-9256-2bd77339aac2",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": true,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2027-01-11T08:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": false,
+        "video": false,
+        "wishes": true,
+        "gallery": true,
+        "countdown": true,
+        "coupleInfo": true,
+        "livestream": false,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#111111",
+          "fontBody": "Josefin Sans",
+          "textColor": "#ffffff",
+          "fontHeading": "CVR",
+          "primaryColor": "#ffffff",
+          "secondaryColor": "#111111"
+        },
+        "assets": {
+          "ogImage": "https://media.senadda.id/rama-bela/og/og-thumbnail.jpg",
+          "heroImage": "https://media.senadda.id/rama-bela/hero/cover.webp",
+          "brideImage": "https://media.senadda.id/rama-bela/couple/bride.webp",
+          "coverImage": "https://media.senadda.id/rama-bela/hero/cover.webp",
+          "groomImage": "https://media.senadda.id/rama-bela/couple/groom.webp",
+          "closingImage": "https://media.senadda.id/rama-bela/gallery/gallery-08.webp"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "slugAliases": {
+            "rama-bela-siang": {
+              "label": "Sesi Siang (11:00 WITA)",
+              "endTime": "Selesai",
+              "startTime": "11:00 WITA",
+              "weddingDate": "2026-12-11T11:00:00+08:00"
+            }
+          },
+          "brideAddress": "Sidoarjo, Jawa Timur",
+          "groomAddress": "Br. Tunon, Singakerta, Ubud",
+          "brideFatherName": "H. Nur Huda, S.E.",
+          "brideMotherName": "Hastuti, S.E., M.M.",
+          "groomFatherName": "dr. I Gusti Ngurah Darmaja, Sp.OG",
+          "groomMotherName": "Ir. Kadek Sukantini",
+          "brideChildNumber": "kedua",
+          "groomChildNumber": "pertama",
+          "brideInstagramUrl": "https://www.instagram.com/belarfsalsa",
+          "primarySessionLabel": "Sesi Sore (16:00 WITA)"
+        },
+        "customCss": "body.template-nocturne .couple-card__name {\r\n  text-transform: none;\r\n  letter-spacing: 0.4px;\r\n}"
+      },
+      "created_at": "2026-11-30T12:09:27.426702+00:00",
+      "updated_at": "2026-12-01T05:45:36.38045+00:00",
+      "wa_templates": {
+        "Teman": "",
+        "Formal": "",
+        "Keluarga": ""
+      }
+    }
+  ],
+  "allSentInvitations": [
+    {
+      "id": "6b7d4691-a756-4793-b698-69fade790b22",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Yuda",
+      "phone": null,
+      "created_at": "2026-11-24T06:30:33.176353+00:00",
+      "opened_at": "2026-11-24T06:30:48.459+00:00",
+      "last_opened_at": "2026-11-24T06:30:48.459+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "78f6b35f-c88c-4ad6-878a-f7fef7727ce8",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Alif & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:29:23.586688+00:00",
+      "opened_at": "2026-11-25T06:42:30.314+00:00",
+      "last_opened_at": "2026-11-25T06:42:30.314+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "188bdbf6-8616-4e2b-8281-4631bf1018a5",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Sandi",
+      "phone": null,
+      "created_at": "2026-11-24T05:54:24.556442+00:00",
+      "opened_at": "2026-11-24T05:50:43.945746+00:00",
+      "last_opened_at": "2026-11-24T08:02:36.575+00:00",
+      "open_count": 3
+    },
+    {
+      "id": "f05c9a25-e64c-4c75-a667-9ee682b434be",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bapak H.Abdul Hamid",
+      "phone": null,
+      "created_at": "2026-11-24T09:51:46.327213+00:00",
+      "opened_at": "2026-11-24T09:52:28.25+00:00",
+      "last_opened_at": "2026-11-24T10:03:25.211+00:00",
+      "open_count": 2
+    },
+    {
+      "id": "bb85d5a3-82aa-43e2-98ff-21548cb26eb8",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Anda & partner",
+      "phone": null,
+      "created_at": "2026-11-24T11:56:16.920047+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "9536f108-fb3e-4f47-a637-682069a1cf3c",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ojik dan partner",
+      "phone": null,
+      "created_at": "2026-11-24T11:58:09.345567+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "41e806ea-0152-427c-839e-5ebcfa204160",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ari & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:05:49.08429+00:00",
+      "opened_at": "2026-11-24T12:06:01.417+00:00",
+      "last_opened_at": "2026-11-25T12:58:06.756+00:00",
+      "open_count": 3
+    },
+    {
+      "id": "b6daad8d-ae80-4055-a762-1d39be293444",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Agung & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:02:48.543949+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "04c52db2-cf2a-47de-8eb7-782f2c192148",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ilham & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:04:05.894861+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "9b73aa13-b752-4e23-8fde-2dfc4434d00b",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Mawi & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:04:36.857841+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "7f84b8c8-cd27-44f8-9cb1-1277bbd48b83",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Fajri & keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T12:06:19.001491+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "8dd64f6f-4780-4be9-bf7a-96f297aab007",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Jalden & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:06:49.684946+00:00",
+      "opened_at": "2026-11-24T12:07:00.397+00:00",
+      "last_opened_at": "2026-11-24T12:07:00.397+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "06cf3aca-93f1-4159-a7b2-5a6939159d5b",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ronal & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:07:57.175923+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "3e5a634b-a868-41a8-bc59-5273e2553729",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Aji & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:08:34.93718+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "018d8a03-e7f9-4b54-921f-93122d7bc365",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Sidiq & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:07:15.974182+00:00",
+      "opened_at": "2026-11-24T12:08:41.905+00:00",
+      "last_opened_at": "2026-11-24T12:08:41.905+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "7d6e201a-8c7e-4b54-a804-9cee3f1d167d",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Gilang & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:09:29.630923+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "868bf3c7-c2cb-4096-b9c1-8b342652a81e",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Risma & Suami",
+      "phone": null,
+      "created_at": "2026-11-24T12:09:06.579029+00:00",
+      "opened_at": "2026-11-24T12:10:01.145+00:00",
+      "last_opened_at": "2026-11-24T12:10:01.145+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "54355d12-ba81-4c9d-9af7-a1867c5aa60a",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ana & Suami",
+      "phone": null,
+      "created_at": "2026-11-24T12:10:19.630197+00:00",
+      "opened_at": "2026-11-24T12:10:36.037+00:00",
+      "last_opened_at": "2026-11-24T12:10:36.037+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "e77d61c3-e40c-4994-92e9-e7b8153f73bb",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Wira & istri",
+      "phone": null,
+      "created_at": "2026-11-24T12:10:39.795061+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "29c5440b-017f-4509-b937-3bf2090ad1c5",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Okta & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:11:08.127855+00:00",
+      "opened_at": "2026-11-24T12:11:24.075+00:00",
+      "last_opened_at": "2026-11-24T12:11:24.075+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "a7f1b81c-6290-49a2-a67e-4217e84dce10",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Roy & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:11:39.330846+00:00",
+      "opened_at": "2026-11-24T12:11:50.482+00:00",
+      "last_opened_at": "2026-11-24T12:11:50.482+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "a11b559f-3acd-4cef-8a49-27e93c3831df",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Dodi & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:12:41.513976+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "00c1f8bf-07cf-452d-ae8e-caa5fd0edf84",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Dodi & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:13:08.849673+00:00",
+      "opened_at": "2026-11-24T12:12:51.651234+00:00",
+      "last_opened_at": "2026-11-24T12:12:57.935502+00:00",
+      "open_count": 4
+    },
+    {
+      "id": "1e90ab0a-f76b-44e6-83e3-131356de4526",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Adin & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:13:55.480322+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "9d3084fe-477e-4f74-a6f5-32dcebe23558",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Yoza & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:15:12.819428+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "134d22ad-15dd-488b-a3b3-2e6d6b208539",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Hanif & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:14:24.98187+00:00",
+      "opened_at": "2026-11-24T12:15:18.306+00:00",
+      "last_opened_at": "2026-11-24T12:15:18.306+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "b86ccfba-2219-4f53-975a-e23e1e344652",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Rizaldi & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:15:46.444209+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "d46d18fc-b9a3-452d-a759-6c7e346e0c94",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Dhea & suami",
+      "phone": null,
+      "created_at": "2026-11-24T12:17:09.937966+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "89f6677d-5915-4521-afca-4e79fa60798c",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Laco & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:17:41.785892+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "8902f53b-44d9-4ff3-a4cd-89525785c5e8",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Rudi & istri",
+      "phone": null,
+      "created_at": "2026-11-24T12:18:27.882914+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "2084e705-4fb6-4df9-925e-9dd4c147596f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Pandu & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:00:48.952654+00:00",
+      "opened_at": "2026-11-24T12:45:48.84+00:00",
+      "last_opened_at": "2026-11-24T12:45:48.84+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "0ea4a007-0d67-43e5-8c9c-b12de2f093c8",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Iit & partner",
+      "phone": null,
+      "created_at": "2026-11-24T12:02:14.807961+00:00",
+      "opened_at": "2026-11-24T12:02:31.516+00:00",
+      "last_opened_at": "2026-11-24T13:19:28.902+00:00",
+      "open_count": 2
+    },
+    {
+      "id": "7c470473-6a1f-4349-83a7-5836bc6c267b",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Pak Budi & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:22:34.215246+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "9ae7d4f5-fd2f-4a8f-b145-9579242ce625",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Fauzan & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:23:31.7176+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "df67ea4a-62f4-4e9b-b417-4f7eab5e109d",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Randi & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:24:14.243411+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "50f6c961-fb4d-47b8-9c93-3c71f628a2ce",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Fajri & partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:25:24.138885+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "b5e80a27-2ec4-48d6-b9a8-c49f179b67ad",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abul & partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:27:10.954845+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "9d1b62a9-6818-4074-8c9b-9bd8be0a84d1",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Anil & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:28:08.618864+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "8ef2e680-a0f7-4378-a2e5-118bd24e758c",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg rum & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:28:15.480333+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "7b0f4d4f-d5db-4a75-a892-61d561e6965b",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Agung & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:28:38.175876+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "86949dca-677a-45cb-a897-b488e45a3c5d",
+      "wedding_id": "28dbbf5f-9e96-41c3-9557-f1723f78e5fe",
+      "guest_name": "mbak dewi &pasangan",
+      "phone": null,
+      "created_at": "2026-09-29T07:19:26.342958+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "9b2ab983-99a9-4979-8816-c745511d7605",
+      "wedding_id": "28dbbf5f-9e96-41c3-9557-f1723f78e5fe",
+      "guest_name": "mbak ribut+dan pasangan",
+      "phone": null,
+      "created_at": "2026-09-29T07:20:24.652206+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "bd0ae92b-10b7-43cb-9f79-1656e158fc4f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Anwar & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:29:58.90195+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "aa0951ae-0786-4822-a8a4-15225499b843",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Azmi & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:30:21.663437+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a24c0579-ee51-47c2-9b56-c4e7338c99af",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Dandi & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:30:36.988843+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "3b9b2093-a78d-4a30-a12c-b91ce6ac845f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Danni & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:30:48.701669+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "5a65aac3-8cc8-4ceb-8532-8cc8890c328f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Dani & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:31:05.434076+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "30c483a4-9c84-4e93-80a4-177ae1935840",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Dendi & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:31:36.647147+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "db5313f3-68a7-42b7-81ab-4fb325059548",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Fahmi & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:31:52.021375+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "884df306-cb25-4f7c-a0b5-6efb0f5d327e",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Farid & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:32:09.280222+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "6d310a9e-a906-4530-8b93-a92955bc2116",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Fendi & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:32:32.511382+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "2710ffe7-4c16-4c8f-9ebf-5a76f1fd0057",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Gilang & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:32:47.683862+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4f6586dd-e741-4642-b224-b73a043274b4",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Nanda & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:32:59.227613+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "d9411227-0f83-400d-b39c-4df280b81e26",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Hafis & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:34:24.319618+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "02d5fd7e-f9c5-4c27-bed3-5e850557ebe9",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Hen & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:34:44.412353+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "9364f295-8b4d-4c7f-a0fc-3e142ed33107",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Heri & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:34:55.113071+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "161a5314-0f5c-48b2-a557-4998688e99e7",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Jordy & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:35:09.075945+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "78707bec-9b85-48c4-ba51-3ea17d9a0e07",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Kodri & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:37:12.421672+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "3b96c46c-0d73-423f-8478-b748aa4f22bb",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Lukman & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:37:25.047493+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "68e3212e-6021-4006-ba39-a8277d0591c6",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Lopi & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:38:06.460642+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4f08503c-21b3-43ad-af27-9e82eb21b329",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Rizki Maulana & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:38:33.095797+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "210f3dce-1647-4266-a592-53527326d977",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Monda & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:38:57.300837+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "d461f55f-5395-49d6-acd7-cbaf2744d396",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Nanak & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:39:15.486872+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "b9a413fe-6a66-42f9-8a1c-6ef667f7f970",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Ropi & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:39:29.220728+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "d120c4c6-c6d9-4b5e-8c91-0701c277e881",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Firlang & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:33:16.286499+00:00",
+      "opened_at": "2026-12-01T06:13:47.489+00:00",
+      "last_opened_at": "2026-12-01T06:13:47.489+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "11c297a6-4bc4-48b5-a1db-6405f59c3665",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Satria & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:39:48.76365+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "337b6d8b-dc84-4988-be9c-1950b05dd7ce",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Yudi & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:40:06.48859+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "838e1abb-d9ff-4136-87b4-5e3033104419",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Yudi & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:40:16.894763+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "c043f771-1042-41e8-937e-414faa10f1fc",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Buk Hastuti & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:40:39.226411+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a28b03fb-e5cc-4480-b2f4-351aa7dbb477",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Fahri & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:40:50.190328+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "ce6aada5-3ee8-4b36-b100-996835c7db89",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Frans & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:41:03.49716+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "314094d5-7693-4798-a2f3-16cd25c3c1c9",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Friski & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:41:28.329502+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "1ca573e2-7774-4952-b230-96ea68f8e5c4",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Firman & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:41:44.442877+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "f6a5a5fb-0d13-4d0b-b6bd-b7425b25f135",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Gilang & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:41:55.24349+00:00",
+      "opened_at": "2026-11-24T12:09:39.672904+00:00",
+      "last_opened_at": "2026-11-24T12:10:33.006129+00:00",
+      "open_count": 6
+    },
+    {
+      "id": "2f16150a-fc2d-4a25-9119-69cb8a905c45",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Gilang & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:42:05.318331+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "07a40831-b07a-4546-bb5f-af616a2204ac",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Hafis & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:42:18.281738+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "7488088a-ba22-4714-bddb-a2df425d0bea",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Jalden & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:42:33.482492+00:00",
+      "opened_at": "2026-11-24T12:07:00.584394+00:00",
+      "last_opened_at": "2026-11-24T12:07:00.584394+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "a6b6c187-1a99-4875-8767-5b96edc8476c",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kak Manel & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:42:44.936359+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "db8aed0a-669d-402b-b035-e4ce72ebb4bc",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kaliang & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:43:00.868866+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "95519ab9-8168-4210-8cc1-4db2f6eba259",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kemal & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:43:11.087021+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "9a6347a3-c262-40e1-a295-818d3b6a60bb",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Khairul & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:43:25.434799+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "23afdc11-7476-4026-9b92-ca72f095b2db",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Naim & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:43:36.30086+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a37d754c-a0f1-45fc-b5f6-5b516eac4536",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Anton & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:43:45.70685+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "25621229-c411-484b-9e35-28b8f50f8359",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Mas Arif & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:43:58.446529+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "944769db-c492-49f1-86fc-9891b36822de",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Mas Willy & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:44:16.735202+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "6ca6e17e-8221-4ac7-83e3-6bd7238dc552",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Mas nanang & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:45:13.376195+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "e6b9e549-564e-4274-93b3-0185ad6f78cf",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Nadia & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:45:26.455667+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "bc8b928c-5894-4933-8b14-8aae080dd527",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Umin & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:46:01.897161+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "27f9a145-fcd9-4215-903d-29f9cbf69fd7",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ibal & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:47:05.579576+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "ecbb8dc6-1f8f-49a1-83ec-13e756f4c9a4",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg David & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:47:27.408795+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "388ff70a-2ed7-4e2c-9e4f-5aebfb129de5",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Madri & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:47:42.210091+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "71295ed6-9576-4108-bd23-d28e501ecae2",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Mas Sata & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:47:53.172113+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "6cb6e546-571b-4179-a3be-03721d06a1fd",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Rayhan & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:48:06.066606+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a551fd70-f67e-491f-8f03-f0b80a6e4b26",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kodri & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:48:41.55851+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "5c85eae7-bb62-459f-8837-9ee2a6914896",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Iwan & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:48:54.380903+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "732e8d34-4c03-4cb1-a6a9-bc43f91d92ef",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Gilang & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:49:04.317979+00:00",
+      "opened_at": "2026-11-24T12:09:39.672904+00:00",
+      "last_opened_at": "2026-11-24T12:10:33.006129+00:00",
+      "open_count": 6
+    },
+    {
+      "id": "31b6a066-13f4-4928-bc22-0b5a9b762d9b",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Adit & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:49:13.082863+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "7bc19040-1e95-455f-8077-043d0f40f519",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Afik & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:49:22.517097+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "c718b73b-1997-46bf-a7e6-492b620a6b5a",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Agung & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:49:32.005961+00:00",
+      "opened_at": "2026-11-24T12:03:08.783448+00:00",
+      "last_opened_at": "2026-11-24T12:18:04.370469+00:00",
+      "open_count": 6
+    },
+    {
+      "id": "acdc9a19-aeb2-4863-ac46-06562337eec3",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Aldi & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:49:42.310335+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4d42cd66-44d7-4b19-a683-70f41ffe1e2e",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kak Ayu & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:51:08.153356+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "2711fc79-a922-40e7-867e-65172da29363",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Robi & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:51:18.006673+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "5b1b5cd4-34b5-4e0e-9f20-74909d474bd4",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Nabila & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:53:27.086906+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "934e7c03-c6dc-4553-9ce3-89453fdeb455",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kak Icha & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T14:53:46.92667+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "74829efd-2904-4e91-b7ac-464a31908241",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Dori & keluarga",
+      "phone": null,
+      "created_at": "2026-11-24T15:51:13.975681+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "88427d16-9dfa-4e81-9877-b2b3c88b1528",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Rama dan istri",
+      "phone": null,
+      "created_at": "2026-11-24T16:31:35.761324+00:00",
+      "opened_at": "2026-11-24T16:31:53.864+00:00",
+      "last_opened_at": "2026-11-24T16:31:53.864+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "9fedfc9a-d7b6-4373-95da-5e53f211c751",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kak Eri,adek adek & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T05:12:26.81877+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4ebd4531-9be1-4c3e-8815-73d0359850b8",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ade & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:48:21.000284+00:00",
+      "opened_at": "2026-11-25T05:27:18.178+00:00",
+      "last_opened_at": "2026-11-25T05:27:18.178+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "756e29a6-ba5b-406f-8b9f-194008d09169",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Mufli & Partner",
+      "phone": null,
+      "created_at": "2026-11-25T07:35:33.233681+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "ab4a8087-f6b0-4af3-9be6-96bec0f1d426",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg arief & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T07:38:17.073461+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "7b24d452-0d88-4e6c-bb5c-03f4a593a3f9",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Rizki Imam & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T07:38:30.872548+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "c4d5c288-b45a-4d40-b56d-1e7153a96b75",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Amri & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T07:45:19.346778+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "660e37c3-30c3-4f2a-9ecc-d8588f133481",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kak Yuni & Partner",
+      "phone": null,
+      "created_at": "2026-11-24T14:50:58.272135+00:00",
+      "opened_at": "2026-11-26T01:41:35.483+00:00",
+      "last_opened_at": "2026-11-26T01:41:35.483+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "cf8c0992-f349-4fe1-b205-92c663ee2732",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Mas arif & keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:34:28.659719+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4c97d1ab-70df-4c04-a19b-833ac83e2eab",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ujang & partner",
+      "phone": null,
+      "created_at": "2026-11-25T11:35:41.459639+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "dc37fc5d-1810-4a06-915d-aa27acfb1bf3",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg viki & partner",
+      "phone": null,
+      "created_at": "2026-11-25T11:36:41.138031+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "6a641759-a13f-43b8-a45a-cb866761cce0",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Alan & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:38:23.94994+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "2162f05e-179a-4669-b6c4-e57cef2e35a8",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Randi& keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:38:54.944109+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "94bf9d29-9bf6-4758-80d4-8cadb2a832dd",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Amek & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:39:33.923903+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a124718f-7966-4137-a3c3-9d6934b3c0ec",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Fahmi & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:40:06.820829+00:00",
+      "opened_at": "2026-11-25T05:15:41.467408+00:00",
+      "last_opened_at": "2026-11-25T05:15:41.467408+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "d0a99403-4b78-4f50-b0d3-24e52bd72731",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg ami & keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:41:03.838322+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "6516a0d3-7e57-4b5d-a575-b9cad2ea3ace",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Diko & partner",
+      "phone": null,
+      "created_at": "2026-11-25T11:43:00.250838+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "fe6cb46a-14bd-4e10-99da-df3a4a46bd83",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Irsandi & keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:43:39.095578+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "45df548f-2672-4408-9d7b-19dd376b3ad5",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Amad & partner",
+      "phone": null,
+      "created_at": "2026-11-25T11:44:30.561184+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "cb28e5d9-c19f-4a2c-b284-a37000d8bbf2",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg iGO & keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:45:43.271701+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "c78e2b0a-f292-4058-8729-a9a089f0ec02",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg igo & keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:45:57.931095+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "979a4f0d-0bf9-40f0-a916-31ea69f7c603",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Irvan& Keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:46:56.432544+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "56977cc1-4ef5-46e2-af49-11cb94a27831",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Ryan & keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:49:03.207228+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "dbba6711-d7e3-49ca-b72b-5bb9114e4ed7",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ade irwanto & keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:50:43.234695+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "8fab898e-fd46-4ad6-90db-e0d91a515b48",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Adit & keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:47:35.129976+00:00",
+      "opened_at": "2026-11-25T11:50:53.416+00:00",
+      "last_opened_at": "2026-11-25T11:50:53.416+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "d0c1bc75-693e-47a0-b616-015562ec7681",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Yogi & partner",
+      "phone": null,
+      "created_at": "2026-11-25T12:19:21.159891+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "290c4474-0cd2-430d-bd92-902eb21b3ee3",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Fauzan & keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T12:19:50.747685+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "c7ed098d-b037-41af-b1fe-e2f9ed7fdfa0",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Iben & Partner",
+      "phone": null,
+      "created_at": "2026-11-25T13:31:01.724719+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "2d44def6-5423-4826-ae8f-13575ceca86a",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Alfaro & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:28:42.840513+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "1282afad-9aac-4fc2-8044-ed455ca747ab",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Eko & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:30:47.306464+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "1b62de41-f567-4d69-8a2f-123fa2acef10",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Defri & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:31:45.799144+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "7cb09321-5b40-4c98-8650-d074c8c46ff4",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "O.H",
+      "phone": null,
+      "created_at": "2026-11-25T14:32:48.017788+00:00",
+      "opened_at": "2026-11-25T14:33:08.921+00:00",
+      "last_opened_at": "2026-11-25T14:33:08.921+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "6332ad22-03d0-4ca2-a7d3-3222859a629c",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Zulfan & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:33:45.078108+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "32137d57-8ea0-43ec-8c5b-5e304ff371d3",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Aad&istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:34:39.855418+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "b36c8f35-b395-4feb-ac1d-e913142e1836",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Dani & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:35:15.627007+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "3d37e8d4-4462-42c8-a00c-626ea0815793",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Amek & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:37:44.989523+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "b12bb9d2-db45-44ce-80a6-6deaf7b2743f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Tata & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:39:26.393197+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "65da81a8-872e-4ed1-ab5a-9ce21b41ef30",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Adrian & keluarga",
+      "phone": null,
+      "created_at": "2026-11-25T11:50:16.077138+00:00",
+      "opened_at": "2026-11-26T09:04:56.816+00:00",
+      "last_opened_at": "2026-11-26T09:04:56.816+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "22105df3-5681-4c84-b728-ac068450eb08",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Sanak Family yg ada digrub ini",
+      "phone": null,
+      "created_at": "2026-11-25T07:32:33.950198+00:00",
+      "opened_at": "2026-11-29T03:45:12.373+00:00",
+      "last_opened_at": "2026-11-29T03:45:12.373+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "1603da08-6159-47da-9ebd-9c7738640777",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Alumni Angkatan 1 SMPn 47",
+      "phone": null,
+      "created_at": "2026-11-25T08:55:59.998921+00:00",
+      "opened_at": "2026-11-25T11:01:11.722+00:00",
+      "last_opened_at": "2026-11-29T07:15:57.83+00:00",
+      "open_count": 3
+    },
+    {
+      "id": "4757870d-9035-4391-a2ac-0fb143e18e56",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Aldi & fatner",
+      "phone": null,
+      "created_at": "2026-11-25T14:40:13.604978+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "fdaff566-f211-46fc-bbbb-2f3c13d4e10d",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Novika & suami",
+      "phone": null,
+      "created_at": "2026-11-25T14:41:01.569893+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "98149bbf-8c97-4c4a-b17a-518c16dc1c2a",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Putri YDS",
+      "phone": null,
+      "created_at": "2026-11-25T14:41:50.673722+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "9e686ef9-3760-4d67-a952-6301b6b1adb1",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Voni YDS",
+      "phone": null,
+      "created_at": "2026-11-25T14:42:31.08605+00:00",
+      "opened_at": "2026-11-25T14:42:44.473+00:00",
+      "last_opened_at": "2026-11-25T14:42:44.473+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "49a60666-7942-42c8-a6ce-f7a539a50ffd",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Awa & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:43:08.584887+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "e3400a11-4cd3-49a7-af91-2a922b17af62",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bayu prima & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:45:17.145842+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "71548641-e43f-44f3-8dd2-8cb9d999b1ed",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Yogi & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:46:36.594538+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "68959d6a-76f0-4796-a8d2-482ac6b72b42",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Rusdi & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:47:19.240511+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4abf28ec-01ff-4929-b357-06d6c6758706",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Rian & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:47:52.479246+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "f00cd767-3e57-4059-a6c3-7ba4eb84f9c5",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Yogi & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:48:27.659888+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "e7e8e064-06d4-4208-b0f3-744509d7859b",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Pak kades & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:51:28.782815+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "285cc1ee-3083-4420-afa2-3f050570f704",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Jamal & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:52:31.566512+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "3868f14f-6b89-4340-9daf-062f31e961b7",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ndut & suami",
+      "phone": null,
+      "created_at": "2026-11-25T14:53:27.714917+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "511217e5-5ac4-4147-956a-0ebb2a164bf8",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bowo & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:54:17.443043+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4d1820eb-dd13-4387-9763-22623835469c",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Si'ap & fatner",
+      "phone": null,
+      "created_at": "2026-11-25T14:54:54.415289+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "567a053d-750a-460d-aa7f-77f6ffe01475",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ridho & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:55:25.018515+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "dd84e147-1a03-44ca-ac5d-de1100332993",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg hafis ANO",
+      "phone": null,
+      "created_at": "2026-11-25T14:56:26.220231+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "2797cc35-1ee6-4db5-91ab-fa911814b0f5",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Yola&fatner",
+      "phone": null,
+      "created_at": "2026-11-25T14:57:19.272419+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "6bd2d71a-d764-4f4c-bd18-c118852ea370",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg mardius & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:58:20.111968+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4be94c60-ee99-4188-ac0f-cb06dcc207de",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Yoga & istri",
+      "phone": null,
+      "created_at": "2026-11-25T14:58:50.794972+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4ffff7ea-625d-4284-9ed3-21e569795896",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Dian & istri",
+      "phone": null,
+      "created_at": "2026-11-25T16:04:49.641957+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "fbcfde3b-7883-4ac6-b74e-283b7808530b",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ibal & partner",
+      "phone": null,
+      "created_at": "2026-11-26T08:34:48.249456+00:00",
+      "opened_at": "2026-11-25T07:21:47.595973+00:00",
+      "last_opened_at": "2026-11-25T07:21:47.595973+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "d2735dd1-88e3-465d-9bdd-2c5e4f73c2fb",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Birong",
+      "phone": null,
+      "created_at": "2026-11-26T09:04:56.840166+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "9134bb11-4b2b-4e75-84dc-daa2292f958e",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Birong & partner",
+      "phone": null,
+      "created_at": "2026-11-26T09:05:08.512014+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "3c6decd5-bac2-430b-9981-65697c2affb7",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kak Dewi & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-26T10:46:27.707585+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "af3cf991-0727-487a-96e7-1dca44a2d02f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Oksee & Partner",
+      "phone": null,
+      "created_at": "2026-11-26T15:56:17.39456+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "76782096-9998-416a-a144-81bdbe16ef48",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Oksee & Calon Suami",
+      "phone": null,
+      "created_at": "2026-11-26T15:56:32.134781+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "ca2fdafb-ffd4-4981-ade0-0f64ae650309",
+      "wedding_id": "2f6117d9-9c61-4d90-ab93-9f4306bf8c9f",
+      "guest_name": "Bambang",
+      "phone": null,
+      "created_at": "2026-11-27T02:13:50.110422+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "533f1d77-6d9f-4664-9358-727a108e4332",
+      "wedding_id": "2f6117d9-9c61-4d90-ab93-9f4306bf8c9f",
+      "guest_name": "Jono",
+      "phone": "62814321432143",
+      "created_at": "2026-11-27T02:16:06.820885+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4266361e-2f04-4320-9357-4271b5deb136",
+      "wedding_id": "2f6117d9-9c61-4d90-ab93-9f4306bf8c9f",
+      "guest_name": "Doni",
+      "phone": "6281234123412",
+      "created_at": "2026-11-27T02:14:10.621722+00:00",
+      "opened_at": "2026-11-27T02:25:42.669+00:00",
+      "last_opened_at": "2026-11-27T02:25:42.669+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "317f188a-8a4e-4be2-b2ff-2e8b3c870692",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Zul & Keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T03:49:07.659842+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "bfc38970-78f3-4873-86ba-fb831fa38891",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Nanda & partner",
+      "phone": null,
+      "created_at": "2026-11-27T03:49:38.33971+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "5be46824-eafb-4b3d-8d13-97bc2c24272f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Faiz & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T03:50:19.003006+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "fbeb9d4d-7950-4751-9562-95e6aecd3d27",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Buk Sri utami",
+      "phone": null,
+      "created_at": "2026-11-27T04:02:25.416239+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "b3250b90-4457-42d9-8a9b-f7de716e9d80",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Buk Sri utami & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:02:37.153655+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "c6915bb2-2826-48c4-aa81-0672ac658f5f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Gemma & partner",
+      "phone": null,
+      "created_at": "2026-11-27T04:14:19.74459+00:00",
+      "opened_at": "2026-11-27T04:15:38.164+00:00",
+      "last_opened_at": "2026-11-27T04:15:38.164+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "f873e5eb-9701-48f2-b62d-fc02501be189",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg Anto & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:22:46.895414+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "e7afa627-915d-4040-8068-881318d45a3e",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Wahyudi & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:23:43.548789+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "9637a7af-a1fb-4fdb-9b7d-2bba95071a73",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Alim & fatner",
+      "phone": null,
+      "created_at": "2026-11-27T04:24:30.999204+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "786f8013-f1cc-4e41-b693-a8611990d01a",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ketua IKA & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:25:18.615477+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "51485542-b6ed-48d9-8e36-438bfe40dfba",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg Riki & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:26:03.735872+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "e09f1411-e331-49d4-91d7-6d008b69355b",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg adek&istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:26:35.698975+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "b9a45bee-a55f-4b1e-99d2-0fbc7446e98a",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Tejok & fatner",
+      "phone": null,
+      "created_at": "2026-11-27T04:27:32.342508+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "77ba5889-19c3-4b9f-a19b-07d4e0ba6555",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Yani & suami",
+      "phone": null,
+      "created_at": "2026-11-27T04:28:07.794629+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "10b63b5c-6d73-4e93-baab-8f10e7df2559",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Irma & suami",
+      "phone": null,
+      "created_at": "2026-11-27T04:28:36.965521+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "ddaf6314-9277-4450-ac5f-85818e5fb0c9",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ibu Irma & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:29:03.60978+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "25134f7e-3354-4b08-8dfa-c0a594cf5bf0",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Iton & fatner",
+      "phone": null,
+      "created_at": "2026-11-27T04:29:39.822998+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "ce16cb85-38f0-4cef-affe-adc2e2b30ff3",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Syaiful & fatner",
+      "phone": null,
+      "created_at": "2026-11-27T04:30:35.236763+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "84229c57-6f57-4834-be42-7cb3b5da1b2c",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Inang & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:31:08.708661+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a7ce5803-b2fc-4748-a928-d22d4a683ebb",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Iqbal & fatner",
+      "phone": null,
+      "created_at": "2026-11-27T04:32:26.816116+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "8341bf53-efd4-46e9-9519-4f0c9042c363",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Herning & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:33:11.839674+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "527d2a53-223a-48c8-8bd5-7e02b715cf33",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Yudha & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:33:43.270279+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "440a814f-63b5-4973-9e18-0e4a9c9c1405",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Hendra & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:35:42.291358+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "8892034a-8f43-4eae-958e-a82e4dd2c86e",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Mas Budi & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:36:03.081366+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "064b3bb8-65cc-4579-ac17-9c011d90decf",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg buntara & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:36:28.684846+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a50476c1-24b7-41f7-9326-5a9c7782e56e",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Mas Adi & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:37:06.959094+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "b82d4c7e-b3f6-4b33-bb69-06cf3fe81c27",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Om Budi & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:37:43.590133+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "300ded25-9548-4cdd-b1d7-6b8f10d2b037",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Mas Eko & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:38:24.566748+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "90c0ed63-030e-404b-967a-214f75993147",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Geri & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:39:04.272603+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "aae0c3c4-3a7b-4fd5-bab1-0a111ad67a90",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Dikha & fatner",
+      "phone": null,
+      "created_at": "2026-11-27T04:40:15.703628+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "83800e9f-8b88-4c05-80ff-08ebe9a3346f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ari & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:40:43.382533+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "10b3950f-738f-41d2-baf6-36958a801475",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Puji & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:43:35.398437+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "b5b738b4-7ae2-4c46-a70f-c6858349078a",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Adi & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:44:21.455529+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "306d8ada-5e06-4f7c-9f7d-630f583b1597",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg indra & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:46:25.98814+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "cba1e717-f4d0-4d28-8dff-432af20e5f10",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Fahtur & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:47:06.952367+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4378f609-8931-4e8d-9f0f-0db659f4ae64",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Asep & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:48:03.870739+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a88286a9-aba2-48e7-aee2-a062c4c4272c",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Wahyu & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:49:02.142234+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "3da468fc-6dac-47b6-9b85-822ef5f1e27c",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Nanda & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:50:08.923453+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "6dd6bb85-6917-4752-8523-0ee43ab1ac88",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ali & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:50:33.49286+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "f0df39c5-e14e-4929-bd70-6deb9575638a",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abda & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:51:28.729535+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "2e422747-bd9a-401e-8644-cbc77d713a2b",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg zeri & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:53:31.059057+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "2781cb90-a46c-446a-8f4b-0eedb6917e15",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Izul & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:54:11.799746+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a383640e-2023-4fa7-bc59-ad1f7488f7c1",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ocu Jiman & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:55:08.510635+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "00d19242-ae75-4ad2-87ba-0032d68e5873",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Cairy & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:55:49.660634+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "938b83ab-be6a-4731-b656-f42753bec520",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ade & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:56:35.342991+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "7659fe2a-2b3f-46d5-95cd-79b64c40f7e8",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ilham & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:57:18.381584+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "ffc7ffba-e67e-496e-b4f5-478790ab42a8",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Iwit & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:57:51.220312+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "6a46a21f-5be6-461c-95a2-28ae62497258",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kanda tata & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:58:30.174205+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "1b16dbee-abee-40b8-9059-36d08879ee7a",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg Nando & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:59:03.230637+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "de6f7cf0-419c-4cfb-8794-3a6b9fc67d8f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg ucok",
+      "phone": null,
+      "created_at": "2026-11-27T04:59:25.076588+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "4db42717-a220-421e-895c-75ba6febcb8b",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Andri & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:00:07.521094+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "f25801e9-f965-43da-9b4c-cb8ce98f1c39",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kanda Renggo & istri",
+      "phone": null,
+      "created_at": "2026-11-27T04:31:39.416698+00:00",
+      "opened_at": "2026-11-27T05:11:40.391+00:00",
+      "last_opened_at": "2026-11-27T05:11:40.391+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "786f101c-c258-4a98-bfba-96f236be79b2",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Acong & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:52:05.209044+00:00",
+      "opened_at": "2026-11-27T05:11:50.426+00:00",
+      "last_opened_at": "2026-11-27T05:11:50.426+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "bc8b7f03-cd3a-4c63-a573-0d23f4fa1b32",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Unyil & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:00:08.971223+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "d3664164-97b4-408b-a1e4-47ba2738c5f0",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Nadia & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:00:52.963212+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "8e5f5132-dbc6-4d94-8845-b2e69795e20f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg Anggi & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:02:26.18402+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "84744f8f-ea6d-4e91-a4ba-8396a36d5661",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Wak Adam & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:00:55.448086+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "69e886b1-acb5-42e9-94a7-85fe2323d350",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg Arif & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:03:17.426798+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "f6570496-caf1-44f8-976f-df4765986a55",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Agung & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:04:11.43756+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "b81f2aa1-a3c9-4d71-bcf0-561a88b5985f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Febri & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T04:01:06.176487+00:00",
+      "opened_at": "2026-11-27T05:06:00.374+00:00",
+      "last_opened_at": "2026-11-27T05:06:00.374+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "3248e2f8-c952-4664-ac7d-77cf8ec16979",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Pak Sudirman & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:09:19.907471+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "e48c57ee-798f-4493-8054-97786479732f",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Fikrul & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:11:42.940952+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "03afe5f2-04fd-4ee0-82f5-e5f9e2175945",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "IKA PENJAS",
+      "phone": null,
+      "created_at": "2026-11-27T05:16:21.385934+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "758dfdaa-4386-44f4-9404-0c2fe46edbec",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kanda Febri & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:17:30.409649+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a4ae62fc-dac7-4a96-822e-044eabaebdcb",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Agung & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:20:56.433979+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "95fda2f1-9488-4ad0-9020-8255ad8bcd42",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Agus & fatner",
+      "phone": null,
+      "created_at": "2026-11-27T05:21:55.391029+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "dfb19dfc-c7c2-4241-b494-28a56528577d",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Akbar & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:22:55.320332+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "e7edab3b-3644-4c9a-8019-4459ad4058e5",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Pratama & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:29:08.809028+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "e4c984c7-8507-433e-bbbe-06110d6dd506",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Willy & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:30:08.830668+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "b2b15607-e9be-4778-b709-7e601fd2e418",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Yogi & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:31:00.04286+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "d436aef2-e07f-491f-9240-7d679b8acfc4",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Wahyu & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:31:59.830182+00:00",
+      "opened_at": "2026-11-27T05:08:26.948078+00:00",
+      "last_opened_at": "2026-11-27T05:08:26.948078+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "29068bb2-8d28-4e5f-bbc8-276f0b8684b0",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Nanda",
+      "phone": null,
+      "created_at": "2026-11-27T05:32:51.418944+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "330a2794-d454-4f3d-8141-480802b83f06",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Aldi bobo",
+      "phone": null,
+      "created_at": "2026-11-27T05:34:09.75077+00:00",
+      "opened_at": "2026-11-27T05:34:16.038+00:00",
+      "last_opened_at": "2026-11-27T05:34:16.038+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "5833cffe-5d1b-4097-9f1c-b60f74bbeb72",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Dimas & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:47:19.159757+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a2eebfed-9f4e-4593-b60a-062fefd1f6b7",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Maman & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:50:01.262312+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "abaf7d88-9476-4572-b69f-c150ecd95c36",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Deny Rizal & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:01:51.936019+00:00",
+      "opened_at": "2026-11-27T07:08:34.983+00:00",
+      "last_opened_at": "2026-11-27T07:08:34.983+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "d15aeede-a5ae-412d-afde-f7bd0663bec3",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Winto & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T07:14:20.329078+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "49db85eb-e9f4-49b8-a81d-6f925f5ef73a",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Donal & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T07:49:07.723934+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "e5c5fbd0-127f-4b49-94e2-dbed154aff01",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kalek & partner",
+      "phone": null,
+      "created_at": "2026-11-27T07:49:44.748036+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "fe2ee103-62e4-4e37-9db8-a69de45a66dc",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kak Fanny & partner",
+      "phone": null,
+      "created_at": "2026-11-27T08:01:41.55817+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "03cfd8ef-8bfb-4807-965b-abbdfcb26f49",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Khairul & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T08:56:15.830046+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "37b919a6-4b71-4191-8561-02d0bb04b314",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Ryan & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T08:57:14.859155+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "613ef133-615a-40de-9c04-a1c61dc33024",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg rio & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T08:57:53.167895+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "ccfb4816-9bd8-483c-9d52-8877aea75796",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Kak Yanti & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T08:59:10.316736+00:00",
+      "opened_at": "2026-11-27T08:59:34.585+00:00",
+      "last_opened_at": "2026-11-27T08:59:34.585+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "580a9719-96b0-4701-8d92-fe53eeda1322",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Pak Hendri & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T09:21:16.673843+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "120ea3e4-3652-4c5c-a66f-c4422071d4fc",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Adli & partner",
+      "phone": null,
+      "created_at": "2026-11-27T10:07:05.024064+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "ea0dff70-cf30-4862-a43e-ccc615a8310d",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Iwan & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T10:14:51.662328+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a358a200-6207-44b7-9597-5ef8870acb41",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Alummi sd",
+      "phone": null,
+      "created_at": "2026-11-27T11:00:58.221751+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "6126fdca-c270-4922-95b2-6c274bba46a1",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Abg feri & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T15:02:45.31713+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "6091f7be-678e-4e37-bf29-0bd9e4625f55",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Koko edison & keluarga",
+      "phone": null,
+      "created_at": "2026-11-28T03:16:15.283822+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "1b4b910d-c8e6-40bc-838f-9444d97ffc7b",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Koko edison",
+      "phone": null,
+      "created_at": "2026-11-28T03:16:07.522175+00:00",
+      "opened_at": "2026-11-28T03:16:28.376+00:00",
+      "last_opened_at": "2026-11-28T03:16:28.376+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "232e870f-4bd3-4a8a-b548-1cd9a40bcd58",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Bg Roy & keluarga",
+      "phone": null,
+      "created_at": "2026-11-28T03:16:51.986672+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "a687ae49-d342-486a-be79-fdb8c917e020",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ocu Darmizon & keluarga",
+      "phone": null,
+      "created_at": "2026-11-28T05:23:37.262108+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "caf7b10a-aac9-4788-895c-e5a30dd5735d",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Andri & istri",
+      "phone": null,
+      "created_at": "2026-11-28T11:09:07.847871+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "bb6cf252-5fb5-4573-b8ca-f2005661d111",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Alummi smp 40",
+      "phone": null,
+      "created_at": "2026-11-27T10:10:48.000904+00:00",
+      "opened_at": "2026-11-27T10:13:39.606+00:00",
+      "last_opened_at": "2026-11-28T12:06:39.144+00:00",
+      "open_count": 3
+    },
+    {
+      "id": "cd7c7972-1469-4e27-8a76-b50fb43b87cc",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Mas Sugeng & keluarga",
+      "phone": null,
+      "created_at": "2026-11-27T05:19:21.690139+00:00",
+      "opened_at": "2026-11-27T11:49:43.363+00:00",
+      "last_opened_at": "2026-11-28T12:06:49.332+00:00",
+      "open_count": 3
+    },
+    {
+      "id": "346f72d6-b48a-4ce4-8f07-57ff88001e67",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Grup jomblo strong",
+      "phone": null,
+      "created_at": "2026-11-28T12:10:06.635276+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "c9d0d43b-d54e-43c2-b85c-00698d78cdc7",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "Ibu novika",
+      "phone": null,
+      "created_at": "2026-11-28T12:18:17.608653+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "34c55611-8272-4db0-89ec-a3332accea21",
+      "wedding_id": "cbda55ef-ac10-4780-8332-81974e304710",
+      "guest_name": "PLN es ULP lipat kain",
+      "phone": null,
+      "created_at": "2026-11-28T10:32:47.095533+00:00",
+      "opened_at": "2026-11-28T16:38:06.523+00:00",
+      "last_opened_at": "2026-11-28T16:38:06.523+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "72d60413-31f8-412a-a08f-68d3a01ba671",
+      "wedding_id": "d2d70d7a-b867-4078-8471-9644e7df95a9",
+      "guest_name": "test siang",
+      "phone": null,
+      "created_at": "2026-12-01T03:01:54.930522+00:00",
+      "opened_at": "2026-12-01T06:13:12.711+00:00",
+      "last_opened_at": "2026-12-01T06:13:12.711+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "1167989e-21f7-4f20-8b01-428270e36806",
+      "wedding_id": "d2d70d7a-b867-4078-8471-9644e7df95a9",
+      "guest_name": "test sore",
+      "phone": null,
+      "created_at": "2026-12-01T03:01:50.169556+00:00",
+      "opened_at": "2026-12-01T06:13:13.987+00:00",
+      "last_opened_at": "2026-12-01T06:13:13.987+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "ee5c0856-9df9-43a9-ab98-7818a3f0e540",
+      "wedding_id": "7a25e3f4-cfb3-408d-9256-2bd77339aac2",
+      "guest_name": "Faya & Pasangan",
+      "phone": null,
+      "created_at": "2026-12-01T07:29:05.794935+00:00",
+      "opened_at": "2026-12-01T07:26:43.916+00:00",
+      "last_opened_at": "2026-12-01T07:32:15.516+00:00",
+      "open_count": 6
+    },
+    {
+      "id": "74473014-80f2-4370-8ebe-427e1e81b247",
+      "wedding_id": "d2d70d7a-b867-4078-8471-9644e7df95a9",
+      "guest_name": "Sianggg",
+      "phone": null,
+      "created_at": "2026-12-01T06:32:08.673286+00:00",
+      "opened_at": "2026-12-01T06:32:17.325+00:00",
+      "last_opened_at": "2026-12-01T06:32:20.095+00:00",
+      "open_count": 5
+    },
+    {
+      "id": "cbf7e8ae-23ab-465d-99da-8302738289c4",
+      "wedding_id": "7a25e3f4-cfb3-408d-9256-2bd77339aac2",
+      "guest_name": "Zulva & Tude",
+      "phone": null,
+      "created_at": "2026-12-01T06:42:09.197275+00:00",
+      "opened_at": "2026-12-01T06:42:20.3+00:00",
+      "last_opened_at": "2026-12-01T07:16:14.582+00:00",
+      "open_count": 10
+    },
+    {
+      "id": "46864d9d-b6c8-4dc1-8fc1-a938ef9c17e8",
+      "wedding_id": "7a25e3f4-cfb3-408d-9256-2bd77339aac2",
+      "guest_name": "Rina dan keluarga",
+      "phone": null,
+      "created_at": "2026-12-01T07:02:50.432322+00:00",
+      "opened_at": null,
+      "last_opened_at": null,
+      "open_count": 0
+    },
+    {
+      "id": "d3699d00-225a-42c4-ad41-4ab2c6af8bb3",
+      "wedding_id": "7a25e3f4-cfb3-408d-9256-2bd77339aac2",
+      "guest_name": "Sitha dan keluarga",
+      "phone": null,
+      "created_at": "2026-12-01T07:01:33.835574+00:00",
+      "opened_at": "2026-12-01T07:08:00.382+00:00",
+      "last_opened_at": "2026-12-01T07:28:04.926+00:00",
+      "open_count": 4
+    },
+    {
+      "id": "dc99abf6-a6ce-4391-8687-2bcc2e3ae378",
+      "wedding_id": "7a25e3f4-cfb3-408d-9256-2bd77339aac2",
+      "guest_name": "Diah & Pasangan",
+      "phone": null,
+      "created_at": "2026-12-01T07:04:01.829383+00:00",
+      "opened_at": "2026-12-01T07:23:29.385+00:00",
+      "last_opened_at": "2026-12-01T07:28:51.433+00:00",
+      "open_count": 3
+    }
+  ]
+}

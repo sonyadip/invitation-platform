@@ -1,7 +1,7 @@
 import { supabase, fetchAllRows } from '../lib/supabase';
 import { getSupabaseAdmin } from '../lib/supabase-admin';
-import type { LoveStoryItem } from '../types';
-import { decodeHtmlEntities } from '../utils/template-helpers';
+import type { GuestEventGroup, LoveStoryItem } from '../types';
+import { decodeHtmlEntities, isMissingColumnError, normalizeEventGroup } from '../utils/template-helpers';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
 
 export interface SlugReport {
@@ -54,6 +54,7 @@ export interface DashboardReport {
 
 export interface SlugReportDetail {
   generatedAt: string;
+  schemaMissingGuestEvents?: boolean;
   summary: SlugReport;
   wedding: {
     id: string;
@@ -87,6 +88,8 @@ export interface SlugReportDetail {
     expirationDate: string | null;
     passwordProtectionEnabled: boolean;
     accessPassword: string | null;
+    doubleEventEnabled: boolean;
+    privateGuestOnly: boolean;
     videoEnabled: boolean;
     introAnimationEnabled: boolean;
     customCss: string;
@@ -157,6 +160,7 @@ export interface SlugReportDetail {
     id: string;
     guestName: string;
     phone: string | null;
+    eventGroup: GuestEventGroup;
     openedAt: string | null;
     lastOpenedAt: string | null;
     openCount: number;
@@ -470,10 +474,12 @@ export async function getSlugReportDetail(
   const needsAdmin = includeAnalytics || includeSentInvitations;
   const adminSupabase = needsAdmin ? await getSupabaseAdmin() : null;
 
-  const [settingsRes, domainsRes, eventsRes, galleryRes, giftsRes, rsvps] = await Promise.all([
+  let schemaMissingGuestEvents = false;
+
+  const [initialSettingsRes, domainsRes, eventsRes, galleryRes, giftsRes, rsvps] = await Promise.all([
     supabase
       .from('invitation_settings')
-      .select('rsvp_enabled, music_enabled, countdown_enabled, gallery_enabled, wishes_enabled, gift_enabled, view_counter_enabled, maintenance_mode, expiration_date, password_protection_enabled, access_password, sections, theme_config, wa_templates')
+      .select('rsvp_enabled, music_enabled, countdown_enabled, gallery_enabled, wishes_enabled, gift_enabled, view_counter_enabled, maintenance_mode, expiration_date, password_protection_enabled, access_password, double_event_enabled, private_guest_only, sections, theme_config, wa_templates')
       .eq('wedding_id', wedding.id)
       .maybeSingle(),
     supabase
@@ -508,11 +514,21 @@ export async function getSlugReportDetail(
       : Promise.resolve([])
   ]);
 
+  let settingsRes = initialSettingsRes as any;
+  if (settingsRes.error && isMissingColumnError(settingsRes.error, ['double_event_enabled', 'private_guest_only'])) {
+    schemaMissingGuestEvents = true;
+    settingsRes = await supabase
+      .from('invitation_settings')
+      .select('rsvp_enabled, music_enabled, countdown_enabled, gallery_enabled, wishes_enabled, gift_enabled, view_counter_enabled, maintenance_mode, expiration_date, password_protection_enabled, access_password, sections, theme_config, wa_templates')
+      .eq('wedding_id', wedding.id)
+      .maybeSingle();
+  }
+
   const emptyCountRes = { data: [] as any[], count: 0 };
 
   const [
     viewsRes,
-    rawGuestsRes,
+    initialRawGuestsRes,
     trackedEventsRes,
     viewsBreakdownRes
   ] = await Promise.all([
@@ -527,11 +543,11 @@ export async function getSlugReportDetail(
     includeSentInvitations && adminSupabase
       ? adminSupabase
           .from('sent_invitations')
-          .select('id, guest_name, phone, opened_at, last_opened_at, open_count, created_at')
+          .select('id, guest_name, phone, event_group, opened_at, last_opened_at, open_count, created_at')
           .eq('wedding_id', wedding.id)
           .order('created_at', { ascending: false })
           .limit(500)
-      : Promise.resolve({ data: [] as any[] }),
+      : Promise.resolve({ data: [] as any[], error: null as any }),
     includeAnalytics && adminSupabase
       ? adminSupabase
           .from('invitation_events')
@@ -548,8 +564,19 @@ export async function getSlugReportDetail(
       : Promise.resolve({ data: [] as any[] })
   ]);
 
+  let rawGuestsRes = initialRawGuestsRes as any;
+  if (rawGuestsRes?.error && isMissingColumnError(rawGuestsRes.error, ['event_group']) && includeSentInvitations && adminSupabase) {
+    schemaMissingGuestEvents = true;
+    rawGuestsRes = await adminSupabase
+      .from('sent_invitations')
+      .select('id, guest_name, phone, opened_at, last_opened_at, open_count, created_at')
+      .eq('wedding_id', wedding.id)
+      .order('created_at', { ascending: false })
+      .limit(500);
+  }
+
   const recentViews = viewsRes.data || [];
-  const rawGuests = rawGuestsRes.data || [];
+  const rawGuests: any[] = rawGuestsRes?.data || [];
   const totalViewsCount = viewsRes.count ?? recentViews.length;
   const trackedEvents = trackedEventsRes.data || [];
   const totalEventsCount = trackedEventsRes.count ?? trackedEvents.length;
@@ -569,6 +596,7 @@ export async function getSlugReportDetail(
     id: g.id,
     guestName: decodeHtmlEntities(g.guest_name),
     phone: g.phone || '',
+    eventGroup: normalizeEventGroup(g.event_group),
     openedAt: g.opened_at || null,
     lastOpenedAt: g.last_opened_at || null,
     openCount: Number(g.open_count || 0),
@@ -735,6 +763,7 @@ export async function getSlugReportDetail(
 
   return {
     generatedAt: now.toISOString(),
+    schemaMissingGuestEvents,
     summary,
     wedding: {
       id: wedding.id,
@@ -770,6 +799,8 @@ export async function getSlugReportDetail(
       expirationDate: settings.expiration_date,
       passwordProtectionEnabled: Boolean(settings.password_protection_enabled),
       accessPassword: settings.access_password || '',
+      doubleEventEnabled: Boolean(settings.double_event_enabled),
+      privateGuestOnly: Boolean(settings.private_guest_only),
       customCss: settings.theme_config?.customCss || '',
       assets: {
         heroVideo: assets.heroVideo || '',

@@ -59,6 +59,8 @@ CREATE TABLE invitation_settings (
     expiration_date TIMESTAMPTZ NULL,
     password_protection_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     access_password VARCHAR(255) NULL, -- Password access code
+    double_event_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    private_guest_only BOOLEAN NOT NULL DEFAULT FALSE,
     sections JSONB NOT NULL DEFAULT '{
         "hero": true,
         "countdown": true,
@@ -323,6 +325,7 @@ CREATE TABLE IF NOT EXISTS sent_invitations (
     wedding_id UUID NOT NULL REFERENCES weddings(id) ON DELETE CASCADE,
     guest_name VARCHAR(255) NOT NULL,
     phone VARCHAR(50) NULL,
+    event_group VARCHAR(16) NOT NULL DEFAULT 'event_a',
     opened_at TIMESTAMPTZ NULL,
     last_opened_at TIMESTAMPTZ NULL,
     open_count INT NOT NULL DEFAULT 0,
