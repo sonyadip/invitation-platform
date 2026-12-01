@@ -314,45 +314,6 @@ const brideParentLines = buildCoupleLines(
         {sections.coupleInfo && (
           <section class="template-section couple-section" id="couple-section">
             <div class="couple-swiss">
-              <div class="couple-swiss__wrapper couple-swiss__wrapper--bride">
-                <span class="vertical-role vertical-role--left">The Bride</span>
-                <div class="couple-swiss__item couple-swiss__item--bride-img" data-animate="fade-up" style="--animate-delay: 100ms;">
-                  <SmartImage src={brideImage} alt={wedding.bride_name} loading="lazy" />
-                </div>
-                <div class="couple-swiss__item couple-swiss__item--bride-text" data-animate="fade-left" style="--animate-delay: 250ms;">
-                  <h4 data-animate="fade-up">{wedding.bride_full_name}</h4>
-                  <p class="parents" data-animate="fade-up">
-                    {brideParentLines.map((line) => (
-                      <span class="couple-section__parent-line">{line}</span>
-                    ))}
-                  </p>
-                  {brideInstagramUrl && (
-                    <a
-                      class="couple-section__social"
-                      href={brideInstagramUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`${wedding.bride_name} Instagram`}
-                      data-track-couple-instagram="bride"
-                      data-animate="fade-up"
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.7"
-                        aria-hidden="true"
-                      >
-                        <rect x="3" y="3" width="18" height="18" rx="5" />
-                        <circle cx="12" cy="12" r="4" />
-                        <circle cx="17.5" cy="6.5" r="1" />
-                      </svg>
-                      <span>{getInstagramUsername(brideInstagramUrl)}</span>
-                    </a>
-                  )}
-                </div>
-              </div>
-
               <div class="couple-swiss__wrapper couple-swiss__wrapper--groom">
                 <span class="vertical-role vertical-role--right">The Groom</span>
                 <div class="couple-swiss__item couple-swiss__item--groom-img" data-animate="fade-up" style="--animate-delay: 100ms;">
@@ -387,6 +348,45 @@ const brideParentLines = buildCoupleLines(
                         <circle cx="17.5" cy="6.5" r="1" />
                       </svg>
                       <span>{getInstagramUsername(groomInstagramUrl)}</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <div class="couple-swiss__wrapper couple-swiss__wrapper--bride">
+                <span class="vertical-role vertical-role--left">The Bride</span>
+                <div class="couple-swiss__item couple-swiss__item--bride-img" data-animate="fade-up" style="--animate-delay: 100ms;">
+                  <SmartImage src={brideImage} alt={wedding.bride_name} loading="lazy" />
+                </div>
+                <div class="couple-swiss__item couple-swiss__item--bride-text" data-animate="fade-left" style="--animate-delay: 250ms;">
+                  <h4 data-animate="fade-up">{wedding.bride_full_name}</h4>
+                  <p class="parents" data-animate="fade-up">
+                    {brideParentLines.map((line) => (
+                      <span class="couple-section__parent-line">{line}</span>
+                    ))}
+                  </p>
+                  {brideInstagramUrl && (
+                    <a
+                      class="couple-section__social"
+                      href={brideInstagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${wedding.bride_name} Instagram`}
+                      data-track-couple-instagram="bride"
+                      data-animate="fade-up"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        aria-hidden="true"
+                      >
+                        <rect x="3" y="3" width="18" height="18" rx="5" />
+                        <circle cx="12" cy="12" r="4" />
+                        <circle cx="17.5" cy="6.5" r="1" />
+                      </svg>
+                      <span>{getInstagramUsername(brideInstagramUrl)}</span>
                     </a>
                   )}
                 </div>
