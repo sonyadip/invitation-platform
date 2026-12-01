@@ -351,12 +351,14 @@ const slugOptions = [
 
           newRow.innerHTML = `
               <div class="kirim-guests__info">
-                <h4 class="kirim-guests__name">${escapeHtml(guest.name)}</h4>
+                <div class="kirim-guests__heading">
+                  <h4 class="kirim-guests__name">${escapeHtml(guest.name)}</h4>
+                  ${addedAtHtml}
+                </div>
                 <div class="kirim-guests__meta">
                   ${statusBadge}
                   ${eventBadge}
                 </div>
-                ${addedAtHtml}
               </div>
               <div class="kirim-guests__actions">
                 <button
