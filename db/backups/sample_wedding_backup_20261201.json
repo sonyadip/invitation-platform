@@ -1,0 +1,168 @@
+{
+  "backedUpAt": "2026-12-01T08:34:18.180Z",
+  "wedding": [
+    {
+      "id": "d2d70d7a-b867-4078-8471-9644e7df95a9",
+      "slug": "sample-wedding",
+      "bride_name": "Laksmi",
+      "groom_name": "Arya",
+      "bride_full_name": "Ni Made Laksmi Dewi, S.Ked.",
+      "groom_full_name": "I Putu Arya Pratama, S.T.",
+      "wedding_date": "2026-12-20T08:00:00+00:00",
+      "venue_name": "The Royal Purnama Bali",
+      "venue_address": "Jl. Pantai Purnama, Sukawati, Gianyar, Bali",
+      "maps_url": "https://maps.google.com/?q=The+Royal+Purnama",
+      "story": [
+        {
+          "year": "2021",
+          "title": "Awal Berjumpa",
+          "description": "Pertemuan pertama yang tak sengaja di kampus, berlanjut menjadi ikatan yang mendalam."
+        },
+        {
+          "year": "2025",
+          "title": "Komitmen",
+          "description": "Memutuskan untuk melangkah ke jenjang yang lebih suci menuju babak baru kehidupan."
+        }
+      ],
+      "music_url": "https://media.senadda.id/audio/sesapi-putih.mp3",
+      "template": "noir",
+      "status": "published",
+      "deleted_at": null,
+      "deleted_by": null,
+      "created_at": "2026-10-03T10:41:49.838471+00:00",
+      "updated_at": "2026-12-01T02:26:30.237678+00:00",
+      "client_password_hash": null,
+      "purchase_price": null
+    }
+  ],
+  "settings": [
+    {
+      "id": "bb5c2f73-a832-4552-b213-ee3a856775a4",
+      "wedding_id": "d2d70d7a-b867-4078-8471-9644e7df95a9",
+      "rsvp_enabled": true,
+      "music_enabled": true,
+      "music_autoplay": false,
+      "countdown_enabled": true,
+      "gallery_enabled": false,
+      "wishes_enabled": true,
+      "gift_enabled": true,
+      "share_enabled": true,
+      "view_counter_enabled": true,
+      "maintenance_mode": false,
+      "expiration_date": "2027-01-20T08:00:00+00:00",
+      "password_protection_enabled": false,
+      "access_password": null,
+      "sections": {
+        "gift": true,
+        "hero": true,
+        "rsvp": true,
+        "music": true,
+        "share": true,
+        "story": true,
+        "video": false,
+        "wishes": true,
+        "gallery": false,
+        "countdown": true,
+        "coupleInfo": true,
+        "eventDetails": true,
+        "introAnimation": true
+      },
+      "theme_config": {
+        "theme": {
+          "bgColor": "#ffffff",
+          "fontBody": "Inter",
+          "textColor": "#111111",
+          "fontHeading": "Cinzel",
+          "primaryColor": "#111111",
+          "secondaryColor": "#555555"
+        },
+        "layout": {
+          "heroStyle": "centered",
+          "galleryColumns": 3
+        },
+        "content": {
+          "coverTitle": "Arya & Laksmi",
+          "introTitle": "Arya & Laksmi",
+          "slugAliases": {
+            "sample-wedding-siang": {
+              "label": "Sesi Siang (11:00 WITA)",
+              "endTime": "Selesai",
+              "startTime": "11:00 WITA",
+              "weddingDate": "2026-12-20T11:00:00+08:00"
+            }
+          },
+          "closingNames": "Arya & Laksmi",
+          "primarySessionLabel": "Sesi Sore (16:00 WITA)"
+        }
+      },
+      "created_at": "2026-10-03T10:41:50.015085+00:00",
+      "updated_at": "2026-12-01T06:56:23.029839+00:00",
+      "wa_templates": {
+        "Teman": "Om Swastyastu,\n\nHalo *[NAMA]*!\n\nSemoga kabarmu baik ya. Kami ingin mengundang kamu untuk hadir di acara pawiwahan (pernikahan) kami.\n\nCek detail acaranya melalui tautan ini:\n[LINK]\n\nKehadiranmu bakal jadi kado terindah buat kami. Ditunggu kedatangannya ya!\n\nOm Shanti, Shanti, Shanti, Om.",
+        "Formal": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*,\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa/Tuhan Yang Maha Esa, kami bermaksud mengundang Bapak/Ibu/Saudara/i untuk hadir dan memberikan doa restu pada acara pawiwahan (pernikahan) kami.\n\nDetail acara dan lokasi dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir.\n\nOm Shanti, Shanti, Shanti, Om",
+        "Keluarga": "Om Swastyastu,\n\nKepada Yth. *[NAMA]*, keluarga besar yang kami cintai.\n\nAtas Asung Kertha Wara Nugraha Ida Sang Hyang Widhi Wasa, kami bermaksud mengundang Bapak/Ibu/Keluarga untuk hadir pada acara pawiwahan (pernikahan) kami.\n\nDetail acara dapat dilihat melalui tautan undangan berikut:\n[LINK]\n\nMerupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Keluarga berkenan hadir untuk memberikan doa restu.\n\nOm Shanti, Shanti, Shanti, Om."
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "8bc660d2-f949-4644-90ea-5614087f82e2",
+      "wedding_id": "d2d70d7a-b867-4078-8471-9644e7df95a9",
+      "event_name": "Upacara Pawiwahan",
+      "event_date": "2026-12-20T01:00:00+00:00",
+      "start_time": "09:00 WITA",
+      "end_time": "12:00 WITA",
+      "venue_name": "The Royal Purnama Bali",
+      "venue_address": "Jl. Pantai Purnama, Sukawati, Gianyar, Bali",
+      "maps_url": "https://maps.google.com/?q=The+Royal+Purnama",
+      "sort_order": 1,
+      "created_at": "2026-12-01T02:26:30.776817+00:00"
+    },
+    {
+      "id": "0cc71a1b-6589-4c7d-a226-0b7afcb5f912",
+      "wedding_id": "d2d70d7a-b867-4078-8471-9644e7df95a9",
+      "event_name": "Resepsi Pernikahan",
+      "event_date": "2026-12-20T08:00:00+00:00",
+      "start_time": "16:00 WITA",
+      "end_time": "Selesai",
+      "venue_name": "Standing Stones Restaurant",
+      "venue_address": "Jl. Pantai Purnama, Sukawati, Gianyar, Bali",
+      "maps_url": "https://maps.google.com/?q=The+Royal+Purnama",
+      "sort_order": 2,
+      "created_at": "2026-12-01T02:26:30.776817+00:00"
+    }
+  ],
+  "sentInvitations": [
+    {
+      "id": "1167989e-21f7-4f20-8b01-428270e36806",
+      "wedding_id": "d2d70d7a-b867-4078-8471-9644e7df95a9",
+      "guest_name": "test sore",
+      "phone": null,
+      "created_at": "2026-12-01T03:01:50.169556+00:00",
+      "opened_at": "2026-12-01T06:13:13.987+00:00",
+      "last_opened_at": "2026-12-01T06:13:13.987+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "72d60413-31f8-412a-a08f-68d3a01ba671",
+      "wedding_id": "d2d70d7a-b867-4078-8471-9644e7df95a9",
+      "guest_name": "test siang",
+      "phone": null,
+      "created_at": "2026-12-01T03:01:54.930522+00:00",
+      "opened_at": "2026-12-01T06:13:12.711+00:00",
+      "last_opened_at": "2026-12-01T06:13:12.711+00:00",
+      "open_count": 1
+    },
+    {
+      "id": "74473014-80f2-4370-8ebe-427e1e81b247",
+      "wedding_id": "d2d70d7a-b867-4078-8471-9644e7df95a9",
+      "guest_name": "Sianggg",
+      "phone": null,
+      "created_at": "2026-12-01T06:32:08.673286+00:00",
+      "opened_at": "2026-12-01T06:32:17.325+00:00",
+      "last_opened_at": "2026-12-01T06:32:20.095+00:00",
+      "open_count": 5
+    }
+  ],
+  "rsvps": []
+}

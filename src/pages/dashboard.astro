@@ -354,6 +354,8 @@ if (isUnlocked) {
               <button type="button" class="filter-pill" data-filter="published">Published</button>
               <button type="button" class="filter-pill" data-filter="draft">Draft</button>
               <button type="button" class="filter-pill" data-filter="archived">Archived</button>
+              <button type="button" class="filter-pill" data-filter="double_event">Double Event</button>
+              <button type="button" class="filter-pill" data-filter="private">Private</button>
             </div>
           </div>
         </div>
@@ -405,6 +407,8 @@ if (isUnlocked) {
                   data-couple={(item.coupleName || '').toLowerCase()}
                   data-domain={(item.customDomain || '').toLowerCase()}
                   data-status={(item.status || '').toLowerCase()}
+                  data-double-event={item.doubleEventEnabled ? 'true' : 'false'}
+                  data-private-guest={item.privateGuestOnly ? 'true' : 'false'}
                   data-template={(item.template || 'noir').toLowerCase()}
                   data-wedding-date={item.weddingDate ? String(item.weddingDate) : ''}
                   data-purchase-price={item.purchasePrice !== null && item.purchasePrice !== undefined ? String(item.purchasePrice) : ''}
@@ -423,6 +427,12 @@ if (isUnlocked) {
                           </svg>
                           {item.customDomain}
                         </span>
+                      )}
+                      {(item.doubleEventEnabled || item.privateGuestOnly) && (
+                        <div class="slug-badge__modes">
+                          {item.doubleEventEnabled && <span class="mode-badge mode-badge--event">Double Event</span>}
+                          {item.privateGuestOnly && <span class="mode-badge mode-badge--private">Private</span>}
+                        </div>
                       )}
                     </div>
                   </td>
@@ -814,6 +824,8 @@ if (isUnlocked) {
         const couple = row.getAttribute('data-couple') || '';
         const domain = row.getAttribute('data-domain') || '';
         const status = row.getAttribute('data-status') || '';
+        const isDoubleEvent = row.getAttribute('data-double-event') === 'true';
+        const isPrivateGuest = row.getAttribute('data-private-guest') === 'true';
         const template = row.getAttribute('data-template') || '';
         const templateLabel = template.replace(/-/g, ' ');
 
@@ -823,7 +835,13 @@ if (isUnlocked) {
           domain.includes(currentSearch) ||
           template.includes(currentSearch) ||
           templateLabel.includes(currentSearch);
-        const matchesStatus = currentFilter === 'all' || status === currentFilter;
+        const matchesStatus =
+          currentFilter === 'all' ||
+          (currentFilter === 'double_event'
+            ? isDoubleEvent
+            : currentFilter === 'private'
+              ? isPrivateGuest
+              : status === currentFilter);
 
         if (matchesSearch && matchesStatus) {
           row.style.display = '';

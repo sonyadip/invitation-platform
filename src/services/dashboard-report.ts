@@ -16,6 +16,8 @@ export interface SlugReport {
   isMaintenance: boolean;
   isExpired: boolean;
   passwordProtected: boolean;
+  doubleEventEnabled?: boolean;
+  privateGuestOnly?: boolean;
   viewCount: number;
   rsvpCount: number;
   attendingCount: number;
@@ -275,15 +277,31 @@ async function fetchDashboardWeddings(): Promise<{ rows: any[]; schemaMissingPur
   }
 }
 
-export async function getDashboardReport(now = new Date()): Promise<DashboardReport> {
-  const [{ rows: weddings, schemaMissingPurchasePrice }, settingsData, domainsData, viewsData, rsvpsData, platformSettings] = await Promise.all([
-    fetchDashboardWeddings(),
-    fetchAllRows((from, to) =>
+async function fetchDashboardSettingsRows(): Promise<any[]> {
+  try {
+    return await fetchAllRows((from, to) =>
+      (supabase
+        .from('invitation_settings')
+        .select('wedding_id, maintenance_mode, expiration_date, password_protection_enabled, double_event_enabled, private_guest_only')
+        .range(from, to) as any)
+    );
+  } catch (error) {
+    if (!isMissingColumnError(error, ['double_event_enabled', 'private_guest_only'])) {
+      throw error;
+    }
+    return await fetchAllRows((from, to) =>
       (supabase
         .from('invitation_settings')
         .select('wedding_id, maintenance_mode, expiration_date, password_protection_enabled')
         .range(from, to) as any)
-    ),
+    );
+  }
+}
+
+export async function getDashboardReport(now = new Date()): Promise<DashboardReport> {
+  const [{ rows: weddings, schemaMissingPurchasePrice }, settingsData, domainsData, viewsData, rsvpsData, platformSettings] = await Promise.all([
+    fetchDashboardWeddings(),
+    fetchDashboardSettingsRows(),
     fetchAllRows((from, to) =>
       (supabase
         .from('custom_domains')
@@ -381,6 +399,8 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
       isMaintenance: Boolean(settings?.maintenance_mode),
       isExpired,
       passwordProtected: Boolean(settings?.password_protection_enabled),
+      doubleEventEnabled: Boolean(settings?.double_event_enabled),
+      privateGuestOnly: Boolean(settings?.private_guest_only),
       viewCount: bucket.views,
       rsvpCount: bucket.rsvps,
       attendingCount: bucket.attending,

@@ -134,6 +134,31 @@ const slugOptions = [
         </div>
       )}
 
+      <div class="kirim-filter-search">
+        <span class="material-symbols-outlined kirim-filter-search__icon" aria-hidden="true">search</span>
+        <input
+          type="search"
+          id="guest-list-search"
+          class="form-input kirim-filter-search__input"
+          placeholder="Cari tamu di daftar (nama / no WA)..."
+          autocomplete="off"
+        />
+      </div>
+
+      {doubleEventEnabled && (
+        <div class="guest-event-filters" id="guest-event-filters" style="display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+          <button type="button" class="filter-btn filter-btn--active" data-event-group="all">
+            Semua Sesi (<span id="event-count-all">0</span>)
+          </button>
+          <button type="button" class="filter-btn filter-btn--outline" data-event-group="event_a">
+            {eventOptions[0].shortLabel} (<span id="event-count-a">0</span>)
+          </button>
+          <button type="button" class="filter-btn filter-btn--outline" data-event-group="event_b">
+            {eventOptions[1].shortLabel} (<span id="event-count-b">0</span>)
+          </button>
+        </div>
+      )}
+
       <div class="guest-status-filters" id="guest-status-filters" style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
         <button class="filter-btn filter-btn--active" data-status="all">Semua (<span id="count-all">0</span>)</button>
         <button class="filter-btn filter-btn--outline" data-status="opened">Sudah Dibuka (<span id="count-opened">0</span>)</button>
@@ -165,6 +190,7 @@ const slugOptions = [
       }));
       
       let activeStatusFilter = 'all';
+      let activeEventFilter = 'all';
       let activeSlug = slug;
       let editingGuestId = null;
       let filteredData = [...guestsData];
@@ -193,9 +219,37 @@ const slugOptions = [
         });
       }
 
+      function getGuestSearchQuery() {
+        const filterSearchEl = document.getElementById('guest-list-search');
+        const addEl = document.querySelector('.kirim-search__input');
+        const filterQ = filterSearchEl ? filterSearchEl.value.toLowerCase().trim() : '';
+        const addQ = addEl ? addEl.value.toLowerCase().trim() : '';
+        return filterQ || addQ;
+      }
+
+      function matchesSearchQuery(g, query) {
+        if (!query) return true;
+        return g.name.toLowerCase().includes(query) || Boolean(g.phone && g.phone.includes(query));
+      }
+
       function updateFilterCounts() {
-        const total = guestsData.length;
-        const opened = guestsData.filter(g => Boolean(g.openedAt)).length;
+        const query = getGuestSearchQuery();
+        const searchMatched = guestsData.filter((g) => matchesSearchQuery(g, query));
+        const countEventA = searchMatched.filter((g) => (g.eventGroup || 'event_a') === 'event_a').length;
+        const countEventB = searchMatched.filter((g) => g.eventGroup === 'event_b').length;
+
+        const evAllEl = document.getElementById('event-count-all');
+        const evAEl = document.getElementById('event-count-a');
+        const evBEl = document.getElementById('event-count-b');
+        if (evAllEl) evAllEl.textContent = searchMatched.length;
+        if (evAEl) evAEl.textContent = countEventA;
+        if (evBEl) evBEl.textContent = countEventB;
+
+        const eventScoped = activeEventFilter === 'all'
+          ? searchMatched
+          : searchMatched.filter((g) => (g.eventGroup || 'event_a') === activeEventFilter);
+        const total = eventScoped.length;
+        const opened = eventScoped.filter((g) => Boolean(g.openedAt)).length;
         const unopened = total - opened;
 
         const countAll = document.getElementById('count-all');
@@ -207,11 +261,11 @@ const slugOptions = [
       }
 
       function applyFilters() {
-        const addInput = document.querySelector('.kirim-search__input');
-        const query = (addInput ? addInput.value : '').toLowerCase().trim();
-        filteredData = guestsData.filter(g => {
-          const matchSearch = !query || g.name.toLowerCase().includes(query) || (g.phone && g.phone.includes(query));
-          if (!matchSearch) return false;
+        const query = getGuestSearchQuery();
+        filteredData = guestsData.filter((g) => {
+          if (!matchesSearchQuery(g, query)) return false;
+          const guestEvent = g.eventGroup || 'event_a';
+          if (activeEventFilter !== 'all' && guestEvent !== activeEventFilter) return false;
           if (activeStatusFilter === 'opened') return Boolean(g.openedAt);
           if (activeStatusFilter === 'unopened') return !g.openedAt;
           return true;
@@ -512,38 +566,47 @@ Om Shanti, Shanti, Shanti, Om.`
         });
       }
 
-      const sessionLinkContainer = document.getElementById('session-link-filters');
-      if (sessionLinkContainer) {
-        const linkBtns = sessionLinkContainer.querySelectorAll('.filter-btn');
-        linkBtns.forEach(btn => {
+      function bindFilterGroup(containerId, attrName, onSelect) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        const btns = container.querySelectorAll('.filter-btn');
+        btns.forEach((btn) => {
           btn.addEventListener('click', () => {
-            linkBtns.forEach(b => {
+            btns.forEach((b) => {
               b.classList.remove('filter-btn--active');
               b.classList.add('filter-btn--outline');
             });
             btn.classList.add('filter-btn--active');
             btn.classList.remove('filter-btn--outline');
-            activeSlug = btn.getAttribute('data-target-slug') || slug;
+            onSelect(btn.getAttribute(attrName) || '');
           });
         });
       }
 
-      const statusFilterContainer = document.getElementById('guest-status-filters');
-      if (statusFilterContainer) {
-        const sBtns = statusFilterContainer.querySelectorAll('.filter-btn');
-        sBtns.forEach(btn => {
-          btn.addEventListener('click', () => {
-            sBtns.forEach(b => {
-              b.classList.remove('filter-btn--active');
-              b.classList.add('filter-btn--outline');
-            });
-            btn.classList.add('filter-btn--active');
-            btn.classList.remove('filter-btn--outline');
-            activeStatusFilter = btn.getAttribute('data-status') || 'all';
-            applyFilters();
-            currentPage = 1;
-            renderGuests();
-          });
+      bindFilterGroup('session-link-filters', 'data-target-slug', (val) => {
+        activeSlug = val || slug;
+      });
+
+      bindFilterGroup('guest-event-filters', 'data-event-group', (val) => {
+        activeEventFilter = val || 'all';
+        applyFilters();
+        currentPage = 1;
+        renderGuests();
+      });
+
+      bindFilterGroup('guest-status-filters', 'data-status', (val) => {
+        activeStatusFilter = val || 'all';
+        applyFilters();
+        currentPage = 1;
+        renderGuests();
+      });
+
+      const guestFilterSearchInput = document.getElementById('guest-list-search');
+      if (guestFilterSearchInput) {
+        guestFilterSearchInput.addEventListener('input', () => {
+          applyFilters();
+          currentPage = 1;
+          renderGuests();
         });
       }
 
