@@ -79,7 +79,10 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
 
     if (settings.private_guest_only) {
       const session = locals.session || await getSessionFromCookies(cookies);
-      if (session?.role !== 'admin') {
+      const isAuthorizedSession = session
+        ? await hasWeddingWriteAccess(await getSupabaseAdmin(locals.runtime?.env), session, weddingId)
+        : false;
+      if (!isAuthorizedSession) {
         const matched = await findRegisteredGuestByName(weddingId, validated.name, locals.runtime?.env);
         if (!matched) {
           return jsonResponse(

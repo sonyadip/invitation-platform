@@ -89,9 +89,10 @@ export async function handlePasswordUnlock(input: {
 }
 
 /**
- * Allows the invitation owner or superadmin to keep accessing an expired invitation.
+ * Allows the invitation owner (logged-in client) or superadmin to bypass owner-level restrictions
+ * such as expired state preview and Private Link gate.
  */
-export function canBypassExpiredInvitation(
+export function canBypassInvitationRestrictions(
   session: SessionPayload | null | undefined,
   wedding: Pick<Wedding, 'id' | 'slug'>
 ): boolean {
@@ -105,6 +106,8 @@ export function canBypassExpiredInvitation(
   }
   return false;
 }
+
+export const canBypassExpiredInvitation = canBypassInvitationRestrictions;
 
 export function getInvitationAccessState(
   settings: InvitationSettings,

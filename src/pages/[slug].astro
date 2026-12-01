@@ -1,7 +1,7 @@
 ---
 import { getInvitationByDomainOrSlug } from '../services/invitation';
 import {
-  canBypassExpiredInvitation,
+  canBypassInvitationRestrictions,
   getClientIp,
   getInvitationAccessState,
   handlePasswordUnlock,
@@ -47,8 +47,9 @@ if (!data) {
 
 const { wedding, settings } = data;
 const isPersonalizedAccess = Boolean(settings.double_event_enabled || settings.private_guest_only);
+const canBypassRestrictions = canBypassInvitationRestrictions(session, wedding);
 
-if (settings.private_guest_only && session?.role !== 'admin' && !data.matchedGuest) {
+if (settings.private_guest_only && !canBypassRestrictions && !data.matchedGuest) {
   return new Response('Undangan tidak ditemukan atau telah dihapus.', {
     status: 404,
     headers: {
@@ -73,7 +74,7 @@ if (unlockResult.success && unlockResult.redirectUrl) {
 
 const errorMessage = unlockResult.errorMessage;
 const isUnlocked = await isInvitationUnlocked(Astro.cookies, wedding.id, settings.access_password);
-const canBypassExpired = canBypassExpiredInvitation(session, wedding);
+const canBypassExpired = canBypassRestrictions;
 const { isMaintenance, isExpired, isExpiredRaw, isPasswordLocked } = getInvitationAccessState(
   settings,
   isUnlocked,

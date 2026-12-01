@@ -292,9 +292,9 @@ if (Astro.request.method === 'POST') {
               <input type="checkbox" name="privateGuestOnly" id="privateGuestOnlyToggle" checked={values.privateGuestOnly} style="width: 16px; height: 16px; margin: 0;" />
               <span>Aktifkan Private Link (Wajib Terdaftar / 404 Jika Tidak Ada)</span>
             </label>
-            <span style="font-size: 11px; color: var(--admin-text-muted);">Admin Login Bypass</span>
+            <span style="font-size: 11px; color: var(--admin-text-muted);">Owner &amp; Admin Bypass</span>
           </div>
-          <span class="hint">Pengunjung tanpa <code>?to=Nama</code> yang terdaftar di Daftar Tamu akan mendapat 404. Hanya Admin yang sedang login dapat bypass.</span>
+          <span class="hint">Pengunjung tanpa <code>?to=Nama</code> yang terdaftar di Daftar Tamu akan mendapat 404. Hanya Admin atau Client pemilik undangan yang sedang login dapat tetap membuka undangan.</span>
         </div>
 
         <div style="background: #ffffff; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); padding: 14px; display: flex; flex-direction: column; gap: 10px;">
