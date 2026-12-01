@@ -25,6 +25,18 @@ const initialGuests = report.sentInvitations || [];
 const initialTemplates = report.waTemplates || {};
 const weddingId = report.summary.weddingId;
 const isMetatah = Boolean(report.summary.template?.includes('metatah'));
+const rawAliases = (report.settings?.content?.slugAliases && typeof report.settings.content.slugAliases === 'object')
+  ? (report.settings.content.slugAliases as Record<string, any>)
+  : {};
+const slugOptions = [
+  { slug, label: String(report.settings?.content?.primarySessionLabel || slug) },
+  ...Object.entries(rawAliases)
+    .filter(([aliasSlug]) => /^[a-z0-9-]+$/.test(aliasSlug))
+    .map(([aliasSlug, cfg]) => ({
+      slug: aliasSlug,
+      label: String(cfg?.label || aliasSlug)
+    }))
+];
 ---
 
 <ClientLayout title="Kirim Undangan">
@@ -78,6 +90,20 @@ const isMetatah = Boolean(report.summary.template?.includes('metatah'));
         </button>
       </div>
 
+      {slugOptions.length > 1 && (
+        <div class="filter-scroll no-scrollbar" id="session-link-filters" style="margin-bottom: 12px;">
+          {slugOptions.map((opt, idx) => (
+            <button
+              type="button"
+              class={`filter-btn ${idx === 0 ? 'filter-btn--active' : 'filter-btn--outline'}`}
+              data-target-slug={opt.slug}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div class="guest-status-filters" id="guest-status-filters" style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;">
         <button class="filter-btn filter-btn--active" data-status="all">Semua (<span id="count-all">0</span>)</button>
         <button class="filter-btn filter-btn--outline" data-status="opened">Sudah Dibuka (<span id="count-opened">0</span>)</button>
@@ -108,6 +134,7 @@ const isMetatah = Boolean(report.summary.template?.includes('metatah'));
       }));
       
       let activeStatusFilter = 'all';
+      let activeSlug = slug;
       let filteredData = [...guestsData];
       let currentPage = 1;
       const itemsPerPage = 10;
@@ -425,6 +452,22 @@ Om Shanti, Shanti, Shanti, Om.`
         });
       }
 
+      const sessionLinkContainer = document.getElementById('session-link-filters');
+      if (sessionLinkContainer) {
+        const linkBtns = sessionLinkContainer.querySelectorAll('.filter-btn');
+        linkBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            linkBtns.forEach(b => {
+              b.classList.remove('filter-btn--active');
+              b.classList.add('filter-btn--outline');
+            });
+            btn.classList.add('filter-btn--active');
+            btn.classList.remove('filter-btn--outline');
+            activeSlug = btn.getAttribute('data-target-slug') || slug;
+          });
+        });
+      }
+
       const statusFilterContainer = document.getElementById('guest-status-filters');
       if (statusFilterContainer) {
         const sBtns = statusFilterContainer.querySelectorAll('.filter-btn');
@@ -558,7 +601,7 @@ Om Shanti, Shanti, Shanti, Om.`
              if (nameEl && templateEl) {
                 const guestNameText = nameEl.innerText.trim();
                 const origin = window.location.hostname === 'www.senadda.id' ? 'https://senadda.id' : window.location.origin;
-                const guestLink = `${origin}/${slug}?to=${encodeURIComponent(guestNameText)}`;
+                const guestLink = `${origin}/${activeSlug}?to=${encodeURIComponent(guestNameText)}`;
                 let text = templateEl.innerText;
                 text = text.replace(/\[NAMA\]/g, guestNameText);
                 text = text.replace(/\[LINK\]/g, guestLink);
@@ -582,7 +625,7 @@ Om Shanti, Shanti, Shanti, Om.`
              if (nameEl && templateEl) {
                 const guestNameText = nameEl.innerText.trim();
                 const origin = window.location.hostname === 'www.senadda.id' ? 'https://senadda.id' : window.location.origin;
-                const guestLink = `${origin}/${slug}?to=${encodeURIComponent(guestNameText)}`;
+                const guestLink = `${origin}/${activeSlug}?to=${encodeURIComponent(guestNameText)}`;
                 let text = templateEl.innerText;
                 text = text.replace(/\[NAMA\]/g, guestNameText);
                 text = text.replace(/\[LINK\]/g, guestLink);

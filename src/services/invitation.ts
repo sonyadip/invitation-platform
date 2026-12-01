@@ -1,7 +1,9 @@
 import { supabase } from '../lib/supabase';
-import type { FullInvitationData, LoveStoryItem } from '../types';
+import type { FullInvitationData, LoveStoryItem, SlugAliasConfig } from '../types';
 import { decodeHtmlEntities } from '../utils/template-helpers';
 import { transformMediaUrls } from '../utils/cdn';
+
+const SLUG_PATTERN = /^[a-z0-9-]+$/;
 
 function parseLoveStory(story: unknown): LoveStoryItem[] {
   if (!story) return [];
@@ -18,9 +20,38 @@ function parseLoveStory(story: unknown): LoveStoryItem[] {
   return Array.isArray(story) ? story as LoveStoryItem[] : [];
 }
 
+async function findWeddingBySlugAlias(aliasSlug: string) {
+  if (!SLUG_PATTERN.test(aliasSlug)) return null;
+
+  const { data: aliasRows, error: aliasError } = await supabase
+    .from('invitation_settings')
+    .select('wedding_id, theme_config')
+    .not(`theme_config->content->slugAliases->${aliasSlug}`, 'is', null)
+    .limit(5);
+
+  if (aliasError || !aliasRows?.length) return null;
+
+  const candidateIds = aliasRows.map((row: any) => row.wedding_id).filter(Boolean);
+  if (!candidateIds.length) return null;
+
+  const { data: wedding, error: weddingError } = await supabase
+    .from('weddings')
+    .select('*')
+    .in('id', candidateIds)
+    .is('deleted_at', null)
+    .limit(1)
+    .maybeSingle();
+
+  if (weddingError || !wedding) return null;
+
+  const matchedRow = aliasRows.find((row: any) => row.wedding_id === wedding.id);
+  const aliasConfig = (matchedRow as any)?.theme_config?.content?.slugAliases?.[aliasSlug] as SlugAliasConfig | undefined;
+  return { wedding, aliasConfig };
+}
+
 /**
- * Resolves an invitation by either its slug or custom domain.
- * Integrates soft-deleted constraints and fetches settings, events, gallery images, 
+ * Resolves an invitation by either its slug, an alias slug in `slugAliases`, or custom domain.
+ * Integrates soft-deleted constraints and fetches settings, events, gallery images,
  * bank accounts, and wishes in parallel for fast query times.
  */
 export async function getInvitationByDomainOrSlug(
@@ -29,6 +60,7 @@ export async function getInvitationByDomainOrSlug(
 ): Promise<FullInvitationData | null> {
   try {
     let weddingId: string | null = null;
+    let aliasConfig: SlugAliasConfig | undefined;
 
     if (isDomain) {
       const { data: domainRecord, error: domainError } = await supabase
@@ -58,11 +90,21 @@ export async function getInvitationByDomainOrSlug(
       weddingQuery = weddingQuery.eq('slug', identifier);
     }
 
-    const { data: wedding, error: weddingError } = await weddingQuery.maybeSingle();
+    const { data: primaryWedding, error: weddingError } = await weddingQuery.maybeSingle();
 
     if (weddingError) {
       throw new Error(`Database error resolving wedding "${identifier}": ${weddingError.message}`);
     }
+
+    let wedding = primaryWedding;
+    if (!wedding && !isDomain) {
+      const aliasMatch = await findWeddingBySlugAlias(identifier);
+      if (aliasMatch) {
+        wedding = aliasMatch.wedding;
+        aliasConfig = aliasMatch.aliasConfig;
+      }
+    }
+
     if (!wedding) {
       return null;
     }
@@ -104,13 +146,27 @@ export async function getInvitationByDomainOrSlug(
       return null;
     }
 
+    const resolvedWedding = aliasConfig?.weddingDate
+      ? { ...wedding, wedding_date: aliasConfig.weddingDate }
+      : wedding;
+
+    const resolvedEvents = (eventsRes.data || []).map((ev: any, index: number) => {
+      if (!aliasConfig || index !== 0) return ev;
+      return {
+        ...ev,
+        event_date: aliasConfig.weddingDate || ev.event_date,
+        start_time: aliasConfig.startTime || ev.start_time,
+        end_time: aliasConfig.endTime || ev.end_time
+      };
+    });
+
     return {
       wedding: transformMediaUrls({
-        ...wedding,
+        ...resolvedWedding,
         story: parseLoveStory(wedding.story)
       }),
       settings: transformMediaUrls(settingsRes.data),
-      events: eventsRes.data || [],
+      events: resolvedEvents,
       gallery: transformMediaUrls(galleryRes.data || []),
       gifts: transformMediaUrls(giftsRes.data || []),
       wishes: (wishesRes.data || []).map((w: any) => ({

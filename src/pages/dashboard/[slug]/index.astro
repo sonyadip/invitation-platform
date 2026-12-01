@@ -17,6 +17,15 @@ if (!report) {
 const coupleName = report.summary.coupleName;
 const weddingDate = report.wedding.weddingDate;
 const link = `${Astro.url.origin}/${slug}`;
+const rawAliases = (report.settings?.content?.slugAliases && typeof report.settings.content.slugAliases === 'object')
+  ? (report.settings.content.slugAliases as Record<string, any>)
+  : {};
+const aliasLinks = Object.entries(rawAliases)
+  .filter(([aliasSlug]) => /^[a-z0-9-]+$/.test(aliasSlug))
+  .map(([aliasSlug, cfg]) => ({
+    url: `${Astro.url.origin}/${aliasSlug}`,
+    label: cfg?.label ? `${cfg.label}` : ''
+  }));
 const templateName = report.summary.template || 'noir';
 const coverModules = import.meta.glob('../../../templates/*/assets/cover.{jpg,png,webp,jpeg}', { eager: true }) as Record<string, { default: { src: string } }>;
 const defaultCoverKey = Object.keys(coverModules).find(key => key.includes(`/${templateName}/assets/cover.`));
@@ -84,10 +93,18 @@ const showCoupleIgStat = Boolean(
       <div class="hero-card__bg" style={`background-image: url('${coverImage}')`}></div>
       <div class="hero-card__content">
         <h1 class="hero-card__title">{coupleName}</h1>
-        <a href={link} target="_blank" rel="noopener noreferrer" class="hero-card__link">
-          <span>{link.replace('https://', '')}</span>
-          <span class="material-symbols-outlined" style="font-size: 14px;">open_in_new</span>
-        </a>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <a href={link} target="_blank" rel="noopener noreferrer" class="hero-card__link">
+            <span>{link.replace('https://', '')}</span>
+            <span class="material-symbols-outlined" style="font-size: 14px;">open_in_new</span>
+          </a>
+          {aliasLinks.map((alias) => (
+            <a href={alias.url} target="_blank" rel="noopener noreferrer" class="hero-card__link" title={alias.label || alias.url}>
+              <span>{alias.url.replace('https://', '')}</span>
+              <span class="material-symbols-outlined" style="font-size: 14px;">open_in_new</span>
+            </a>
+          ))}
+        </div>
       </div>
     </div>
   </section>

@@ -33,6 +33,7 @@ const CLIENT_PREVIEW_MAP: Record<string, string> = {
   nocturne: 'rah-agus-komala',
   serenade: 'rah-agus-komala',
   memoire: 'rah-agus-komala',
+  burgundy: 'rah-agus-komala',
   velvet: 'yudi-meita'
 };
 
@@ -48,10 +49,16 @@ const defaultData: FullInvitationData = {
     venue_name: 'The Royal Garden',
     venue_address: 'Jl. Pantai Indah No. 8, Bali',
     maps_url: 'https://maps.google.com',
-    story: [
-      { year: '2019', title: 'Pertama Bertemu', description: 'Sebuah pertemuan sederhana yang menjadi awal cerita kami.' },
-      { year: '2026', title: 'Hari Bahagia', description: 'Kami mengundang keluarga dan sahabat untuk merayakan momen ini.' }
-    ],
+    story: templateKey === 'burgundy'
+      ? [
+          { year: '2021', title: 'First Encounter', description: 'What began as a simple conversation slowly grew into effortless warmth and shared dreams.' },
+          { year: '2024', title: 'Growing Together', description: 'Through quiet evenings and bold adventures, we learned that home is standing side by side.' },
+          { year: '2026', title: 'Our Forever', description: 'With grateful hearts, we invite our dearest family and friends to celebrate our vows.' }
+        ]
+      : [
+          { year: '2019', title: 'Pertama Bertemu', description: 'Sebuah pertemuan sederhana yang menjadi awal cerita kami.' },
+          { year: '2026', title: 'Hari Bahagia', description: 'Kami mengundang keluarga dan sahabat untuk merayakan momen ini.' }
+        ],
     music_url: 'https://media.senadda.id/audio/banda-neira-sampai-jadi-debu.mp3',
     template: actualTemplateKey,
     status: 'published',
@@ -106,8 +113,8 @@ const defaultData: FullInvitationData = {
         galleryColumns: 3
       },
       assets: {
-        coverImage: (templateKey === 'serenade' || templateKey === 'memoire') ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS09888.webp' : undefined,
-        eventImage: (templateKey === 'serenade' || templateKey === 'memoire') ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS00134.webp' : undefined,
+        coverImage: ['serenade', 'memoire', 'burgundy'].includes(templateKey) ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS09888.webp' : undefined,
+        eventImage: ['serenade', 'memoire', 'burgundy'].includes(templateKey) ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS00134.webp' : undefined,
         heroVideo: ['lumiere', 'editorial', 'atelier', 'memoire', 'serenade'].includes(templateKey) ? COMMON_ASSETS.PREVIEW_VIDEO : undefined,
         videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'
       },
@@ -136,17 +143,17 @@ const defaultData: FullInvitationData = {
     {
       id: 'event-1',
       wedding_id: `preview-${templateKey}`,
-      event_name: templateKey === 'serenade' ? 'Resepsi' : 'Akad Nikah',
+      event_name: templateKey === 'burgundy' ? 'Wedding Reception' : (templateKey === 'serenade' ? 'Resepsi' : 'Akad Nikah'),
       event_date: weddingDate,
-      start_time: templateKey === 'serenade' ? '18:00' : '09:00',
-      end_time: templateKey === 'serenade' ? 'Selesai' : '11:00',
+      start_time: templateKey === 'burgundy' ? '15:00' : (templateKey === 'serenade' ? '18:00' : '09:00'),
+      end_time: templateKey === 'burgundy' ? '' : (templateKey === 'serenade' ? 'Selesai' : '11:00'),
       venue_name: 'The Royal Garden',
       venue_address: 'Jl. Pantai Indah No. 8, Bali',
       maps_url: 'https://maps.google.com',
       sort_order: 1,
       created_at: now
     },
-    ...(['blush', 'deauville', 'serenade'].includes(templateKey)
+    ...(['blush', 'deauville', 'serenade', 'burgundy'].includes(templateKey)
       ? []
       : [
           {
@@ -166,7 +173,55 @@ const defaultData: FullInvitationData = {
   ],
   gallery: [],
   gifts: [buildMockGift(`preview-${templateKey}`, 'Rama Pratama', now)],
-  wishes: buildMockWishes(`preview-${templateKey}`, false)
+  wishes: templateKey === 'burgundy'
+    ? [
+        {
+          id: 'wish-en-1',
+          wedding_id: `preview-${templateKey}`,
+          guest_name: 'Clara Dawson',
+          attendance_status: 'attending',
+          guest_count: 2,
+          message: 'Wishing you both a lifetime filled with love, laughter, and endless happiness together!',
+          created_at: new Date(Date.now() - 3600_000).toISOString()
+        },
+        {
+          id: 'wish-en-2',
+          wedding_id: `preview-${templateKey}`,
+          guest_name: 'Daniel Brooks',
+          attendance_status: 'attending',
+          guest_count: 1,
+          message: 'Congratulations on your wedding day! So honored to celebrate this milestone with you.',
+          created_at: new Date(Date.now() - 7200_000).toISOString()
+        },
+        {
+          id: 'wish-en-3',
+          wedding_id: `preview-${templateKey}`,
+          guest_name: 'Sophia Bennett',
+          attendance_status: 'tentative',
+          guest_count: 2,
+          message: 'Sending our warmest blessings and love as you begin your forever chapter.',
+          created_at: new Date(Date.now() - 10_800_000).toISOString()
+        },
+        {
+          id: 'wish-en-4',
+          wedding_id: `preview-${templateKey}`,
+          guest_name: 'Liam Carter',
+          attendance_status: 'attending',
+          guest_count: 2,
+          message: 'May your marriage be blessed with joy, grace, and unforgettable memories.',
+          created_at: new Date(Date.now() - 14_400_000).toISOString()
+        },
+        {
+          id: 'wish-en-5',
+          wedding_id: `preview-${templateKey}`,
+          guest_name: 'Olivia Hart',
+          attendance_status: 'declined',
+          guest_count: 1,
+          message: 'Warmest congratulations to the happy couple! Wishing you a magical celebration.',
+          created_at: new Date(Date.now() - 18_000_000).toISOString()
+        }
+      ]
+    : buildMockWishes(`preview-${templateKey}`, false)
 };
 
 if (isMetatahFamily) {
@@ -334,7 +389,7 @@ if (clientSlug) {
       const wedding = {
         ...defaultData.wedding,
         ...clientData.wedding,
-        groom_name: (templateKey === 'nocturne' || templateKey === 'serenade' || templateKey === 'memoire') && clientData.wedding.groom_name === 'Rah Agus'
+        groom_name: (templateKey === 'nocturne' || templateKey === 'serenade' || templateKey === 'memoire' || templateKey === 'burgundy') && clientData.wedding.groom_name === 'Rah Agus'
           ? 'Agus'
           : (clientData.wedding.groom_name || defaultData.wedding.groom_name),
         id: `preview-${templateKey}`,
@@ -343,13 +398,43 @@ if (clientSlug) {
         venue_name: defaultData.wedding.venue_name,
         venue_address: defaultData.wedding.venue_address,
         maps_url: defaultData.wedding.maps_url,
-        story: (clientData.wedding.story && clientData.wedding.story.length > 0)
-          ? clientData.wedding.story
-          : defaultData.wedding.story,
+        story: templateKey === 'burgundy'
+          ? defaultData.wedding.story
+          : ((clientData.wedding.story && clientData.wedding.story.length > 0)
+              ? clientData.wedding.story
+              : defaultData.wedding.story),
         music_url: defaultData.wedding.music_url,
         template: templateKey,
         status: 'published' as const
       };
+
+      const sanitizedContent = buildSanitizedThemeContent(clientData.settings.theme_config?.content, false);
+      const previewContent = templateKey === 'burgundy'
+        ? {
+            ...sanitizedContent,
+            groomFatherName: 'Father of the Groom',
+            groomMotherName: 'Mother of the Groom',
+            groomParents: 'The Son of Father & Mother of the Groom',
+            groomPrefix: undefined,
+            brideFatherName: 'Father of the Bride',
+            brideMotherName: 'Mother of the Bride',
+            brideParents: 'The Daughter of Father & Mother of the Bride',
+            bridePrefix: undefined,
+            verse: undefined,
+            verseSource: undefined,
+            quoteText: undefined,
+            quoteSource: undefined,
+            openingVerse: undefined,
+            openingVerseSource: undefined,
+            rsvpDescription: undefined,
+            giftDescription: undefined,
+            closingMessage: undefined,
+            thankYouMessage: undefined,
+            thankYouTitle: undefined,
+            closingTitle: undefined,
+            heroEyebrow: undefined
+          }
+        : sanitizedContent;
 
       const settings = {
         ...defaultData.settings,
@@ -388,12 +473,15 @@ if (clientSlug) {
               : clientData.settings.theme_config?.assets?.ogImage,
             coverImage: templateKey === 'nocturne'
               ? 'https://media.senadda.id/rah-agus-komala/closing/closing.webp'
-              : (templateKey === 'serenade' || templateKey === 'memoire')
+              : ['serenade', 'memoire', 'burgundy'].includes(templateKey)
                 ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS09888.webp'
                 : (templateKey === 'allure' || templateKey === 'velvet')
                   ? (clientData.gallery?.find(g => typeof g.image_url === 'string' && g.image_url.includes('gallery-6.webp'))?.image_url || clientData.settings.theme_config?.assets?.coverImage)
                   : clientData.settings.theme_config?.assets?.coverImage,
-            eventImage: (templateKey === 'serenade' || templateKey === 'memoire')
+            heroImage: templateKey === 'burgundy'
+              ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS00134.webp'
+              : clientData.settings.theme_config?.assets?.heroImage,
+            eventImage: ['serenade', 'memoire', 'burgundy'].includes(templateKey)
               ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS00134.webp'
               : (templateKey === 'allure' || templateKey === 'velvet')
                 ? (clientData.settings.theme_config?.assets?.coverImage || clientData.settings.theme_config?.assets?.heroImage)
@@ -412,7 +500,7 @@ if (clientSlug) {
             heroVideo: clientData.settings.theme_config?.assets?.heroVideo || defaultData.settings.theme_config?.assets?.heroVideo,
             videoUrl: clientData.settings.theme_config?.assets?.videoUrl || defaultData.settings.theme_config?.assets?.videoUrl
           },
-          content: buildSanitizedThemeContent(clientData.settings.theme_config?.content, false)
+          content: previewContent
         }
       };
 
@@ -432,7 +520,7 @@ if (clientSlug) {
           }))
         : defaultData.events;
 
-      if (events.length === 1 && !['blush', 'deauville', 'allure', 'velvet', 'serenade', 'memoire'].includes(templateKey)) {
+      if (events.length === 1 && !['blush', 'deauville', 'allure', 'velvet', 'serenade', 'memoire', 'burgundy'].includes(templateKey)) {
         const firstEvt = events[0];
         const isFirstResepsi = firstEvt.event_name.toLowerCase().includes('resepsi');
         const isHindu = /rgveda|veda|hindu|om swastyastu/i.test(
@@ -469,13 +557,14 @@ if (clientSlug) {
       }
       if (['blush', 'deauville', 'allure', 'velvet'].includes(templateKey)) {
         events = events.slice(0, 1);
-      } else if (templateKey === 'serenade' || templateKey === 'memoire') {
+      } else if (templateKey === 'serenade' || templateKey === 'memoire' || templateKey === 'burgundy') {
         const resepsiEvt = events.find((evt) => evt.event_name.toLowerCase().includes('resepsi')) || events[0];
         events = resepsiEvt
           ? [{
               ...resepsiEvt,
-              event_name: 'Resepsi',
-              ...(templateKey === 'memoire' ? { start_time: '13:00 WITA', end_time: 'Selesai' } : {})
+              event_name: templateKey === 'burgundy' ? 'Wedding Reception' : 'Resepsi',
+              ...(templateKey === 'memoire' ? { start_time: '13:00 WITA', end_time: 'Selesai' } : {}),
+              ...(templateKey === 'burgundy' ? { start_time: '15:00', end_time: '' } : {})
             }]
           : defaultData.events.slice(0, 1);
       }
@@ -507,6 +596,11 @@ if (clientSlug) {
           'DMS00006.webp',
           'DMS09848.webp',
           'DMS09888.webp'
+        ],
+        burgundy: [
+          'DMS09996.webp',
+          'DMS00003.webp',
+          'DMS00006.webp'
         ]
       };
       const excludedImages = EXCLUDED_PREVIEW_IMAGES[templateKey] || [];

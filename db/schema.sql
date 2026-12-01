@@ -32,7 +32,7 @@ CREATE TABLE weddings (
     maps_url TEXT NOT NULL,
     story JSONB NOT NULL DEFAULT '[]'::jsonb, -- Timeline array: [{"year": "2020", "title": "First Meet", "description": "..."}]
     music_url TEXT NULL,
-    template VARCHAR(50) NOT NULL DEFAULT 'noir', -- folder key in src/templates, e.g. noir or sage
+    template VARCHAR(50) NOT NULL DEFAULT 'noir', -- folder key in src/templates, e.g. noir or allure
     status wedding_status NOT NULL DEFAULT 'draft',
     purchase_price BIGINT NULL,
     client_password_hash VARCHAR(255) NULL,

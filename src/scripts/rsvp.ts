@@ -46,7 +46,7 @@ export function decodeHtmlEntities(str: string | undefined | null): string {
   return decoded;
 }
 
-export function createWishCard({ id, name, attendance, message, createdAt }: any) {
+export function createWishCard({ id, name, attendance, message, createdAt, isEnglish = false }: any) {
   const wishCard = document.createElement('article');
   wishCard.className = 'wish-card';
   if (id) wishCard.dataset.wishId = String(id);
@@ -66,11 +66,13 @@ export function createWishCard({ id, name, attendance, message, createdAt }: any
   const isAttending = attendance === 'attending';
   const isTentative = attendance === 'tentative';
   badge.className = `wish-card__badge ${isAttending ? 'wish-card__badge--attend' : isTentative ? 'wish-card__badge--tentative' : 'wish-card__badge--absent'}`;
-  badge.textContent = isAttending ? 'Hadir' : isTentative ? 'Ragu' : 'Tidak Hadir';
+  badge.textContent = isEnglish
+    ? (isAttending ? 'Attending' : isTentative ? 'Maybe' : 'Declined')
+    : (isAttending ? 'Hadir' : isTentative ? 'Ragu' : 'Tidak Hadir');
 
   const date = document.createElement('span');
   date.className = 'wish-card__date';
-  date.textContent = new Date(createdAt || Date.now()).toLocaleDateString('id-ID', {
+  date.textContent = new Date(createdAt || Date.now()).toLocaleDateString(isEnglish ? 'en-US' : 'id-ID', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -90,7 +92,7 @@ export function createWishCard({ id, name, attendance, message, createdAt }: any
   return wishCard;
 }
 
-export function renderWishItems(wishesContainer: Element, items: any[], emptyState: Element | null) {
+export function renderWishItems(wishesContainer: Element, items: any[], emptyState: Element | null, isEnglish = false) {
   wishesContainer.querySelectorAll('.wish-card').forEach((card) => card.remove());
 
   if (emptyState instanceof HTMLElement) {
@@ -115,7 +117,8 @@ export function renderWishItems(wishesContainer: Element, items: any[], emptySta
       name: wish.guest_name,
       attendance: wish.attendance_status,
       message: wish.message || '',
-      createdAt: wish.created_at
+      createdAt: wish.created_at,
+      isEnglish
     }));
     renderedKeys.add(wishKey);
     renderedCount += 1;
@@ -124,12 +127,12 @@ export function renderWishItems(wishesContainer: Element, items: any[], emptySta
   return renderedCount;
 }
 
-export async function syncWishesFromServer({ weddingId, wishesContainer, emptyState, limit = 4, submittedItem = null }: any) {
+export async function syncWishesFromServer({ weddingId, wishesContainer, emptyState, limit = 4, submittedItem = null, isEnglish = false }: any) {
   const response = await fetch(`/api/wishes?weddingId=${encodeURIComponent(weddingId)}&page=1&limit=${limit}&_=${Date.now()}`, {
     cache: 'no-store'
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Gagal menyinkronkan ucapan.');
+  if (!response.ok) throw new Error(result.error || (isEnglish ? 'Failed to sync wishes.' : 'Gagal menyinkronkan ucapan.'));
 
   let items = result.items || [];
   if (submittedItem) {
@@ -139,7 +142,7 @@ export async function syncWishesFromServer({ weddingId, wishesContainer, emptySt
     }
   }
 
-  const renderedCount = renderWishItems(wishesContainer, items, emptyState);
+  const renderedCount = renderWishItems(wishesContainer, items, emptyState, isEnglish);
 
   let paginationContainer = wishesContainer.parentElement?.querySelector('[data-wishes-pagination]') as HTMLElement | null;
   if (!paginationContainer && result.totalPages > 1) {
@@ -178,6 +181,12 @@ export async function syncWishesFromServer({ weddingId, wishesContainer, emptySt
   return renderedCount;
 }
 
+function isEnglishLocale(root: Element | Document, el?: Element | null): boolean {
+  if (root instanceof Element && root.getAttribute('data-locale') === 'en') return true;
+  if (el?.closest('[data-locale="en"]')) return true;
+  return false;
+}
+
 export function initRSVPForm(root: Element | Document = document) {
   const form = root.querySelector('[data-rsvp-form]');
   const successState = root.querySelector('[data-rsvp-success]');
@@ -189,6 +198,8 @@ export function initRSVPForm(root: Element | Document = document) {
   if (!(form instanceof HTMLFormElement) || !(successState instanceof HTMLElement) || !(submitBtn instanceof HTMLButtonElement)) return;
   if (form.dataset.rsvpBound === 'true') return;
   form.dataset.rsvpBound = 'true';
+
+  const isEn = isEnglishLocale(root, form);
 
   const nameInput = form.querySelector('input[name="name"]') as HTMLInputElement | null;
   if (nameInput && !nameInput.value) {
@@ -212,7 +223,7 @@ export function initRSVPForm(root: Element | Document = document) {
     }
 
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Mengirim...';
+    submitBtn.textContent = isEn ? 'Sending...' : 'Mengirim...';
 
     const formData = new FormData(form);
     const payload = {
@@ -229,7 +240,9 @@ export function initRSVPForm(root: Element | Document = document) {
       submitBtn.textContent = submitLabel;
       if (errorEl instanceof HTMLElement) {
         errorEl.style.display = 'block';
-        errorEl.textContent = 'Data RSVP belum lengkap. Isi nama dan konfirmasi kehadiran.';
+        errorEl.textContent = isEn
+          ? 'Please enter your name and attendance confirmation.'
+          : 'Data RSVP belum lengkap. Isi nama dan konfirmasi kehadiran.';
       }
       return;
     }
@@ -241,7 +254,7 @@ export function initRSVPForm(root: Element | Document = document) {
         body: JSON.stringify(payload)
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Terjadi kesalahan sistem.');
+      if (!response.ok) throw new Error(result.error || (isEn ? 'System error occurred.' : 'Terjadi kesalahan sistem.'));
 
       form.style.display = 'none';
       
@@ -269,7 +282,8 @@ export function initRSVPForm(root: Element | Document = document) {
           name: item.guest_name,
           attendance: item.attendance_status,
           message: item.message || '',
-          createdAt: item.created_at
+          createdAt: item.created_at,
+          isEnglish: isEn
         });
 
         const newKey = getWishKey({
@@ -289,7 +303,8 @@ export function initRSVPForm(root: Element | Document = document) {
           wishesContainer,
           emptyState,
           limit: 4,
-          submittedItem: item
+          submittedItem: item,
+          isEnglish: isEn
         });
       }
       form.dataset.submitting = 'false';
@@ -299,7 +314,9 @@ export function initRSVPForm(root: Element | Document = document) {
       submitBtn.textContent = submitLabel;
       if (errorEl instanceof HTMLElement) {
         errorEl.style.display = 'block';
-        errorEl.textContent = error instanceof Error ? error.message : 'Gagal mengirim RSVP. Coba kembali.';
+        errorEl.textContent = error instanceof Error
+          ? error.message
+          : (isEn ? 'Failed to submit RSVP. Please try again.' : 'Gagal mengirim RSVP. Coba kembali.');
       }
     }
   });
@@ -314,6 +331,7 @@ export function initWishesPagination(root: Element | Document = document) {
   if (paginationContainer.dataset.paginationBound === 'true') return;
   paginationContainer.dataset.paginationBound = 'true';
 
+  const isEn = isEnglishLocale(root, paginationContainer);
   const weddingId = paginationContainer.dataset.weddingId;
   const limit = parseInt(paginationContainer.dataset.perPage || '4', 10) || 4;
   let currentPage = parseInt(paginationContainer.dataset.currentPage || '1', 10) || 1;
@@ -335,9 +353,9 @@ export function initWishesPagination(root: Element | Document = document) {
     try {
       const response = await fetch(`/api/wishes?weddingId=${encodeURIComponent(weddingId)}&page=${page}&limit=${limit}&_=${Date.now()}`);
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Gagal memuat ucapan.');
+      if (!response.ok) throw new Error(result.error || (isEn ? 'Failed to load wishes.' : 'Gagal memuat ucapan.'));
 
-      renderWishItems(wishesContainer as HTMLElement, result.items || [], emptyState || null);
+      renderWishItems(wishesContainer as HTMLElement, result.items || [], emptyState || null, isEn);
 
       currentPage = result.page || page;
       totalPages = result.totalPages || totalPages;
@@ -385,7 +403,7 @@ export function initWishesPagination(root: Element | Document = document) {
           btn.className = `wishes-pagination__num ${item === currentPage ? 'wishes-pagination__num--active' : ''}`;
           btn.textContent = String(item);
           btn.setAttribute('data-wishes-page', String(item));
-          btn.setAttribute('aria-label', `Halaman ${item}`);
+          btn.setAttribute('aria-label', isEn ? `Page ${item}` : `Halaman ${item}`);
           btn.onclick = () => goToPage(item);
           numbersContainer.appendChild(btn);
         } else {

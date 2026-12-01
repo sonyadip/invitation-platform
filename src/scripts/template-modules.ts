@@ -222,7 +222,7 @@ export function initGiftInteractions(root: Element | Document = document) {
         void btn.offsetWidth;
         btn.classList.add('is-copied');
 
-        if (textSpan) textSpan.textContent = 'Tersalin';
+        if (textSpan) textSpan.textContent = btn.getAttribute('data-copied-text') || 'Tersalin';
 
         timeoutId = window.setTimeout(() => {
           btn.classList.remove('is-copied');

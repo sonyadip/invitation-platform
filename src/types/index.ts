@@ -28,6 +28,13 @@ export interface Wedding {
   updated_at: string;
 }
 
+export interface SlugAliasConfig {
+  label?: string;
+  weddingDate?: string;
+  startTime?: string;
+  endTime?: string;
+}
+
 export interface ThemeConfig {
   theme: {
     primaryColor: string;
@@ -77,6 +84,8 @@ export interface ThemeConfig {
     fgLogoLabel?: string;
     fgLogoLinkUrl?: string;
     fgLogoColorMode?: 'original' | 'white';
+    primarySessionLabel?: string;
+    slugAliases?: Record<string, SlugAliasConfig>;
     [key: string]: any;
   };
 }
