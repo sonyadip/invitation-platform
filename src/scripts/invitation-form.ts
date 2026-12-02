@@ -100,12 +100,12 @@ function syncDoubleEventUI() {
 
   eventsContainer.querySelectorAll('.repeater-item').forEach((item, index) => {
     const badge = item.querySelector<HTMLElement>('.event-slot-tag');
-    const sessionField = item.querySelector<HTMLElement>('[data-session-label-field]');
+    const sessionFields = item.querySelectorAll<HTMLElement>('[data-session-label-field]');
     const sessionInput = item.querySelector<HTMLInputElement>('input[name="eventSessionLabel"]');
 
-    if (sessionField) {
-      sessionField.hidden = !enabled;
-    }
+    sessionFields.forEach((field) => {
+      field.hidden = !enabled;
+    });
 
     if (!badge) return;
     if (!enabled) {

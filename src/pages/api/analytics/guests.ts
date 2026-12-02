@@ -1,7 +1,14 @@
 import type { APIRoute } from 'astro';
 import { fetchAllRows } from '../../../lib/supabase';
 import { jsonResponse, parseBoundedInt } from '../../../utils/http';
-import { decodeHtmlEntities } from '../../../utils/template-helpers';
+import {
+  buildGuestEventOptions,
+  decodeHtmlEntities,
+  getEventSessionLabels,
+  isMissingColumnError,
+  normalizeEventGroup,
+  normalizeGuestNameKey
+} from '../../../utils/template-helpers';
 import {
   ANALYTICS_EVENT_CONFIG,
   isWithinAnalyticsTimeRange,
@@ -21,7 +28,37 @@ export const GET: APIRoute = async ({ url, locals, cookies }) => {
     const search = (url.searchParams.get('search') || '').trim().toLowerCase();
     const timeRange = url.searchParams.get('timeRange') || 'all';
 
-    const [viewsData, eventsData, rsvpsRes, sentRes] = await Promise.all([
+    const fetchSent = async () => {
+      const full = await adminSupabase
+        .from('sent_invitations')
+        .select('guest_name, phone, event_group, opened_at, last_opened_at, open_count')
+        .eq('wedding_id', weddingId);
+      if (full.error && isMissingColumnError(full.error, ['event_group'])) {
+        return adminSupabase
+          .from('sent_invitations')
+          .select('guest_name, phone, opened_at, last_opened_at, open_count')
+          .eq('wedding_id', weddingId);
+      }
+      return full;
+    };
+
+    const fetchSettings = async () => {
+      const full = await adminSupabase
+        .from('invitation_settings')
+        .select('double_event_enabled, theme_config')
+        .eq('wedding_id', weddingId)
+        .maybeSingle();
+      if (full.error && isMissingColumnError(full.error, ['double_event_enabled'])) {
+        return adminSupabase
+          .from('invitation_settings')
+          .select('theme_config')
+          .eq('wedding_id', weddingId)
+          .maybeSingle();
+      }
+      return full;
+    };
+
+    const [viewsData, eventsData, rsvpsRes, sentRes, settingsRes, eventsCfgRes] = await Promise.all([
       fetchAllRows<any>((from, to) =>
         adminSupabase
           .from('invitation_views')
@@ -46,19 +83,27 @@ export const GET: APIRoute = async ({ url, locals, cookies }) => {
         .from('rsvps')
         .select('guest_name, attendance_status, guest_count, message')
         .eq('wedding_id', weddingId),
+      fetchSent(),
+      fetchSettings(),
       adminSupabase
-        .from('sent_invitations')
-        .select('guest_name, phone, opened_at, last_opened_at, open_count')
+        .from('wedding_events')
+        .select('event_name, start_time, end_time')
         .eq('wedding_id', weddingId)
+        .order('sort_order', { ascending: true })
     ]);
 
     const viewsRes = { data: viewsData };
     const eventsRes = { data: eventsData };
+    const doubleEventEnabled = Boolean((settingsRes.data as any)?.double_event_enabled);
+    const sessionLabels = getEventSessionLabels((settingsRes.data as any)?.theme_config?.content, eventsCfgRes.data?.length || 0);
+    const eventOptions = doubleEventEnabled ? buildGuestEventOptions(eventsCfgRes.data || [], sessionLabels) : [];
+    const sessionShortMap = new Map(eventOptions.map((o) => [o.value, o.shortLabel]));
 
     const rsvpMap = new Map<string, any>();
     for (const r of rsvpsRes.data || []) {
-      if (r.guest_name) {
-        rsvpMap.set(r.guest_name.trim().toLowerCase(), {
+      const key = normalizeGuestNameKey(r.guest_name);
+      if (key) {
+        rsvpMap.set(key, {
           status: r.attendance_status,
           guestCount: r.guest_count,
           message: r.message
@@ -67,10 +112,14 @@ export const GET: APIRoute = async ({ url, locals, cookies }) => {
     }
 
     const sentMap = new Map<string, any>();
-    for (const s of sentRes.data || []) {
-      if (s.guest_name) {
-        sentMap.set(s.guest_name.trim().toLowerCase(), {
+    for (const s of (sentRes.data || []) as any[]) {
+      const key = normalizeGuestNameKey(s.guest_name);
+      if (key) {
+        const group = doubleEventEnabled ? normalizeEventGroup(s.event_group, eventOptions) : null;
+        sentMap.set(key, {
           phone: s.phone,
+          eventGroup: group,
+          sessionLabel: group ? (sessionShortMap.get(group) || group) : null,
           openCount: s.open_count,
           lastOpenedAt: s.last_opened_at || s.opened_at
         });

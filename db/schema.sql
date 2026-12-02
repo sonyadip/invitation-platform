@@ -135,6 +135,7 @@ CREATE TABLE rsvps (
     guest_name VARCHAR(255) NOT NULL,
     attendance_status VARCHAR(50) NOT NULL, -- 'attending', 'declined'
     guest_count INT NOT NULL DEFAULT 1,
+    event_group VARCHAR(16) NULL,
     message TEXT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -165,6 +166,7 @@ CREATE INDEX idx_gallery_images_wedding ON gallery_images(wedding_id, sort_order
 CREATE INDEX idx_wedding_events_wedding ON wedding_events(wedding_id, sort_order);
 CREATE INDEX idx_gift_accounts_wedding ON gift_accounts(wedding_id, sort_order);
 CREATE INDEX idx_rsvps_wedding ON rsvps(wedding_id);
+CREATE INDEX idx_rsvps_wedding_event_group ON rsvps(wedding_id, event_group);
 CREATE INDEX idx_invitation_views_hash ON invitation_views(wedding_id, ip_hash);
 
 -- 13. Create Automatically Updated At Triggers
@@ -324,8 +326,10 @@ CREATE TABLE IF NOT EXISTS sent_invitations (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     wedding_id UUID NOT NULL REFERENCES weddings(id) ON DELETE CASCADE,
     guest_name VARCHAR(255) NOT NULL,
+    guest_name_key VARCHAR(255) NULL,
     phone VARCHAR(50) NULL,
     event_group VARCHAR(16) NOT NULL DEFAULT 'event_a',
+    sent_at TIMESTAMPTZ NULL,
     opened_at TIMESTAMPTZ NULL,
     last_opened_at TIMESTAMPTZ NULL,
     open_count INT NOT NULL DEFAULT 0,
@@ -334,6 +338,7 @@ CREATE TABLE IF NOT EXISTS sent_invitations (
 
 CREATE INDEX IF NOT EXISTS idx_sent_invitations_wedding_id ON sent_invitations(wedding_id);
 CREATE INDEX IF NOT EXISTS idx_sent_invitations_lookup ON sent_invitations(wedding_id, LOWER(guest_name));
+CREATE INDEX IF NOT EXISTS idx_sent_invitations_name_key ON sent_invitations(wedding_id, guest_name_key);
 
 ALTER TABLE sent_invitations ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Allow service role all on sent_invitations" ON sent_invitations;

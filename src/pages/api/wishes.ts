@@ -1,14 +1,18 @@
 import type { APIRoute } from 'astro';
 import { supabase } from '../../lib/supabase';
+import { getSupabaseAdmin, hasWeddingWriteAccess } from '../../lib/supabase-admin';
+import { findRegisteredGuestByName } from '../../services/invitation';
 import { jsonResponse, parseBoundedInt } from '../../utils/http';
-import { decodeHtmlEntities } from '../../utils/template-helpers';
+import { getSessionFromCookies } from '../../utils/session';
+import { decodeHtmlEntities, isMissingColumnError } from '../../utils/template-helpers';
 import { buildMockWishes, isNonLiveInvitationId } from '../../services/invitation-preview';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ url }) => {
+export const GET: APIRoute = async ({ url, cookies, locals }) => {
   try {
     const weddingId = url.searchParams.get('weddingId');
+    const guestName = url.searchParams.get('guestName') || url.searchParams.get('to');
     const pageParam = url.searchParams.get('page');
     const offsetParam = url.searchParams.get('offset');
     const limit = parseBoundedInt(url.searchParams.get('limit'), 4, 1, 50);
@@ -41,6 +45,29 @@ export const GET: APIRoute = async ({ url }) => {
         totalPages,
         hasMore: offset + limit < total
       });
+    }
+
+    const { data: settings, error: settingsError } = await (supabase
+      .from('invitation_settings')
+      .select('private_guest_only')
+      .eq('wedding_id', weddingId)
+      .maybeSingle() as any);
+
+    if (!settingsError && settings?.private_guest_only) {
+      const session = locals.session || await getSessionFromCookies(cookies);
+      const isAuthorizedSession = session
+        ? await hasWeddingWriteAccess(await getSupabaseAdmin(locals.runtime?.env), session, weddingId)
+        : false;
+      if (!isAuthorizedSession) {
+        const matched = guestName
+          ? await findRegisteredGuestByName(weddingId, guestName, locals.runtime?.env)
+          : null;
+        if (!matched) {
+          return jsonResponse({ error: 'Undangan bersifat privat.' }, 403);
+        }
+      }
+    } else if (settingsError && !isMissingColumnError(settingsError, ['private_guest_only'])) {
+      throw settingsError;
     }
 
     const { data, count, error } = await supabase

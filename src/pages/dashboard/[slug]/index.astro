@@ -8,11 +8,30 @@ if (!session || (session.role === 'client' && session.slug !== slug)) {
 
 import ClientLayout from "../../../layouts/ClientLayout.astro";
 import { getSlugReportDetail } from "../../../services/dashboard-report";
+import {
+  buildGuestEventOptions,
+  buildSessionRsvpSummary,
+  getEventSessionLabels,
+  getEventSessionQuotas
+} from "../../../utils/template-helpers";
 
 const report = await getSlugReportDetail(slug);
 if (!report) {
   return Astro.redirect('/dashboard');
 }
+
+const doubleEventEnabled = Boolean(report.settings?.doubleEventEnabled);
+const sessionSummaries = doubleEventEnabled
+  ? buildSessionRsvpSummary(
+      buildGuestEventOptions(
+        (report.events || []).map((e) => ({ event_name: e.name, start_time: e.startTime, end_time: e.endTime })),
+        getEventSessionLabels(report.settings?.content, report.events?.length || 0),
+        getEventSessionQuotas(report.settings?.content, report.events?.length || 0)
+      ),
+      report.sentInvitations || [],
+      report.rsvps || []
+    )
+  : [];
 
 const coupleName = report.summary.coupleName;
 const weddingDate = report.wedding.weddingDate;
@@ -244,6 +263,55 @@ const showCoupleIgStat = Boolean(
       </div>
     </div>
   </section>
+
+  {doubleEventEnabled && sessionSummaries.length > 0 && (
+    <section class="fade-in-bottom animate-on-scroll">
+      <div class="bento-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+          <h3 class="bento-card__title" style="margin: 0;">Rekap Tamu &amp; RSVP per Sesi</h3>
+          <a href={`/dashboard/${slug}/rsvp`} style="font-size: 12px; font-weight: 600; color: var(--color-primary); text-decoration: none;">
+            Detail RSVP &rarr;
+          </a>
+        </div>
+        <div class="session-summary-grid">
+          {sessionSummaries.map((stat) => {
+            const pct = stat.quota ? Math.min(100, Math.round((stat.attendingPax / stat.quota) * 100)) : null;
+            const isOver = stat.quota ? stat.attendingPax > stat.quota : false;
+            const isNear = stat.quota ? !isOver && stat.attendingPax >= stat.quota * 0.85 : false;
+            return (
+              <div class="session-summary-card">
+                <div class="session-summary-card__head">
+                  <div>
+                    <span class={`guest-event-pill guest-event-pill--${stat.value}`}>{stat.shortLabel}</span>
+                    {stat.scheduleText && <div class="session-summary-card__time">{stat.scheduleText}</div>}
+                  </div>
+                  <div class="session-summary-card__pax">
+                    <strong>{stat.attendingPax}</strong>
+                    <span>{stat.quota ? `/ ${stat.quota} Pax` : 'Pax Hadir'}</span>
+                  </div>
+                </div>
+                {pct !== null && (
+                  <div class="session-quota-bar" title={`${stat.attendingPax} dari kuota ${stat.quota} Pax`}>
+                    <div
+                      class={`session-quota-bar__fill ${isOver ? 'is-over' : isNear ? 'is-near' : ''}`}
+                      style={`width: ${pct}%;`}
+                    ></div>
+                  </div>
+                )}
+                <div class="session-summary-card__meta">
+                  <span>Diundang: <strong>{stat.invitedCount}</strong></span>
+                  <span>•</span>
+                  <span>Dibuka: <strong>{stat.openedCount}</strong></span>
+                  <span>•</span>
+                  <span>Hadir: <strong>{stat.attendingRsvps}</strong></span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )}
 
   {session?.role === 'admin' && (
     <section class="fade-in-bottom animate-on-scroll">

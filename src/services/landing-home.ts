@@ -93,6 +93,9 @@ export const LANDING_FEATURES: readonly string[] = [
 
 export const LANDING_ADDONS: readonly AddonItem[] = [
   { name: 'Prioritas 24 jam', price: '+ 50.000' },
+  { name: 'Multi-Sesi Tamu (1 Link)', price: '+ 75.000' },
+  { name: 'Mode Private Link', price: '+ 50.000' },
+  { name: 'Bundle Multi-Sesi + Private', price: '+ 100.000' },
   { name: 'Tambah Foto', price: '+ 5.000 / foto' },
   { name: 'Tambah Video', price: '+ 20.000 / video' }
 ];
@@ -133,7 +136,7 @@ export const LANDING_DASHBOARD_TABS: readonly DashboardTab[] = [
     key: 'kirim',
     label: 'Kirim Undangan',
     title: 'Kirim dengan Mudah',
-    desc: 'Pilih template pesan sesuai nada (Formal, Teman, Keluarga), kelola daftar tamu, dan kirim undangan langsung via WhatsApp. Satu klik, langsung terkirim.',
+    desc: 'Pilih template pesan sesuai nada (Formal, Teman, Keluarga), kelola daftar tamu per sesi acara, import CSV masal, pantau status terkirim, dan kirim undangan langsung via WhatsApp dalam satu klik.',
     image: '/images/dashboard/dashboard-kirim.webp',
     width: 1385,
     height: 970,
@@ -143,7 +146,7 @@ export const LANDING_DASHBOARD_TABS: readonly DashboardTab[] = [
     key: 'rsvp',
     label: 'RSVP',
     title: 'Lacak Kehadiran',
-    desc: 'Ringkasan RSVP real-time: siapa yang hadir, berapa total pax, filter berdasarkan status, dan export data tamu kapan saja.',
+    desc: 'Ringkasan RSVP real-time lengkap dengan kuota per sesi, siapa yang hadir, total pax, filter per sesi & status, serta export data tamu ke Excel kapan saja.',
     image: '/images/dashboard/dashboard-rsvp.webp',
     width: 1384,
     height: 969,
@@ -191,6 +194,14 @@ export const LANDING_FAQS: readonly FaqItem[] = [
   {
     q: 'Bagaimana alur pemesanan dan pembayarannya?',
     a: 'Pilih tema favorit Anda di katalog, lalu hubungi kami via WhatsApp. Tim kami akan mengirimkan formulir data acara serta instruksi pembayaran. Begitu data lengkap, undangan langsung kami proses.'
+  },
+  {
+    q: 'Apakah 1 link undangan bisa membagi jam hadir tamu yang berbeda-beda (Multi-Sesi)?',
+    a: 'Bisa. Dengan fitur <strong>Multi-Sesi Tamu</strong>, Anda cukup memakai satu link utama yang sama. Sistem otomatis menampilkan jadwal sesi, kuota, dan rekap RSVP masing-masing kelompok tamu (misalnya Sesi Siang, Sesi Sore, atau VIP) tanpa membingungkan tamu.'
+  },
+  {
+    q: 'Bisakah undangan dibuat khusus untuk tamu terdaftar saja (Private Link)?',
+    a: 'Bisa. Saat mode <strong>Private Guest Only</strong> diaktifkan, hanya tamu yang namanya terdaftar di Dashboard Tamu (dibuka melalui link personalnya) yang dapat mengakses detail undangan dan mengirim ucapan. Pengunjung tanpa undangan resmi akan melihat halaman pemberitahuan acara privat.'
   }
 ];
 

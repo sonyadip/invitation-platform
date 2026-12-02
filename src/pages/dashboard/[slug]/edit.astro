@@ -12,7 +12,7 @@ import { listTemplateKeys } from '../../../templates/registry';
 import { getPlatformSettings, getTemplateHalfPrice } from '../../../services/platform-settings';
 import { generateSetupToken } from '../../../utils/token';
 import { toCdnUrl } from '../../../utils/cdn';
-import { getEventSessionLabels } from '../../../utils/template-helpers';
+import { getEventSessionLabels, getEventSessionQuotas } from '../../../utils/template-helpers';
 import { supabase } from '../../../lib/supabase';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 
@@ -139,6 +139,7 @@ const sliderImageUrls = assets.sliderImages || [];
 const galleryVideoUrls = content.galleryVideoUrls || [];
 const eventValues = detail.events;
 const eventSessionLabels = getEventSessionLabels(content, eventValues.length);
+const eventSessionQuotas = getEventSessionQuotas(content, eventValues.length);
 const storyValues = detail.wedding.story.length ? detail.wedding.story : [];
 const giftValues = detail.gifts.length
   ? detail.gifts.map((gift) => ({
@@ -586,7 +587,8 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
                       <div class="form-grid">
                         <label>Event Name<input name="eventName" value={event.name} required={index === 0} placeholder="Wedding Ceremony" /></label>
                         <label>Date<input type="datetime-local" name="eventDate" value={toLocalInput(event.date)} required={index === 0} /></label>
-                        <label class="wide" data-session-label-field hidden={!(settings?.doubleEventEnabled ?? false)}>Label Sesi / Event (untuk Pilihan Tamu)<input type="text" name="eventSessionLabel" value={eventSessionLabels[index] || ''} placeholder="Contoh: Sesi Siang / Sesi Sore / VIP (kosongkan jika mengikuti Event Name)" /></label>
+                        <label data-session-label-field hidden={!(settings?.doubleEventEnabled ?? false)}>Label Sesi / Event (untuk Pilihan Tamu)<input type="text" name="eventSessionLabel" value={eventSessionLabels[index] || ''} placeholder="Contoh: Sesi Siang / Sesi Sore / VIP (kosongkan jika mengikuti Event Name)" /></label>
+                        <label data-session-label-field hidden={!(settings?.doubleEventEnabled ?? false)}>Kuota Tamu / Pax (Opsional)<input type="number" name="eventSessionQuota" min="1" step="1" value={eventSessionQuotas[index] ?? ''} placeholder="Kosongkan jika tanpa batas" /></label>
                         <label>Start Time<input type="text" name="eventStartTime" value={event.startTime} placeholder="09:00 / 16:00 WITA" /></label>
                         <label>End Time<input name="eventEndTime" value={event.endTime} placeholder="Finish" /></label>
                         <label>Venue Name<input name="eventVenueName" value={event.venueName} /></label>
@@ -1028,7 +1030,8 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
         <div class="form-grid">
           <label>Event Name<input name="eventName" placeholder="Wedding Ceremony" /></label>
           <label>Date<input type="datetime-local" name="eventDate" /></label>
-          <label class="wide" data-session-label-field hidden={!(settings?.doubleEventEnabled ?? false)}>Label Sesi / Event (untuk Pilihan Tamu)<input type="text" name="eventSessionLabel" placeholder="Contoh: Sesi Siang / Sesi Sore / VIP (kosongkan jika mengikuti Event Name)" /></label>
+          <label data-session-label-field hidden={!(settings?.doubleEventEnabled ?? false)}>Label Sesi / Event (untuk Pilihan Tamu)<input type="text" name="eventSessionLabel" placeholder="Contoh: Sesi Siang / Sesi Sore / VIP (kosongkan jika mengikuti Event Name)" /></label>
+          <label data-session-label-field hidden={!(settings?.doubleEventEnabled ?? false)}>Kuota Tamu / Pax (Opsional)<input type="number" name="eventSessionQuota" min="1" step="1" placeholder="Kosongkan jika tanpa batas" /></label>
           <label>Start Time<input type="text" name="eventStartTime" placeholder="09:00 / 16:00 WITA" /></label>
           <label>End Time<input name="eventEndTime" placeholder="Finish" /></label>
           <label>Venue Name<input name="eventVenueName" /></label>

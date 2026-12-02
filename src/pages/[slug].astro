@@ -48,32 +48,27 @@ if (!data) {
 const { wedding, settings } = data;
 const isPersonalizedAccess = Boolean(settings.double_event_enabled || settings.private_guest_only);
 const canBypassRestrictions = canBypassInvitationRestrictions(session, wedding);
-
-if (settings.private_guest_only && !canBypassRestrictions && !data.matchedGuest) {
-  return new Response('Undangan tidak ditemukan atau telah dihapus.', {
-    status: 404,
-    headers: {
-      'Cache-Control': 'private, no-store',
-      Vary: 'Cookie'
-    }
-  });
-}
+const isPrivateBlocked = Boolean(settings.private_guest_only && !canBypassRestrictions && !data.matchedGuest);
 
 const now = new Date();
-const unlockResult = await handlePasswordUnlock({
-  request: Astro.request,
-  cookies: Astro.cookies,
-  url: Astro.url,
-  weddingId: wedding.id,
-  accessPassword: settings.access_password
-});
+const unlockResult = isPrivateBlocked
+  ? { errorMessage: '' }
+  : await handlePasswordUnlock({
+      request: Astro.request,
+      cookies: Astro.cookies,
+      url: Astro.url,
+      weddingId: wedding.id,
+      accessPassword: settings.access_password
+    });
 
 if (unlockResult.success && unlockResult.redirectUrl) {
   return Astro.redirect(unlockResult.redirectUrl);
 }
 
 const errorMessage = unlockResult.errorMessage;
-const isUnlocked = await isInvitationUnlocked(Astro.cookies, wedding.id, settings.access_password);
+const isUnlocked = isPrivateBlocked
+  ? false
+  : await isInvitationUnlocked(Astro.cookies, wedding.id, settings.access_password);
 const canBypassExpired = canBypassRestrictions;
 const { isMaintenance, isExpired, isExpiredRaw, isPasswordLocked } = getInvitationAccessState(
   settings,
@@ -83,15 +78,20 @@ const { isMaintenance, isExpired, isExpiredRaw, isPasswordLocked } = getInvitati
 );
 const homeUrl = isDomain ? 'https://senadda.id/' : '/';
 
-// Prevent browsers/proxies from serving stale cached responses across login/logout or per-guest session views.
-if (isExpiredRaw || isPersonalizedAccess) {
+if (isPrivateBlocked) {
+  Astro.response.status = 403;
+  Astro.response.headers.set('Cache-Control', 'private, no-store');
+  Astro.response.headers.set('Vary', 'Cookie');
+  Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+} else if (isExpiredRaw || isPersonalizedAccess) {
+  // Prevent browsers/proxies from serving stale cached responses across login/logout or per-guest session views.
   Astro.response.headers.set('Cache-Control', 'private, no-store');
   if (isPersonalizedAccess) {
     Astro.response.headers.set('Vary', 'Cookie');
   }
 }
 
-if (shouldTrackInvitationView(settings, wedding.status, isMaintenance, isPasswordLocked, Astro.url, isExpiredRaw)) {
+if (!isPrivateBlocked && !canBypassRestrictions && shouldTrackInvitationView(settings, wedding.status, isMaintenance, isPasswordLocked, Astro.url, isExpiredRaw)) {
   const clientCtx = extractClientContext(Astro.request);
   const trackingPromise = trackInvitationView({
     weddingId: wedding.id,
@@ -112,12 +112,12 @@ if (shouldTrackInvitationView(settings, wedding.status, isMaintenance, isPasswor
   Astro.locals.runtime?.waitUntil?.(trackingPromise);
 }
 
-const loadedTemplate = await loadTemplate(wedding.template);
-const ActiveTemplate = loadedTemplate.component as any;
+const loadedTemplate = isPrivateBlocked ? null : await loadTemplate(wedding.template);
+const ActiveTemplate = loadedTemplate?.component as any;
 
-if (!ActiveTemplate) {
+if (!isPrivateBlocked && !ActiveTemplate) {
   return new Response(
-    `Template "${loadedTemplate.key}" was not found. Make sure src/templates/${loadedTemplate.key}/ follows the template convention.`,
+    `Template "${loadedTemplate?.key || wedding.template}" was not found. Make sure src/templates/${loadedTemplate?.key || wedding.template}/ follows the template convention.`,
     { status: 404 }
   );
 }
@@ -127,61 +127,96 @@ const seo = resolveInvitationSeo({
   settings,
   events: data.events
 });
-const statusVerticalImage = settings.theme_config?.assets?.coverImage || settings.theme_config?.assets?.heroImage;
-const statusLandscapeImage = settings.theme_config?.assets?.ogImage || statusVerticalImage;
+const statusVerticalImage = isPrivateBlocked ? null : (settings.theme_config?.assets?.coverImage || settings.theme_config?.assets?.heroImage);
+const statusLandscapeImage = isPrivateBlocked ? null : (settings.theme_config?.assets?.ogImage || statusVerticalImage);
 const isVerticalPlatform = /WhatsApp/i.test(Astro.request.headers.get('user-agent') || '');
 const statusSelectedImage = isVerticalPlatform ? (statusVerticalImage || statusLandscapeImage) : (statusLandscapeImage || statusVerticalImage);
 const statusImageUrl = statusSelectedImage ? new URL(statusSelectedImage, Astro.url).toString() : null;
 const statusImageType = statusImageUrl?.endsWith('.png') ? 'image/png' : (statusImageUrl?.endsWith('.jpg') || statusImageUrl?.endsWith('.jpeg')) ? 'image/jpeg' : 'image/webp';
+const gateTitle = isPrivateBlocked ? 'Undangan Privat | Senadda' : seo.title;
+const gateDescription = isPrivateBlocked
+  ? 'Undangan ini bersifat privat dan hanya dapat dibuka melalui tautan personal tamu terdaftar.'
+  : seo.description;
 ---
 
-{(!isMaintenance && !isExpired && !isPasswordLocked) ? (
+{(!isPrivateBlocked && !isMaintenance && !isExpired && !isPasswordLocked) ? (
   <ActiveTemplate data={data} guestName={guestName} />
 ) : (
   <html lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{seo.title}</title>
-    <meta name="title" content={seo.title} />
-    <meta name="description" content={seo.description} />
+    <title>{gateTitle}</title>
+    <meta name="title" content={gateTitle} />
+    <meta name="description" content={gateDescription} />
+    {isPrivateBlocked && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="canonical" href={Astro.url.href} />
     <meta property="og:locale" content="id_ID" />
 
-    <meta name="geo.region" content={seo.geo.region} />
-    <meta name="geo.placename" content={seo.geo.placename} />
-    <meta name="geo.position" content={seo.geo.position} />
-    <meta name="ICBM" content={seo.geo.icbm} />
+    {!isPrivateBlocked && (
+      <>
+        <meta name="geo.region" content={seo.geo.region} />
+        <meta name="geo.placename" content={seo.geo.placename} />
+        <meta name="geo.position" content={seo.geo.position} />
+        <meta name="ICBM" content={seo.geo.icbm} />
+      </>
+    )}
 
     <meta property="og:type" content="website" />
     <meta property="og:url" content={Astro.url.href} />
-    <meta property="og:title" content={seo.title} />
-    <meta property="og:description" content={seo.description} />
-    <meta property="og:site_name" content={seo.title} />
-    {statusImageUrl && (
+    <meta property="og:title" content={gateTitle} />
+    <meta property="og:description" content={gateDescription} />
+    <meta property="og:site_name" content={gateTitle} />
+    {!isPrivateBlocked && statusImageUrl && (
       <>
         <meta property="og:image" content={statusImageUrl} />
         <meta property="og:image:secure_url" content={statusImageUrl} />
         <meta property="og:image:type" content={statusImageType} />
-        <meta property="og:image:alt" content={seo.title} />
+        <meta property="og:image:alt" content={gateTitle} />
       </>
     )}
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content={Astro.url.href} />
-    <meta name="twitter:title" content={seo.title} />
-    <meta name="twitter:description" content={seo.description} />
-    {statusImageUrl && <meta name="twitter:image" content={statusImageUrl} />}
+    <meta name="twitter:title" content={gateTitle} />
+    <meta name="twitter:description" content={gateDescription} />
+    {!isPrivateBlocked && statusImageUrl && <meta name="twitter:image" content={statusImageUrl} />}
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preload" href="/fonts/SaolDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    {(isMaintenance || isExpired) ? (
+    {isPrivateBlocked ? (
+      <main class="status-layout">
+        <section class="status-section">
+          <div class="status-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <p class="status-eyebrow">Undangan Privat</p>
+          <h1 class="status-title">Tautan Khusus<br/>Tamu Terdaftar</h1>
+          <p class="status-desc">
+            Undangan ini bersifat privat dan hanya dapat dibuka melalui tautan personal yang dikirimkan oleh mempelai atau penyelenggara.
+            {guestName
+              ? ` Pastikan penulisan nama "${guestName}" pada tautan sudah sesuai atau hubungi pengundang apabila link belum terdaftar.`
+              : ' Silakan buka menggunakan tautan lengkap yang tertera pada pesan undangan Anda.'}
+          </p>
+          <a href={homeUrl} class="status-btn" aria-label="Kunjungi beranda">
+            <span>Kunjungi Beranda</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"></path>
+              <path d="M12 5l7 7-7 7"></path>
+            </svg>
+          </a>
+        </section>
+      </main>
+    ) : (isMaintenance || isExpired) ? (
       <main class="status-layout">
         <section class="status-section">
           {isMaintenance ? (

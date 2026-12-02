@@ -499,6 +499,18 @@ export function computeSnapshotDiff(
       });
     }
 
+    const oldQuotasStr = Array.isArray(oldContent.sessionQuotas) ? oldContent.sessionQuotas.map((q: any) => q || '-').join(', ') : '';
+    const newQuotasStr = Array.isArray(newContent.sessionQuotas) ? newContent.sessionQuotas.map((q: any) => q || '-').join(', ') : '';
+    if (oldQuotasStr !== newQuotasStr) {
+      diffs.push({
+        field: 'content.sessionQuotas',
+        label: 'Event Session Quotas (Pax)',
+        category: 'couple',
+        oldValue: oldQuotasStr || '(Unlimited)',
+        newValue: newQuotasStr || '(Unlimited)'
+      });
+    }
+
     const oldAssets = (oldS.theme_config as any)?.assets || {};
     const newAssets = (newS.theme_config as any)?.assets || {};
     const oldCss = (oldS.theme_config as any)?.customCss || '';

@@ -35,3 +35,6 @@ graphify-out/
 # temporary scratchpad
 scratch/
 /scripts/
+
+# local production database snapshots (avoid committing live client PII)
+db/backups/*.json

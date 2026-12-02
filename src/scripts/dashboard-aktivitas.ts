@@ -88,7 +88,7 @@ interface GuestJourneyItem {
   totalActivities: number;
   counts: GuestCounts;
   rsvp?: GuestRsvpSummary | null;
-  sentInfo?: { phone?: string } | null;
+  sentInfo?: { phone?: string; eventGroup?: string | null; sessionLabel?: string | null } | null;
   devices?: string[];
   browsers?: string[];
   sources?: string[];
@@ -886,6 +886,7 @@ export function initAktivitasPage() {
                 <span class="guest-card__meta-item">Terakhir aktif: <strong>${timeAgo(guest.lastActive)}</strong></span>
                 <span class="meta-dot">•</span>
                 <span class="guest-card__meta-item">Total: <strong>${guest.totalActivities} aktivitas</strong></span>
+                ${guest.sentInfo?.sessionLabel ? `<span class="meta-dot">•</span><span class="guest-card__meta-item">Sesi: <strong>${escapeHtml(guest.sentInfo.sessionLabel)}</strong></span>` : ''}
                 ${guest.sentInfo?.phone ? `<span class="meta-dot">•</span><span class="guest-card__meta-item">WA: <strong>${escapeHtml(guest.sentInfo.phone)}</strong></span>` : ''}
               </p>
             </div>
@@ -1376,7 +1377,7 @@ export function initAktivitasPage() {
       }
 
       const rows: Array<Array<string | number>> = [
-        ['No', 'Nama Tamu', 'Tipe', 'Status RSVP', 'Aktivitas', 'Keterangan / Target', 'Perangkat / Browser', 'Lokasi', 'Waktu (WITA)']
+        ['No', 'Nama Tamu', 'Tipe', 'Sesi', 'Status RSVP', 'Aktivitas', 'Keterangan / Target', 'Perangkat / Browser', 'Lokasi', 'Waktu (WITA)']
       ];
 
       (data.items as Array<Record<string, unknown>>).forEach((it, index) => {
@@ -1384,6 +1385,7 @@ export function initAktivitasPage() {
           index + 1,
           String(it.guestName || ''),
           it.isGuest ? 'Tamu Terdaftar' : 'Anonim',
+          String(it.session || '-'),
           String(it.rsvpStatus || ''),
           String(it.activity || ''),
           String(it.detail || ''),

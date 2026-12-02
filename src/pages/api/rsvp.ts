@@ -45,11 +45,11 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
 
     const fullSettingsRes = await (supabase
       .from('invitation_settings')
-      .select('rsvp_enabled, expiration_date, private_guest_only')
+      .select('rsvp_enabled, expiration_date, private_guest_only, double_event_enabled')
       .eq('wedding_id', weddingId)
       .maybeSingle() as any);
 
-    if (fullSettingsRes.error && isMissingColumnError(fullSettingsRes.error, ['private_guest_only'])) {
+    if (fullSettingsRes.error && isMissingColumnError(fullSettingsRes.error, ['private_guest_only', 'double_event_enabled'])) {
       const fallbackRes = await (supabase
         .from('invitation_settings')
         .select('rsvp_enabled, expiration_date')
@@ -77,23 +77,32 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
 
     const validated = validateRSVPInput(name, attendance, count);
 
+    let matchedGuest: { id: string; guest_name: string; event_group: string } | null = null;
+    if (settings.private_guest_only || settings.double_event_enabled) {
+      matchedGuest = await findRegisteredGuestByName(weddingId, validated.name, locals.runtime?.env);
+      if (!matchedGuest && typeof payload.invitedGuest === 'string' && payload.invitedGuest.trim()) {
+        matchedGuest = await findRegisteredGuestByName(weddingId, payload.invitedGuest, locals.runtime?.env);
+      }
+    }
+
     if (settings.private_guest_only) {
       const session = locals.session || await getSessionFromCookies(cookies);
       const isAuthorizedSession = session
         ? await hasWeddingWriteAccess(await getSupabaseAdmin(locals.runtime?.env), session, weddingId)
         : false;
-      if (!isAuthorizedSession) {
-        const matched = await findRegisteredGuestByName(weddingId, validated.name, locals.runtime?.env);
-        if (!matched) {
-          return jsonResponse(
-            { error: 'Undangan ini bersifat privat. Hanya tamu terdaftar yang dapat mengirim konfirmasi.' },
-            403
-          );
-        }
+      if (!isAuthorizedSession && !matchedGuest) {
+        return jsonResponse(
+          { error: 'Undangan ini bersifat privat. Hanya tamu terdaftar yang dapat mengirim konfirmasi.' },
+          403
+        );
       }
     }
 
-    const insertPayload = {
+    const resolvedEventGroup = settings.double_event_enabled
+      ? (matchedGuest?.event_group || 'event_a')
+      : null;
+
+    const baseInsertPayload = {
       wedding_id: weddingId,
       guest_name: validated.name,
       attendance_status: validated.status,
@@ -101,11 +110,23 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
       message: normalizedMessage
     };
 
-    const { data: insertedRSVP, error: insertError } = await (supabase
+    const insertPayload = resolvedEventGroup
+      ? { ...baseInsertPayload, event_group: resolvedEventGroup }
+      : baseInsertPayload;
+
+    let { data: insertedRSVP, error: insertError } = await (supabase
       .from('rsvps')
       .insert(insertPayload as any)
       .select('*')
       .single() as any);
+
+    if (insertError && resolvedEventGroup && isMissingColumnError(insertError, ['event_group'])) {
+      ({ data: insertedRSVP, error: insertError } = await (supabase
+        .from('rsvps')
+        .insert(baseInsertPayload as any)
+        .select('*')
+        .single() as any));
+    }
 
     if (insertError) {
       console.error('[RSVP API] insert failed', { weddingId, insertError });

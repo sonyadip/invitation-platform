@@ -49,6 +49,7 @@ const defaults = {
   doubleEventEnabled: false,
   privateGuestOnly: false,
   eventSessionLabels: ['', ''],
+  eventSessionQuotas: [null, null] as Array<number | null>,
   clientPassword: '',
   expirationDate: '',
   heroVideoUrl: '',
@@ -542,9 +543,13 @@ if (Astro.request.method === 'POST') {
                 <label>Date & Time <span class="required">*</span></label>
                 <input type="datetime-local" name="eventDate" value={toLocalInput(event.date)} required={index === 0} />
               </div>
-              <div class="field-group wide" data-session-label-field hidden={!values.doubleEventEnabled}>
+              <div class="field-group" data-session-label-field hidden={!values.doubleEventEnabled}>
                 <label>Label Sesi / Event (untuk Pilihan Tamu)</label>
                 <input type="text" name="eventSessionLabel" value={values.eventSessionLabels?.[index] || ''} placeholder="Contoh: Sesi Siang / Sesi Sore / VIP" />
+              </div>
+              <div class="field-group" data-session-label-field hidden={!values.doubleEventEnabled}>
+                <label>Kuota Tamu / Pax (Opsional)</label>
+                <input type="number" name="eventSessionQuota" min="1" step="1" value={values.eventSessionQuotas?.[index] ?? ''} placeholder="Kosongkan jika tanpa batas" />
               </div>
               <div class="field-group">
                 <label>Start Time</label>
@@ -863,9 +868,13 @@ if (Astro.request.method === 'POST') {
           <label>Date & Time</label>
           <input type="datetime-local" name="eventDate" />
         </div>
-        <div class="field-group wide" data-session-label-field hidden={!values.doubleEventEnabled}>
+        <div class="field-group" data-session-label-field hidden={!values.doubleEventEnabled}>
           <label>Label Sesi / Event (untuk Pilihan Tamu)</label>
           <input type="text" name="eventSessionLabel" placeholder="Contoh: Sesi Siang / Sesi Sore / VIP" />
+        </div>
+        <div class="field-group" data-session-label-field hidden={!values.doubleEventEnabled}>
+          <label>Kuota Tamu / Pax (Opsional)</label>
+          <input type="number" name="eventSessionQuota" min="1" step="1" placeholder="Kosongkan jika tanpa batas" />
         </div>
         <div class="field-group">
           <label>Start Time</label>

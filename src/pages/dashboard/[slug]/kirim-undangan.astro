@@ -8,7 +8,7 @@ if (!session || (session.role === 'client' && session.slug !== slug)) {
 
 import ClientLayout from "../../../layouts/ClientLayout.astro";
 import { getSlugReportDetail } from "../../../services/dashboard-report";
-import { buildGuestEventOptions, getEventSessionLabels } from "../../../utils/template-helpers";
+import { buildGuestEventOptions, getEventSessionLabels, getEventSessionQuotas } from "../../../utils/template-helpers";
 
 const report = await getSlugReportDetail(slug, new Date(), {
   includeAnalytics: false,
@@ -30,8 +30,9 @@ const doubleEventEnabled = Boolean(report.settings?.doubleEventEnabled);
 const privateGuestOnly = Boolean(report.settings?.privateGuestOnly);
 const schemaMissingGuestEvents = Boolean(report.schemaMissingGuestEvents);
 const eventOptions = buildGuestEventOptions(
-  (report.events || []).map((e) => ({ event_name: e.name, start_time: e.startTime })),
-  getEventSessionLabels(report.settings?.content, report.events?.length || 0)
+  (report.events || []).map((e) => ({ event_name: e.name, start_time: e.startTime, end_time: e.endTime })),
+  getEventSessionLabels(report.settings?.content, report.events?.length || 0),
+  getEventSessionQuotas(report.settings?.content, report.events?.length || 0)
 );
 const rawAliases = (report.settings?.content?.slugAliases && typeof report.settings.content.slugAliases === 'object')
   ? (report.settings.content.slugAliases as Record<string, any>)
@@ -71,8 +72,9 @@ const slugOptions = [
         <p class="preview-card__text kirim-template__text" id="wa-template" style="white-space: pre-wrap;"></p>
       </div>
       <p class="kirim-template__hint">
-        Gunakan kode <strong>[NAMA]</strong> untuk nama tamu dan <strong>[LINK]</strong> untuk link undangan personal (otomatis berubah per tamu saat dikirim).
-        Anda juga bisa menyalin link personal setiap tamu melalui tombol <strong>Salin</strong> di daftar tamu.
+        Gunakan kode <strong>[NAMA]</strong> untuk nama tamu dan <strong>[LINK]</strong> untuk link personal{doubleEventEnabled && (
+          <> serta <strong>[SESI]</strong> / <strong>[JAM]</strong> untuk jadwal sesi tamu</>
+        )}. Anda juga bisa menyalin link personal setiap tamu melalui tombol <strong>Salin</strong> di daftar tamu.
       </p>
     </section>
 
@@ -154,10 +156,29 @@ const slugOptions = [
 
         <select id="guest-status-filters" class="form-input kirim-filter-select" aria-label="Filter Status Buka">
           <option value="all" selected>Semua (0)</option>
+          <option value="unsent">Belum Dikirim (0)</option>
           <option value="opened">Sudah Dibuka (0)</option>
           <option value="unopened">Belum Dibuka (0)</option>
         </select>
       </div>
+
+      {doubleEventEnabled && (
+        <div id="kirim-bulk-bar" class="kirim-bulk-bar" hidden>
+          <label class="kirim-bulk-bar__select-all">
+            <input type="checkbox" id="kirim-bulk-select-page" />
+            <span><strong id="kirim-bulk-count">0</strong> dipilih</span>
+          </label>
+          <div class="kirim-bulk-bar__actions">
+            <select id="kirim-bulk-event" class="form-input kirim-bulk-bar__select" aria-label="Pindah Sesi Massal">
+              {eventOptions.map((opt) => (
+                <option value={opt.value}>{opt.shortLabel}</option>
+              ))}
+            </select>
+            <button type="button" id="kirim-bulk-apply" class="kirim-guests__btn-wa">Pindahkan Sesi</button>
+            <button type="button" id="kirim-bulk-clear" class="kirim-guests__btn-copy">Batal</button>
+          </div>
+        </div>
+      )}
 
       <div class="kirim-guests" id="kirim-guests-container">
       </div>
@@ -173,13 +194,15 @@ const slugOptions = [
   <script is:inline define:vars={{ initialGuests, initialTemplates, weddingId, slug, isMetatah, doubleEventEnabled, eventOptions }}>
     document.addEventListener('DOMContentLoaded', () => {
       function mapGuestRecord(raw) {
+        const defaultVal = (eventOptions && eventOptions[0] && eventOptions[0].value) || 'event_a';
         const rawGroup = String(raw?.eventGroup ?? raw?.event_group ?? '').trim().toLowerCase();
-        const eventGroup = /^event_[a-z]$/.test(rawGroup) ? rawGroup : 'event_a';
+        const eventGroup = /^event_[a-z]$/.test(rawGroup) ? rawGroup : defaultVal;
         return {
           id: raw.id,
           name: raw.guestName || raw.guest_name || raw.name || '',
           phone: raw.phone || '',
           eventGroup,
+          sentAt: raw.sentAt ?? raw.sent_at ?? null,
           openedAt: raw.openedAt ?? raw.opened_at ?? null,
           lastOpenedAt: raw.lastOpenedAt ?? raw.last_opened_at ?? null,
           openCount: Number(raw.openCount ?? raw.open_count ?? 0),
@@ -194,10 +217,86 @@ const slugOptions = [
       let activeEventFilter = 'all';
       let activeSlug = slug;
       let editingGuestId = null;
+      const selectedGuestIds = new Set();
       let filteredData = [...guestsData];
       let currentPage = 1;
       const itemsPerPage = 10;
+      const eventOptionMap = Object.fromEntries((eventOptions || []).map(opt => [opt.value, opt]));
       const eventShortLabels = Object.fromEntries((eventOptions || []).map(opt => [opt.value, opt.shortLabel]));
+
+      function normalizePhoneNumber(raw) {
+        const digits = String(raw || '').replace(/[^0-9]/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('0')) return '62' + digits.slice(1);
+        if (digits.startsWith('62')) return digits;
+        if (/^8[1-9][0-9]{6,12}$/.test(digits)) return '62' + digits;
+        return digits;
+      }
+
+      function parseCsvLineClient(line, delimiter) {
+        const cells = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+            continue;
+          }
+          if (ch === delimiter && !inQuotes) {
+            cells.push(current.trim());
+            current = '';
+            continue;
+          }
+          current += ch;
+        }
+        cells.push(current.trim());
+        return cells;
+      }
+
+      function buildGuestMessageText(templateText, guestNameText, guestLink, eventGroup) {
+        const opt = eventOptionMap[eventGroup] || (eventOptions && eventOptions[0]) || {};
+        return String(templateText || '')
+          .replace(/\[NAMA\]/g, guestNameText)
+          .replace(/\[LINK\]/g, guestLink)
+          .replace(/\[SESI\]/g, opt.shortLabel || '')
+          .replace(/\[JAM\]/g, opt.scheduleText || '');
+      }
+
+      function markGuestSentInBackground(guestId) {
+        if (!guestId) return;
+        const target = guestsData.find((g) => String(g.id) === String(guestId));
+        if (target && !target.sentAt) {
+          target.sentAt = new Date().toISOString();
+          applyFilters();
+          renderGuests();
+        }
+        fetch('/api/guests', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'mark_sent', id: guestId })
+        }).catch(() => {});
+      }
+
+      function syncBulkBar() {
+        const bulkBar = document.getElementById('kirim-bulk-bar');
+        const countEl = document.getElementById('kirim-bulk-count');
+        const selectAllEl = document.getElementById('kirim-bulk-select-page');
+        if (!bulkBar) return;
+        const count = selectedGuestIds.size;
+        bulkBar.hidden = count === 0;
+        if (countEl) countEl.textContent = String(count);
+        if (selectAllEl) {
+          const start = (currentPage - 1) * itemsPerPage;
+          const pageItems = filteredData.slice(start, start + itemsPerPage);
+          selectAllEl.checked = pageItems.length > 0 && pageItems.every((g) => selectedGuestIds.has(String(g.id)));
+        }
+      }
 
       function escapeHtml(str) {
         return String(str ?? '')
@@ -223,10 +322,7 @@ const slugOptions = [
 
       function getGuestSearchQuery() {
         const filterSearchEl = document.getElementById('guest-list-search');
-        const addEl = document.querySelector('.kirim-search__input');
-        const filterQ = filterSearchEl ? filterSearchEl.value.toLowerCase().trim() : '';
-        const addQ = addEl ? addEl.value.toLowerCase().trim() : '';
-        return filterQ || addQ;
+        return filterSearchEl ? filterSearchEl.value.toLowerCase().trim() : '';
       }
 
       function matchesSearchQuery(g, query) {
@@ -257,13 +353,14 @@ const slugOptions = [
           ? searchMatched
           : searchMatched.filter((g) => (g.eventGroup || 'event_a') === activeEventFilter);
         const total = eventScoped.length;
+        const unsent = eventScoped.filter((g) => !g.sentAt && !g.openedAt).length;
         const opened = eventScoped.filter((g) => Boolean(g.openedAt)).length;
         const unopened = total - opened;
 
         const statusFilterSelect = document.getElementById('guest-status-filters');
         if (statusFilterSelect) {
-          const countsByStatus = { all: total, opened, unopened };
-          const statusLabelMap = { all: 'Semua', opened: 'Sudah Dibuka', unopened: 'Belum Dibuka' };
+          const countsByStatus = { all: total, unsent, opened, unopened };
+          const statusLabelMap = { all: 'Semua', unsent: 'Belum Dikirim', opened: 'Sudah Dibuka', unopened: 'Belum Dibuka' };
           Array.from(statusFilterSelect.options).forEach((optEl) => {
             const val = optEl.value;
             optEl.textContent = `${statusLabelMap[val] || val} (${countsByStatus[val] ?? 0})`;
@@ -277,6 +374,7 @@ const slugOptions = [
           if (!matchesSearchQuery(g, query)) return false;
           const guestEvent = g.eventGroup || 'event_a';
           if (activeEventFilter !== 'all' && guestEvent !== activeEventFilter) return false;
+          if (activeStatusFilter === 'unsent') return !g.sentAt && !g.openedAt;
           if (activeStatusFilter === 'opened') return Boolean(g.openedAt);
           if (activeStatusFilter === 'unopened') return !g.openedAt;
           return true;
@@ -334,13 +432,18 @@ const slugOptions = [
           }
 
           const isOpened = Boolean(guest.openedAt);
+          const isSent = Boolean(guest.sentAt);
           const statusBadge = isOpened
             ? `<span class="guest-status-badge guest-status-badge--opened" title="${escapeHtml(new Date(guest.openedAt).toLocaleString('id-ID'))}">
                 <span class="guest-status-dot guest-status-dot--opened"></span> Dibuka ${formatShortDate(guest.openedAt)}${guest.openCount > 1 ? ` (${guest.openCount}x)` : ''}
                </span>`
-            : `<span class="guest-status-badge guest-status-badge--unopened">
-                <span class="guest-status-dot guest-status-dot--unopened"></span> Belum dibuka
-               </span>`;
+            : isSent
+              ? `<span class="guest-status-badge guest-status-badge--sent" title="Terkirim pada ${escapeHtml(new Date(guest.sentAt).toLocaleString('id-ID'))}">
+                  <span class="guest-status-dot guest-status-dot--sent"></span> Terkirim ${formatShortDate(guest.sentAt)}
+                 </span>`
+              : `<span class="guest-status-badge guest-status-badge--unopened">
+                  <span class="guest-status-dot guest-status-dot--unopened"></span> Belum dibuka
+                 </span>`;
           const eventBadge = doubleEventEnabled
             ? `<span class="guest-event-pill guest-event-pill--${escapeHtml(guest.eventGroup || 'event_a')}">${escapeHtml(eventShortLabels[guest.eventGroup] || eventShortLabels.event_a || 'Event A')}</span>`
             : '';
@@ -348,10 +451,14 @@ const slugOptions = [
           const addedAtHtml = addedText
             ? `<span class="kirim-guests__created" title="Ditambahkan pada ${escapeHtml(new Date(guest.createdAt).toLocaleString('id-ID', { timeZone: 'Asia/Makassar' }))}">Ditambahkan ${escapeHtml(addedText)}</span>`
             : '';
+          const checkboxHtml = doubleEventEnabled
+            ? `<label class="kirim-select-wrap" title="Pilih untuk pindah sesi massal"><input type="checkbox" class="kirim-guest-checkbox" data-guest-id="${escapeHtml(guest.id)}" ${selectedGuestIds.has(String(guest.id)) ? 'checked' : ''} aria-label="Pilih ${escapeHtml(guest.name)}" /></label>`
+            : '';
 
           newRow.innerHTML = `
               <div class="kirim-guests__info">
                 <div class="kirim-guests__heading">
+                  ${checkboxHtml}
                   <h4 class="kirim-guests__name">${escapeHtml(guest.name)}</h4>
                   ${addedAtHtml}
                 </div>
@@ -439,6 +546,7 @@ const slugOptions = [
             }
           }
         }
+        syncBulkBar();
       }
 
       const defaultTemplates = isMetatah ? {
@@ -655,14 +763,6 @@ Om Shanti, Shanti, Shanti, Om.`
       const addEventSelect = document.getElementById('add-guest-event');
       const addBtn = document.querySelector('.kirim-search__btn');
 
-      if (addInput) {
-        addInput.addEventListener('input', () => {
-          applyFilters();
-          currentPage = 1;
-          renderGuests();
-        });
-      }
-
       const normalizeGuestKey = (value) => String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
 
       async function addGuest() {
@@ -683,10 +783,7 @@ Om Shanti, Shanti, Shanti, Om.`
         if (addWaInput) addWaInput.disabled = true;
         if (addEventSelect) addEventSelect.disabled = true;
 
-        if (phone.startsWith('0')) {
-          phone = '62' + phone.substring(1);
-        }
-        phone = phone.replace(/[^0-9]/g, '');
+        phone = normalizePhoneNumber(phone);
 
         try {
           const response = await fetch('/api/guests', {
@@ -700,7 +797,6 @@ Om Shanti, Shanti, Shanti, Om.`
             
             addInput.value = '';
             if (addWaInput) addWaInput.value = '';
-            if (addEventSelect) addEventSelect.value = 'event_a';
             
             applyFilters();
             currentPage = 1;
@@ -731,7 +827,98 @@ Om Shanti, Shanti, Shanti, Om.`
         });
       }
 
+      function buildRowGuestShare(btn) {
+        const row = btn.closest('.kirim-guests__item');
+        const nameEl = row?.querySelector('.kirim-guests__name');
+        const templateEl = document.getElementById('wa-template');
+        if (!row || !nameEl || !templateEl) return null;
+        const guest = guestsData.find((g) => String(g.id) === String(row.dataset.id));
+        const guestNameText = nameEl.innerText.trim();
+        const origin = window.location.hostname === 'www.senadda.id' ? 'https://senadda.id' : window.location.origin;
+        const guestLink = `${origin}/${activeSlug}?to=${encodeURIComponent(guestNameText)}`;
+        const text = buildGuestMessageText(templateEl.innerText, guestNameText, guestLink, guest?.eventGroup);
+        return { rowId: row.dataset.id, guest, text };
+      }
+
+      const bulkSelectPage = document.getElementById('kirim-bulk-select-page');
+      const bulkClearBtn = document.getElementById('kirim-bulk-clear');
+      const bulkApplyBtn = document.getElementById('kirim-bulk-apply');
+      const bulkEventSelect = document.getElementById('kirim-bulk-event');
+
+      if (bulkSelectPage) {
+        bulkSelectPage.addEventListener('change', () => {
+          const start = (currentPage - 1) * itemsPerPage;
+          const pageItems = filteredData.slice(start, start + itemsPerPage);
+          pageItems.forEach((g) => {
+            if (bulkSelectPage.checked) selectedGuestIds.add(String(g.id));
+            else selectedGuestIds.delete(String(g.id));
+          });
+          renderGuests();
+        });
+      }
+
+      if (bulkClearBtn) {
+        bulkClearBtn.addEventListener('click', () => {
+          selectedGuestIds.clear();
+          renderGuests();
+        });
+      }
+
+      if (bulkApplyBtn) {
+        bulkApplyBtn.addEventListener('click', async () => {
+          const ids = Array.from(selectedGuestIds);
+          const nextEventGroup = bulkEventSelect ? bulkEventSelect.value : 'event_a';
+          if (ids.length === 0) return;
+
+          bulkApplyBtn.disabled = true;
+          try {
+            const res = await fetch('/api/guests', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'bulk_event', weddingId, ids, eventGroup: nextEventGroup })
+            });
+            const result = await res.json();
+            if (res.ok && result.success) {
+              const idSet = new Set(ids.map((id) => String(id)));
+              const updatedMap = new Map(
+                (Array.isArray(result.items) ? result.items : []).map((item) => [String(item.id), mapGuestRecord(item)])
+              );
+              guestsData = guestsData.map((g) => {
+                const idStr = String(g.id);
+                if (updatedMap.has(idStr)) return updatedMap.get(idStr);
+                if (idSet.has(idStr)) return { ...g, eventGroup: nextEventGroup };
+                return g;
+              });
+              selectedGuestIds.clear();
+              applyFilters();
+              renderGuests();
+              window.showToast({
+                type: 'success',
+                message: result.message || `${ids.length} tamu berhasil dipindahkan sesinya.`
+              });
+            } else {
+              window.showToast({ type: 'error', message: result.error || 'Gagal memindahkan sesi tamu.' });
+            }
+          } catch (err) {
+            console.error('Gagal pindah sesi massal:', err);
+            window.showToast({ type: 'error', message: 'Terjadi kesalahan jaringan saat memindahkan sesi tamu.' });
+          } finally {
+            bulkApplyBtn.disabled = false;
+          }
+        });
+      }
+
       if (guestsContainer) {
+        guestsContainer.addEventListener('change', (e) => {
+          const checkbox = e.target.closest('.kirim-guest-checkbox');
+          if (!checkbox) return;
+          const guestId = String(checkbox.dataset.guestId || '');
+          if (!guestId) return;
+          if (checkbox.checked) selectedGuestIds.add(guestId);
+          else selectedGuestIds.delete(guestId);
+          syncBulkBar();
+        });
+
         guestsContainer.addEventListener('click', async (e) => {
           const editBtn = e.target.closest('.kirim-guests__btn-edit');
           if (editBtn) {
@@ -768,8 +955,7 @@ Om Shanti, Shanti, Shanti, Om.`
               window.showToast({ type: 'warning', message: `Nama tamu "${nextName}" sudah ada dalam daftar.` });
               return;
             }
-            if (nextPhone.startsWith('0')) nextPhone = '62' + nextPhone.substring(1);
-            nextPhone = nextPhone.replace(/[^0-9]/g, '');
+            nextPhone = normalizePhoneNumber(nextPhone);
 
             saveEditBtn.disabled = true;
             try {
@@ -819,46 +1005,56 @@ Om Shanti, Shanti, Shanti, Om.`
 
             if (row && row.dataset.id) {
               const id = row.dataset.id;
-              
-              fetch('/api/guests', {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id })
-              }).catch(err => console.error("Gagal menghapus:", err));
-
-              guestsData = guestsData.filter(g => String(g.id) !== String(id));
-              applyFilters();
-              renderGuests();
-              window.showToast({ type: 'success', message: 'Data tamu berhasil dihapus.' });
+              try {
+                const res = await fetch('/api/guests', {
+                  method: 'DELETE',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ id })
+                });
+                const result = await res.json().catch(() => ({}));
+                if (!res.ok || !result.success) {
+                  window.showToast({ type: 'error', message: result.error || 'Gagal menghapus data tamu.' });
+                  return;
+                }
+                selectedGuestIds.delete(String(id));
+                guestsData = guestsData.filter(g => String(g.id) !== String(id));
+                applyFilters();
+                renderGuests();
+                window.showToast({ type: 'success', message: 'Data tamu berhasil dihapus.' });
+              } catch (err) {
+                console.error("Gagal menghapus:", err);
+                window.showToast({ type: 'error', message: 'Terjadi kesalahan jaringan saat menghapus data tamu.' });
+              }
             }
             return;
           }
           
           const copyBtn = e.target.closest('.kirim-guests__btn-copy');
           if (copyBtn) {
-             const row = copyBtn.closest('.kirim-guests__item');
-             const nameEl = row.querySelector('.kirim-guests__name');
-             const templateEl = document.getElementById('wa-template');
-             
-             if (nameEl && templateEl) {
-                const guestNameText = nameEl.innerText.trim();
-                const origin = window.location.hostname === 'www.senadda.id' ? 'https://senadda.id' : window.location.origin;
-                const guestLink = `${origin}/${activeSlug}?to=${encodeURIComponent(guestNameText)}`;
-                let text = templateEl.innerText;
-                text = text.replace(/\[NAMA\]/g, guestNameText);
-                text = text.replace(/\[LINK\]/g, guestLink);
-                
+             const share = buildRowGuestShare(copyBtn);
+             if (share) {
+                const { rowId, guest, text } = share;
                 navigator.clipboard.writeText(text).then(() => {
-                   const iconEl = copyBtn.querySelector('.kirim-guests__action-icon');
-                   const labelEl = copyBtn.querySelector('.kirim-guests__action-label');
-                   if (iconEl) iconEl.textContent = 'check';
-                   if (labelEl) labelEl.textContent = 'Tersalin!';
-                   copyBtn.classList.add('is-copied');
-                   setTimeout(() => {
-                     if (iconEl) iconEl.textContent = 'content_copy';
-                     if (labelEl) labelEl.textContent = 'Salin';
-                     copyBtn.classList.remove('is-copied');
-                   }, 2000);
+                   markGuestSentInBackground(guest?.id);
+                   const freshRow = Array.from(guestsContainer.querySelectorAll('.kirim-guests__item'))
+                     .find((el) => String(el.dataset.id) === String(rowId));
+                   const freshBtn = freshRow ? freshRow.querySelector('.kirim-guests__btn-copy') : null;
+                   if (freshBtn) {
+                     const iconEl = freshBtn.querySelector('.kirim-guests__action-icon');
+                     const labelEl = freshBtn.querySelector('.kirim-guests__action-label');
+                     if (iconEl) iconEl.textContent = 'check';
+                     if (labelEl) labelEl.textContent = 'Tersalin!';
+                     freshBtn.classList.add('is-copied');
+                     setTimeout(() => {
+                       if (iconEl) iconEl.textContent = 'content_copy';
+                       if (labelEl) labelEl.textContent = 'Salin';
+                       freshBtn.classList.remove('is-copied');
+                     }, 2000);
+                   } else {
+                     window.showToast({ type: 'success', message: 'Pesan tersalin & status tamu diperbarui ke Terkirim.' });
+                   }
+                }).catch(() => {
+                   window.showToast({ type: 'error', message: 'Gagal menyalin pesan undangan.' });
                 });
              }
              return;
@@ -867,20 +1063,11 @@ Om Shanti, Shanti, Shanti, Om.`
           const waBtn = e.target.closest('.kirim-guests__btn-wa');
           if (waBtn) {
              e.preventDefault();
-             const row = waBtn.closest('.kirim-guests__item');
-             const nameEl = row.querySelector('.kirim-guests__name');
-             const templateEl = document.getElementById('wa-template');
-             
-             if (nameEl && templateEl) {
-                const guestNameText = nameEl.innerText.trim();
-                const origin = window.location.hostname === 'www.senadda.id' ? 'https://senadda.id' : window.location.origin;
-                const guestLink = `${origin}/${activeSlug}?to=${encodeURIComponent(guestNameText)}`;
-                let text = templateEl.innerText;
-                text = text.replace(/\[NAMA\]/g, guestNameText);
-                text = text.replace(/\[LINK\]/g, guestLink);
-                
-                let phone = waBtn.getAttribute('data-phone') || '';
-                const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+             const share = buildRowGuestShare(waBtn);
+             if (share) {
+                const phone = waBtn.getAttribute('data-phone') || share.guest?.phone || '';
+                markGuestSentInBackground(share.guest?.id);
+                const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(share.text)}`;
                 window.open(waUrl, '_blank');
              }
              return;
@@ -971,20 +1158,20 @@ Om Shanti, Shanti, Shanti, Om.`
             }
           } else {
             const text = await file.text();
-            const lines = text.split('\n');
+            const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
             let startIndex = 0;
             if (lines.length > 0 && lines[0].toLowerCase().includes('nama')) startIndex = 1;
             for (let i = startIndex; i < lines.length; i++) {
               const line = lines[i].trim();
               if (!line) continue;
               const sep = line.includes(';') ? ';' : ',';
-              const parts = line.split(sep);
-              const name = parts[0] ? parts[0].replace(/^"|"$/g, '').trim() : '';
+              const parts = parseCsvLineClient(line, sep);
+              const name = parts[0] ? parts[0].trim() : '';
               if (!name) continue;
               rows.push({
                 name,
-                phone: parts[1] ? parts[1].replace(/^"|"$/g, '').trim() : '',
-                eventGroup: parts[2] ? parts[2].replace(/^"|"$/g, '').trim() : ''
+                phone: parts[1] ? parts[1].trim() : '',
+                eventGroup: parts[2] ? parts[2].trim() : ''
               });
             }
           }
@@ -999,12 +1186,11 @@ Om Shanti, Shanti, Shanti, Om.`
           importBtn.innerText = 'Mengimpor...';
 
           try {
-            const formattedGuests = rows.map(r => {
-              let p = r.phone || '';
-              if (p.startsWith('0')) p = '62' + p.substring(1);
-              p = p.replace(/[^0-9]/g, '');
-              return { name: r.name, phone: p, eventGroup: r.eventGroup || 'event_a' };
-            });
+            const formattedGuests = rows.map((r) => ({
+              name: r.name,
+              phone: normalizePhoneNumber(r.phone || ''),
+              eventGroup: r.eventGroup || 'event_a'
+            }));
 
             const response = await fetch('/api/guests', {
               method: 'POST',

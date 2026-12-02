@@ -38,6 +38,7 @@ export interface InvitationFormInput {
   eventALabel: string | null;
   eventBLabel: string | null;
   eventSessionLabels: string[];
+  eventSessionQuotas: Array<number | null>;
   clientPassword: string | null;
   expirationDate: string | null;
   heroVideoUrl: string | null;
@@ -206,6 +207,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
   const eventVenueAddresses = values('eventVenueAddress');
   const eventMapsUrls = values('eventMapsUrl');
   const eventSessionLabelValues = values('eventSessionLabel');
+  const eventSessionQuotaValues = values('eventSessionQuota');
   const storyYears = values('storyYear');
   const storyTitles = values('storyTitle');
   const storyDescriptions = values('storyDescription');
@@ -227,11 +229,18 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
         venueAddress: eventVenueAddresses[index] || '',
         mapsUrl: eventMapsUrls[index] || ''
       },
-      sessionLabel: eventSessionLabelValues[index] || ''
+      sessionLabel: eventSessionLabelValues[index] || '',
+      sessionQuota: (() => {
+        const raw = eventSessionQuotaValues[index];
+        if (!raw) return null;
+        const n = Number(raw);
+        return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+      })()
     }))
     .filter(({ event }) => event.name || event.date || event.venueName || event.venueAddress || event.mapsUrl);
   const events = rawEventsWithLabels.map(({ event }) => event);
   const eventSessionLabels = rawEventsWithLabels.map(({ sessionLabel }) => sessionLabel);
+  const eventSessionQuotas = rawEventsWithLabels.map(({ sessionQuota }) => sessionQuota);
   if (!eventSessionLabels.some(Boolean)) {
     const legacyA = nullableValue('eventALabel') || '';
     const legacyB = nullableValue('eventBLabel') || '';
@@ -297,6 +306,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     eventALabel: (eventSessionLabels[0] || '').trim() || nullableValue('eventALabel'),
     eventBLabel: (eventSessionLabels[1] || '').trim() || nullableValue('eventBLabel'),
     eventSessionLabels,
+    eventSessionQuotas,
     clientPassword: nullableValue('clientPassword'),
     expirationDate: nullableDateValue('expirationDate') || (() => {
       const targetDate = primaryEvent?.date || events[0]?.date;
@@ -740,6 +750,7 @@ export function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInpu
     eventALabel: (input.eventSessionLabels?.[0] || input.eventALabel || '').trim() || undefined,
     eventBLabel: (input.eventSessionLabels?.[1] || input.eventBLabel || '').trim() || undefined,
     sessionLabels: input.eventSessionLabels?.some(Boolean) ? input.eventSessionLabels : undefined,
+    sessionQuotas: input.eventSessionQuotas?.some((q) => typeof q === 'number' && q > 0) ? input.eventSessionQuotas : undefined,
     slugAliases: themeConfig.content?.slugAliases || undefined
   };
 

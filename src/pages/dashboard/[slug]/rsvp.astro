@@ -8,17 +8,34 @@ if (!session || (session.role === 'client' && session.slug !== slug)) {
 
 import ClientLayout from "../../../layouts/ClientLayout.astro";
 import { getSlugReportDetail } from "../../../services/dashboard-report";
-import { formatWishDate } from "../../../utils/template-helpers";
+import {
+  buildGuestEventOptions,
+  buildSessionRsvpSummary,
+  formatWishDate,
+  getEventSessionLabels,
+  getEventSessionQuotas
+} from "../../../utils/template-helpers";
 
 const report = await getSlugReportDetail(slug, new Date(), {
-  includeAnalytics: false,
-  includeSentInvitations: false
+  includeAnalytics: false
 });
 if (!report) {
   return Astro.redirect('/dashboard');
 }
 
 const guests = report.rsvps;
+const doubleEventEnabled = Boolean(report.settings?.doubleEventEnabled);
+const eventOptions = doubleEventEnabled
+  ? buildGuestEventOptions(
+      (report.events || []).map((e) => ({ event_name: e.name, start_time: e.startTime, end_time: e.endTime })),
+      getEventSessionLabels(report.settings?.content, report.events?.length || 0),
+      getEventSessionQuotas(report.settings?.content, report.events?.length || 0)
+    )
+  : [];
+const sessionShortMap = Object.fromEntries(eventOptions.map((opt) => [opt.value, opt.shortLabel]));
+const sessionSummaries = doubleEventEnabled
+  ? buildSessionRsvpSummary(eventOptions, report.sentInvitations || [], guests)
+  : [];
 
 function formatRsvpDateTime(dateStr: string | null): string {
   if (!dateStr) return '';
@@ -84,6 +101,51 @@ function formatRsvpDateTime(dateStr: string | null): string {
     </div>
   </div>
 
+  {doubleEventEnabled && sessionSummaries.length > 0 && (
+    <div class="bento-card fade-in-bottom animate-on-scroll" style="width: 100%;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+        <h3 class="bento-card__title" style="margin: 0;">Rekap &amp; Kapasitas per Sesi</h3>
+        <span style="font-size: 12px; color: var(--color-outline);">Kehadiran tamu terkonfirmasi (Pax) per sesi acara</span>
+      </div>
+      <div class="session-summary-grid">
+        {sessionSummaries.map((stat) => {
+          const pct = stat.quota ? Math.min(100, Math.round((stat.attendingPax / stat.quota) * 100)) : null;
+          const isOver = stat.quota ? stat.attendingPax > stat.quota : false;
+          const isNear = stat.quota ? !isOver && stat.attendingPax >= stat.quota * 0.85 : false;
+          return (
+            <div class="session-summary-card">
+              <div class="session-summary-card__head">
+                <div>
+                  <span class={`guest-event-pill guest-event-pill--${stat.value}`}>{stat.shortLabel}</span>
+                  {stat.scheduleText && <div class="session-summary-card__time">{stat.scheduleText}</div>}
+                </div>
+                <div class="session-summary-card__pax">
+                  <strong>{stat.attendingPax}</strong>
+                  <span>{stat.quota ? `/ ${stat.quota} Pax` : 'Pax Hadir'}</span>
+                </div>
+              </div>
+              {pct !== null && (
+                <div class="session-quota-bar" title={`${stat.attendingPax} dari kuota ${stat.quota} Pax`}>
+                  <div
+                    class={`session-quota-bar__fill ${isOver ? 'is-over' : isNear ? 'is-near' : ''}`}
+                    style={`width: ${pct}%;`}
+                  ></div>
+                </div>
+              )}
+              <div class="session-summary-card__meta">
+                <span>Diundang: <strong>{stat.invitedCount}</strong></span>
+                <span>•</span>
+                <span>Hadir: <strong>{stat.attendingRsvps}</strong></span>
+                <span>•</span>
+                <span>Tdk Hadir: <strong>{stat.declinedRsvps}</strong></span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  )}
+
   <div class="bento-card fade-in-bottom animate-on-scroll" style="width: 100%;">
     <div class="rsvp-controls">
       <div class="search-wrapper rsvp-search-wrapper">
@@ -91,6 +153,14 @@ function formatRsvpDateTime(dateStr: string | null): string {
         <input type="text" id="rsvpSearch" placeholder="Cari nama tamu..." class="search-input">
       </div>
       <div class="rsvp-actions">
+        {doubleEventEnabled && (
+          <select id="rsvpEventFilter" class="form-input rsvp-filter-select" aria-label="Filter Sesi RSVP">
+            <option value="all">Semua Sesi</option>
+            {eventOptions.map((opt) => (
+              <option value={opt.value}>{opt.shortLabel}</option>
+            ))}
+          </select>
+        )}
         <select id="rsvpFilter" class="form-input rsvp-filter-select">
           <option value="all">Semua Status</option>
           <option value="attending">Hadir</option>
@@ -109,8 +179,20 @@ function formatRsvpDateTime(dateStr: string | null): string {
       {guests.length === 0 ? (
         <div class="rsvp-table__empty">Belum ada data RSVP</div>
       ) : (
-        guests.map((guest, index) => (
-          <div class="rsvp-row-wrapper" data-id={guest.id} data-name={guest.guestName.toLowerCase()} data-status={guest.attendanceStatus.toLowerCase()} data-pax={guest.guestCount} data-has-message={guest.message ? "true" : "false"}>
+        guests.map((guest, index) => {
+          const guestEventGroup = guest.eventGroup || 'event_a';
+          const sessionLabel = doubleEventEnabled ? (sessionShortMap[guestEventGroup] || guestEventGroup) : '';
+          return (
+          <div
+            class="rsvp-row-wrapper"
+            data-id={guest.id}
+            data-name={guest.guestName.toLowerCase()}
+            data-status={guest.attendanceStatus.toLowerCase()}
+            data-pax={guest.guestCount}
+            data-event-group={guestEventGroup}
+            data-session-label={sessionLabel}
+            data-has-message={guest.message ? "true" : "false"}
+          >
             <div class="rsvp-row">
               <div class="rsvp-row__header">
                 <div class="rsvp-row__user">
@@ -123,6 +205,9 @@ function formatRsvpDateTime(dateStr: string | null): string {
                   </div>
                 </div>
                 <div class="rsvp-row__badges">
+                  {doubleEventEnabled && sessionLabel && (
+                    <span class={`guest-event-pill guest-event-pill--${guestEventGroup}`}>{sessionLabel}</span>
+                  )}
                   <div class="rsvp-row__status">
                     {guest.attendanceStatus.toLowerCase() === 'attending' && (
                       <span class="status-label status-label--attending">Hadir</span>
@@ -154,7 +239,8 @@ function formatRsvpDateTime(dateStr: string | null): string {
               <div class="rsvp-row__divider"></div>
             )}
           </div>
-        ))
+        );
+        })
       )}
     </div>
 
@@ -168,10 +254,11 @@ function formatRsvpDateTime(dateStr: string | null): string {
   </div>
 
   <script is:inline src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script>
+  <script is:inline define:vars={{ doubleEventEnabled }}>
     document.addEventListener('DOMContentLoaded', () => {
       const searchInput = document.getElementById('rsvpSearch');
       const filterSelect = document.getElementById('rsvpFilter');
+      const eventFilterSelect = document.getElementById('rsvpEventFilter');
       const exportBtn = document.getElementById('rsvpExport');
       const tableContainer = document.getElementById('rsvpTable');
       
@@ -179,19 +266,55 @@ function formatRsvpDateTime(dateStr: string | null): string {
       const itemsPerPage = 10;
       let filteredRows = [];
 
+      function updateSummaryStatsFromRows(scopedRows) {
+        let totalPax = 0;
+        let attending = 0;
+        let declined = 0;
+        let tentative = 0;
+        let wishes = 0;
+
+        scopedRows.forEach((row) => {
+          const st = row.getAttribute('data-status') || '';
+          const pax = parseInt(row.getAttribute('data-pax') || '0', 10) || 0;
+          const hasMsg = row.getAttribute('data-has-message') === 'true';
+          totalPax += pax;
+          if (st === 'attending') attending++;
+          else if (st === 'declined') declined++;
+          else tentative++;
+          if (hasMsg) wishes++;
+        });
+
+        const setStat = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.innerText = String(val);
+        };
+        setStat('statTotalRsvp', scopedRows.length);
+        setStat('statTotalPax', totalPax);
+        setStat('statAttending', attending);
+        setStat('statDeclined', declined);
+        setStat('statTentative', tentative);
+        setStat('statWishes', wishes);
+      }
+
       function filterGuests() {
-        const rows = document.querySelectorAll('.rsvp-row-wrapper');
+        const rows = Array.from(document.querySelectorAll('.rsvp-row-wrapper'));
         if (!searchInput || !filterSelect) return;
         const query = searchInput.value.toLowerCase().trim();
         const status = filterSelect.value.toLowerCase();
+        const eventGroupFilter = eventFilterSelect ? eventFilterSelect.value : 'all';
         
         filteredRows = [];
+        const eventScopedRows = [];
         
         rows.forEach(row => {
           const rowName = row.getAttribute('data-name') || '';
           const rowStatus = row.getAttribute('data-status') || '';
+          const rowEventGroup = row.getAttribute('data-event-group') || 'event_a';
           const hasMessage = row.getAttribute('data-has-message') === 'true';
           
+          const matchesEvent = eventGroupFilter === 'all' || rowEventGroup === eventGroupFilter;
+          if (matchesEvent) eventScopedRows.push(row);
+
           const matchesSearch = rowName.includes(query);
           let matchesStatus = false;
           if (status === 'all') {
@@ -204,12 +327,14 @@ function formatRsvpDateTime(dateStr: string | null): string {
             matchesStatus = rowStatus === status;
           }
 
-          if (matchesSearch && matchesStatus) {
+          if (matchesEvent && matchesSearch && matchesStatus) {
             filteredRows.push(row);
           } else {
             row.style.display = 'none';
           }
         });
+
+        updateSummaryStatsFromRows(eventScopedRows);
         
         const totalPages = Math.ceil(filteredRows.length / itemsPerPage) || 1;
         if (currentPage > totalPages) {
@@ -304,6 +429,7 @@ function formatRsvpDateTime(dateStr: string | null): string {
 
       if (searchInput) searchInput.addEventListener('input', () => { currentPage = 1; filterGuests(); });
       if (filterSelect) filterSelect.addEventListener('change', () => { currentPage = 1; filterGuests(); });
+      if (eventFilterSelect) eventFilterSelect.addEventListener('change', () => { currentPage = 1; filterGuests(); });
       
       if (tableContainer) {
         tableContainer.addEventListener('click', async (e) => {
@@ -410,15 +536,16 @@ function formatRsvpDateTime(dateStr: string | null): string {
             return;
           }
 
-          const ws_data = [
-            ["No", "Nama Tamu", "Waktu RSVP", "Ucapan", "Status", "Pax"]
-          ];
+          const ws_data = doubleEventEnabled
+            ? [["No", "Nama Tamu", "Sesi / Event", "Waktu RSVP", "Ucapan", "Status", "Pax"]]
+            : [["No", "Nama Tamu", "Waktu RSVP", "Ucapan", "Status", "Pax"]];
           let count = 1;
           
           filteredRows.forEach(row => {
             const nameEl = row.querySelector('.rsvp-row__name');
             const dateEl = row.querySelector('.rsvp-row__date');
             const statusAttr = row.getAttribute('data-status');
+            const sessionLabel = row.getAttribute('data-session-label') || '';
             const paxEl = row.querySelector('.rsvp-row__pax-val');
             const messageEl = row.querySelector('.rsvp-row__message');
             
@@ -435,20 +562,34 @@ function formatRsvpDateTime(dateStr: string | null): string {
                message = message.substring(1, message.length - 1);
             }
             
-            ws_data.push([count, name, dateText, message, statusText, pax]);
+            ws_data.push(
+              doubleEventEnabled
+                ? [count, name, sessionLabel, dateText, message, statusText, pax]
+                : [count, name, dateText, message, statusText, pax]
+            );
             count++;
           });
 
           const ws = XLSX.utils.aoa_to_sheet(ws_data);
           
-          ws['!cols'] = [
-            { wch: 5 },
-            { wch: 30 },
-            { wch: 20 },
-            { wch: 50 },
-            { wch: 15 },
-            { wch: 10 }
-          ];
+          ws['!cols'] = doubleEventEnabled
+            ? [
+                { wch: 5 },
+                { wch: 28 },
+                { wch: 18 },
+                { wch: 20 },
+                { wch: 46 },
+                { wch: 15 },
+                { wch: 10 }
+              ]
+            : [
+                { wch: 5 },
+                { wch: 30 },
+                { wch: 20 },
+                { wch: 50 },
+                { wch: 15 },
+                { wch: 10 }
+              ];
 
           const wb = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(wb, ws, "RSVP");

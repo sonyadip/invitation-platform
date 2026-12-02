@@ -494,6 +494,59 @@ export function normalizeGuestNameKey(name: unknown): string {
   return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+/**
+ * Normalizes Indonesian phone numbers for WhatsApp `wa.me` links, including Excel imports that drop leading zero.
+ */
+export function normalizeIndonesianPhone(raw: unknown): string {
+  const digits = String(raw || '').replace(/[^0-9]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('62')) return digits;
+  if (/^8[1-9][0-9]{6,12}$/.test(digits)) return `62${digits}`;
+  return digits;
+}
+
+/**
+ * Splits a single CSV line while respecting quoted values containing commas/semicolons.
+ */
+export function parseCsvLine(line: string, delimiter = ','): string[] {
+  const cells: string[] = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+    if (ch === delimiter && !inQuotes) {
+      cells.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+export function getEventSessionQuotas(content: any, minCount = 2): Array<number | null> {
+  const stored = Array.isArray(content?.sessionQuotas) ? content.sessionQuotas : [];
+  const count = Math.max(minCount, stored.length, 2);
+  return Array.from({ length: count }, (_, idx) => {
+    const raw = stored[idx];
+    if (raw === null || raw === undefined || raw === '') return null;
+    const num = Number(raw);
+    return Number.isFinite(num) && num > 0 ? Math.round(num) : null;
+  });
+}
+
 export function getEventGroupKey(index: number): GuestEventGroup {
   if (index >= 0 && index < 26) {
     return `event_${String.fromCharCode(97 + index)}`;
@@ -530,6 +583,8 @@ export interface GuestEventOption {
   code: string;
   label: string;
   shortLabel: string;
+  scheduleText: string;
+  quota: number | null;
   eventIndices: number[];
 }
 
@@ -550,8 +605,9 @@ function resolveSessionLabelList(
  * Events sharing the same non-empty custom session label are grouped together automatically.
  */
 export function buildGuestEventOptions(
-  events: Array<{ event_name?: string; start_time?: string }>,
-  labelsOrLegacy?: string[] | LegacyEventLabels
+  events: Array<{ event_name?: string; start_time?: string; end_time?: string }>,
+  labelsOrLegacy?: string[] | LegacyEventLabels,
+  quotas?: Array<number | null>
 ): GuestEventOption[] {
   const labels = resolveSessionLabelList(labelsOrLegacy, events.length);
   const safeEvents = events.length > 0 ? events : [{}, {}];
@@ -591,6 +647,23 @@ export function buildGuestEventOptions(
       .map((idx) => String(safeEvents[idx]?.start_time || '').trim())
       .filter(Boolean)
       .join(', ');
+    const scheduleText = Array.from(
+      new Set(
+        group.eventIndices
+          .map((idx) => {
+            const start = String(safeEvents[idx]?.start_time || '').trim();
+            const end = String(safeEvents[idx]?.end_time || '').trim();
+            if (!start) return '';
+            return end ? `${start} - ${end}` : start;
+          })
+          .filter(Boolean)
+      )
+    ).join(', ');
+    const groupQuota = Array.isArray(quotas)
+      ? group.eventIndices
+          .map((idx) => quotas[idx])
+          .find((q): q is number => typeof q === 'number' && Number.isFinite(q) && q > 0) ?? null
+      : null;
     const shortLabel = group.customLabel || (evNames[0] ? `${group.code}: ${evNames[0]}` : group.code);
     const firstEvName = String(primaryEv?.event_name || '').trim();
     const joinedNames = evNames.join(' + ');
@@ -605,6 +678,8 @@ export function buildGuestEventOptions(
       code: group.code,
       label,
       shortLabel,
+      scheduleText,
+      quota: groupQuota,
       eventIndices: group.eventIndices
     };
   });
@@ -659,5 +734,76 @@ export function normalizeEventGroup(
   }
 
   return fallbackValue;
+}
+
+export interface SessionSummaryStat {
+  value: GuestEventGroup;
+  shortLabel: string;
+  scheduleText: string;
+  quota: number | null;
+  invitedCount: number;
+  sentCount: number;
+  openedCount: number;
+  attendingRsvps: number;
+  attendingPax: number;
+  declinedRsvps: number;
+  tentativeRsvps: number;
+  totalRsvps: number;
+}
+
+/**
+ * Aggregates invited counts, send/open progress, and RSVP pax counts per session option.
+ */
+export function buildSessionRsvpSummary(
+  eventOptions: GuestEventOption[],
+  sentInvitations: Array<{ eventGroup?: string | null; sentAt?: string | null; openedAt?: string | null }>,
+  rsvps: Array<{ eventGroup?: string | null; attendanceStatus?: string; guestCount?: number }>
+): SessionSummaryStat[] {
+  const defaultGroup = eventOptions[0]?.value || 'event_a';
+  const buckets = new Map<string, SessionSummaryStat>();
+
+  for (const opt of eventOptions) {
+    buckets.set(opt.value, {
+      value: opt.value,
+      shortLabel: opt.shortLabel,
+      scheduleText: opt.scheduleText,
+      quota: opt.quota,
+      invitedCount: 0,
+      sentCount: 0,
+      openedCount: 0,
+      attendingRsvps: 0,
+      attendingPax: 0,
+      declinedRsvps: 0,
+      tentativeRsvps: 0,
+      totalRsvps: 0
+    });
+  }
+
+  for (const guest of sentInvitations || []) {
+    const key = guest.eventGroup && buckets.has(guest.eventGroup) ? guest.eventGroup : defaultGroup;
+    const stat = buckets.get(key);
+    if (!stat) continue;
+    stat.invitedCount += 1;
+    if (guest.sentAt || guest.openedAt) stat.sentCount += 1;
+    if (guest.openedAt) stat.openedCount += 1;
+  }
+
+  for (const rsvp of rsvps || []) {
+    const key = rsvp.eventGroup && buckets.has(rsvp.eventGroup) ? rsvp.eventGroup : defaultGroup;
+    const stat = buckets.get(key);
+    if (!stat) continue;
+    stat.totalRsvps += 1;
+    const status = String(rsvp.attendanceStatus || '').toLowerCase();
+    if (status === 'attending') {
+      stat.attendingRsvps += 1;
+      stat.attendingPax += Number(rsvp.guestCount || 0) || 0;
+    } else if (status === 'declined') {
+      stat.declinedRsvps += 1;
+    } else {
+      stat.tentativeRsvps += 1;
+    }
+  }
+
+  return Array.from(buckets.values());
 }
 

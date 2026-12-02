@@ -6,6 +6,7 @@ import { jsonResponse } from '../utils/http';
 import { getSessionFromCookies } from '../utils/session';
 import { constantTimeEqual } from '../utils/token';
 import { formatSafeExternalUrl, hashPasswordSHA256 } from '../utils/security';
+import { isMissingColumnError } from '../utils/template-helpers';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
 import { logActivity } from './activity-log';
 import { captureRevisionSnapshot } from './revision';
@@ -106,7 +107,9 @@ const SETTINGS_FLAG_FIELDS: Array<{ column: string; keys: string[]; defaultValue
   { column: 'share_enabled', keys: ['shareEnabled', 'share_enabled'], defaultValue: true },
   { column: 'view_counter_enabled', keys: ['viewCounterEnabled', 'view_counter_enabled'], defaultValue: true },
   { column: 'maintenance_mode', keys: ['maintenanceMode', 'maintenance_mode'], defaultValue: false },
-  { column: 'password_protection_enabled', keys: ['passwordProtectionEnabled', 'password_protection_enabled'], defaultValue: false }
+  { column: 'password_protection_enabled', keys: ['passwordProtectionEnabled', 'password_protection_enabled'], defaultValue: false },
+  { column: 'double_event_enabled', keys: ['doubleEventEnabled', 'double_event_enabled'], defaultValue: false },
+  { column: 'private_guest_only', keys: ['privateGuestOnly', 'private_guest_only'], defaultValue: false }
 ];
 
 const INSTAGRAM_CONTENT_KEYS = ['instagramUrl', 'groomInstagramUrl', 'brideInstagramUrl'];
@@ -380,7 +383,8 @@ function normalizeGalleryUrls(rawGallery: any[]): string[] {
     .filter(Boolean);
 }
 
-function selectPrimaryEvent(events: InvitationEventInput[]): InvitationEventInput | undefined {
+function selectPrimaryEvent(events: InvitationEventInput[], doubleEventEnabled = false): InvitationEventInput | undefined {
+  if (doubleEventEnabled) return events[0];
   const firstDay = events[0]?.date ? events[0].date.slice(0, 10) : '';
   const isMultiDay = events.length > 1 && events.some((e) => e.date.slice(0, 10) !== firstDay);
   if (!isMultiDay) return events[0];
@@ -635,7 +639,8 @@ export async function createAdminInvitation(
     ];
   }
 
-  const primaryEvent = selectPrimaryEvent(events)!;
+  const doubleEventFlag = pickFrom([settingsSrc, body], 'doubleEventEnabled', 'double_event_enabled');
+  const primaryEvent = selectPrimaryEvent(events, Boolean(doubleEventFlag))!;
   const weddingDate = primaryEvent.date;
   const venueName = String(pickFrom(sources, 'venueName', 'venue_name') ?? primaryEvent.venueName ?? '').trim();
   const venueAddress = String(pickFrom(sources, 'venueAddress', 'venue_address') || primaryEvent.venueAddress || '').trim();
@@ -751,7 +756,14 @@ export async function createAdminInvitation(
       settingsInsert.wa_templates = waTemplates;
     }
 
-    const { error: settingsError } = await adminSupabase.from('invitation_settings').insert(settingsInsert);
+    let { error: settingsError } = await adminSupabase.from('invitation_settings').insert(settingsInsert);
+    if (settingsError && isMissingColumnError(settingsError, ['double_event_enabled', 'private_guest_only'])) {
+      if (settingsInsert.double_event_enabled || settingsInsert.private_guest_only) {
+        throw new AdminApiError(400, 'Kolom double_event_enabled / private_guest_only belum tersedia di Supabase.');
+      }
+      const { double_event_enabled: _d, private_guest_only: _p, ...legacySettingsInsert } = settingsInsert;
+      ({ error: settingsError } = await adminSupabase.from('invitation_settings').insert(legacySettingsInsert));
+    }
     if (settingsError) throw toDashboardError(settingsError, 'Failed to create invitation settings.');
 
     await replaceWeddingEvents(adminSupabase, wedding.id, events);
@@ -891,6 +903,11 @@ export async function patchAdminInvitation(
   const resultingStatus = (weddingPatch.status || wedding.status) as WeddingStatus;
   const isPublished = resultingStatus === 'published';
 
+  const incomingDoubleEvent = pickFrom(settingsSources, 'doubleEventEnabled', 'double_event_enabled');
+  const effectiveDoubleEvent = typeof incomingDoubleEvent === 'boolean'
+    ? incomingDoubleEvent
+    : Boolean((currentSettings as any).double_event_enabled);
+
   let normalizedEvents: InvitationEventInput[] | null = null;
   const rawEvents = pick(body, 'events');
   if (rawEvents !== undefined) {
@@ -898,7 +915,7 @@ export async function patchAdminInvitation(
       throw new AdminApiError(400, 'events must be a non-empty array.');
     }
     normalizedEvents = normalizeEvents(rawEvents, isPublished);
-    const primary = selectPrimaryEvent(normalizedEvents)!;
+    const primary = selectPrimaryEvent(normalizedEvents, effectiveDoubleEvent)!;
     if (weddingPatch.wedding_date === undefined) weddingPatch.wedding_date = primary.date;
     if (weddingPatch.venue_address === undefined && primary.venueAddress) weddingPatch.venue_address = primary.venueAddress;
     if (weddingPatch.maps_url === undefined && primary.mapsUrl) weddingPatch.maps_url = primary.mapsUrl;
@@ -980,10 +997,24 @@ export async function patchAdminInvitation(
   }
 
   if (Object.keys(settingsPatch).length > 0) {
-    const { error } = await adminSupabase
+    let { error } = await adminSupabase
       .from('invitation_settings')
       .update(settingsPatch)
       .eq('wedding_id', wedding.id);
+    if (error && isMissingColumnError(error, ['double_event_enabled', 'private_guest_only'])) {
+      if (settingsPatch.double_event_enabled || settingsPatch.private_guest_only) {
+        throw new AdminApiError(400, 'Kolom double_event_enabled / private_guest_only belum tersedia di Supabase.');
+      }
+      const { double_event_enabled: _d, private_guest_only: _p, ...legacyPatch } = settingsPatch;
+      if (Object.keys(legacyPatch).length > 0) {
+        ({ error } = await adminSupabase
+          .from('invitation_settings')
+          .update(legacyPatch)
+          .eq('wedding_id', wedding.id));
+      } else {
+        error = null;
+      }
+    }
     if (error) throw toDashboardError(error, 'Failed to update invitation settings.');
   }
 

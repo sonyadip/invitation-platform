@@ -9,7 +9,9 @@ import {
   getEventSessionLabels,
   isMissingColumnError,
   normalizeEventGroup,
-  normalizeGuestNameKey
+  normalizeGuestNameKey,
+  normalizeIndonesianPhone,
+  type GuestEventOption
 } from '../../utils/template-helpers';
 
 export const prerender = false;
@@ -17,7 +19,29 @@ export const prerender = false;
 export { normalizeGuestNameKey };
 
 const BASE_GUEST_COLS = 'id, guest_name, phone, opened_at, last_opened_at, open_count, created_at';
-const FULL_GUEST_COLS = `${BASE_GUEST_COLS}, event_group`;
+const EVENT_GUEST_COLS = `${BASE_GUEST_COLS}, event_group`;
+const FULL_GUEST_COLS = `${EVENT_GUEST_COLS}, sent_at`;
+
+async function loadWeddingEventOptions(
+  adminSupabase: SupabaseClient<any>,
+  weddingId: string
+): Promise<GuestEventOption[]> {
+  const [{ data: settingsRow }, { data: eventRows }] = await Promise.all([
+    adminSupabase
+      .from('invitation_settings')
+      .select('theme_config')
+      .eq('wedding_id', weddingId)
+      .maybeSingle(),
+    adminSupabase
+      .from('wedding_events')
+      .select('event_name, start_time, end_time')
+      .eq('wedding_id', weddingId)
+      .order('sort_order', { ascending: true })
+  ]);
+  const content = (settingsRow as any)?.theme_config?.content || {};
+  const sessionLabels = getEventSessionLabels(content, eventRows?.length || 0);
+  return buildGuestEventOptions(eventRows || [], sessionLabels);
+}
 
 async function fetchExistingGuestRows(adminSupabase: SupabaseClient<any>, weddingId: string) {
   return fetchAllRows<{ id: string; guest_name: string }>(
@@ -28,7 +52,7 @@ async function fetchExistingGuestRows(adminSupabase: SupabaseClient<any>, weddin
         .eq('wedding_id', weddingId)
         .range(from, to),
     1000,
-    10
+    20
   );
 }
 
@@ -44,6 +68,40 @@ function buildGuestKeySet(rows: Array<{ id: string; guest_name: string }>, exclu
 
 function normalizeGuestDisplayName(name: unknown): string {
   return String(name || '').trim().replace(/\s+/g, ' ');
+}
+
+function stripOptionalKeys<T extends Record<string, any>>(rows: T[], keys: string[]): T[] {
+  return rows.map((row) => {
+    const copy = { ...row };
+    for (const key of keys) delete copy[key];
+    return copy;
+  });
+}
+
+async function runGuestWriteWithFallbacks(
+  exec: (cols: string, stripKeys: string[]) => Promise<{ data: any; error: any }>,
+  hasNonDefaultGroup: boolean
+): Promise<{ data: any; error: any }> {
+  let result = await exec(FULL_GUEST_COLS, []);
+  if (result.error && isMissingColumnError(result.error, ['sent_at', 'guest_name_key'])) {
+    result = await exec(EVENT_GUEST_COLS, ['guest_name_key', 'sent_at']);
+  }
+  if (result.error && isMissingColumnError(result.error, ['event_group'])) {
+    if (hasNonDefaultGroup) {
+      return {
+        data: null,
+        error: new Error('Kolom event_group belum tersedia di database. Jalankan migrasi SQL terlebih dahulu.')
+      };
+    }
+    const retry = await exec(BASE_GUEST_COLS, ['guest_name_key', 'sent_at', 'event_group']);
+    if (!retry.error && retry.data) {
+      retry.data = Array.isArray(retry.data)
+        ? retry.data.map((row: any) => ({ ...row, event_group: 'event_a' }))
+        : { ...retry.data, event_group: 'event_a' };
+    }
+    return retry;
+  }
+  return result;
 }
 
 export const POST: APIRoute = async ({ request, cookies, locals }) => {
@@ -68,6 +126,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
 
     const existingRows = await fetchExistingGuestRows(adminSupabase, weddingId);
     const existingKeys = buildGuestKeySet(existingRows);
+    const eventOptions = await loadWeddingEventOptions(adminSupabase, weddingId);
 
     if (Array.isArray(guests) && guests.length > 0) {
       const validGuests = guests.filter((g: any) => g && g.name && String(g.name).trim());
@@ -75,23 +134,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
         return jsonResponse({ error: 'Tidak ada data tamu valid untuk diimpor.' }, 400);
       }
 
-      const [{ data: settingsRow }, { data: eventRows }] = await Promise.all([
-        adminSupabase
-          .from('invitation_settings')
-          .select('theme_config')
-          .eq('wedding_id', weddingId)
-          .maybeSingle(),
-        adminSupabase
-          .from('wedding_events')
-          .select('event_name, start_time')
-          .eq('wedding_id', weddingId)
-          .order('sort_order', { ascending: true })
-      ]);
-      const content = (settingsRow as any)?.theme_config?.content || {};
-      const sessionLabels = getEventSessionLabels(content, eventRows?.length || 0);
-      const eventOptions = buildGuestEventOptions(eventRows || [], sessionLabels);
-
-      const uniqueGuests: Array<{ name: string; phone: string | null; eventGroup: string }> = [];
+      const uniqueGuests: Array<{ name: string; key: string; phone: string | null; eventGroup: string }> = [];
       let skippedDuplicates = 0;
 
       for (const g of validGuests) {
@@ -102,9 +145,11 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
           continue;
         }
         existingKeys.add(key);
+        const normalizedPhone = normalizeIndonesianPhone(g.phone);
         uniqueGuests.push({
           name: cleanName,
-          phone: g.phone ? String(g.phone).trim() : null,
+          key,
+          phone: normalizedPhone || null,
           eventGroup: normalizeEventGroup(g.eventGroup ?? g.event ?? g.session, eventOptions)
         });
       }
@@ -120,34 +165,38 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
         );
       }
 
-      const { data: allPastViews } = await adminSupabase
-        .from('invitation_views')
-        .select('guest_name, created_at')
-        .eq('wedding_id', weddingId)
-        .not('guest_name', 'is', null)
-        .order('created_at', { ascending: true })
-        .limit(500);
+      const allPastViews = await fetchAllRows<any>(
+        (from, to) =>
+          adminSupabase
+            .from('invitation_views')
+            .select('guest_name, created_at')
+            .eq('wedding_id', weddingId)
+            .not('guest_name', 'is', null)
+            .order('created_at', { ascending: true })
+            .range(from, to),
+        1000,
+        10
+      );
 
       const pastViewsMap = new Map<string, { first: string; last: string; count: number }>();
-      if (allPastViews) {
-        for (const pv of allPastViews) {
-          const key = normalizeGuestNameKey(pv.guest_name);
-          if (!key) continue;
-          const existing = pastViewsMap.get(key);
-          if (!existing) {
-            pastViewsMap.set(key, { first: pv.created_at, last: pv.created_at, count: 1 });
-          } else {
-            existing.last = pv.created_at;
-            existing.count += 1;
-          }
+      for (const pv of allPastViews) {
+        const key = normalizeGuestNameKey(pv.guest_name);
+        if (!key) continue;
+        const existing = pastViewsMap.get(key);
+        if (!existing) {
+          pastViewsMap.set(key, { first: pv.created_at, last: pv.created_at, count: 1 });
+        } else {
+          existing.last = pv.created_at;
+          existing.count += 1;
         }
       }
 
       const recordsToInsert = uniqueGuests.map((g) => {
-        const past = pastViewsMap.get(normalizeGuestNameKey(g.name));
+        const past = pastViewsMap.get(g.key);
         return {
           wedding_id: weddingId,
           guest_name: g.name,
+          guest_name_key: g.key,
           phone: g.phone,
           event_group: g.eventGroup,
           opened_at: past ? past.first : null,
@@ -156,25 +205,20 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
         };
       });
 
-      let { data, error } = await adminSupabase
-        .from('sent_invitations')
-        .insert(recordsToInsert)
-        .select(FULL_GUEST_COLS);
+      const hasNonDefault = uniqueGuests.some((g) => g.eventGroup !== 'event_a');
+      const { data, error } = await runGuestWriteWithFallbacks(
+        (cols, stripKeys) =>
+          adminSupabase
+            .from('sent_invitations')
+            .insert(stripOptionalKeys(recordsToInsert, stripKeys))
+            .select(cols) as any,
+        hasNonDefault
+      );
 
-      if (error && isMissingColumnError(error, ['event_group'])) {
-        if (uniqueGuests.some((g) => g.eventGroup !== 'event_a')) {
-          return jsonResponse(
-            { error: 'Kolom event_group belum tersedia di database. Jalankan migrasi SQL terlebih dahulu.' },
-            400
-          );
-        }
-        const legacyRecords = recordsToInsert.map(({ event_group: _eg, ...rest }) => rest);
-        const retry = await adminSupabase.from('sent_invitations').insert(legacyRecords).select(BASE_GUEST_COLS);
-        data = retry.data?.map((row: any) => ({ ...row, event_group: 'event_a' })) ?? null;
-        error = retry.error;
+      if (error) {
+        if (error.message?.includes('event_group')) return jsonResponse({ error: error.message }, 400);
+        throw error;
       }
-
-      if (error) throw error;
 
       const insertedItems = data || [];
       const message = skippedDuplicates > 0
@@ -202,7 +246,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
       );
     }
 
-    const resolvedEventGroup = normalizeEventGroup(eventGroup);
+    const resolvedEventGroup = normalizeEventGroup(eventGroup, eventOptions);
     const escapedName = cleanName.replace(/[\\%_]/g, '\\$&');
     const { data: pastViews } = await adminSupabase
       .from('invitation_views')
@@ -222,40 +266,32 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
       openCount = pastViews.length;
     }
 
+    const normalizedPhone = normalizeIndonesianPhone(phone);
     const insertPayload = {
       wedding_id: weddingId,
       guest_name: cleanName,
-      phone: phone ? String(phone).trim() : null,
+      guest_name_key: guestKey,
+      phone: normalizedPhone || null,
       event_group: resolvedEventGroup,
       opened_at: openedAt,
       last_opened_at: lastOpenedAt,
       open_count: openCount
     };
 
-    let { data, error } = await adminSupabase
-      .from('sent_invitations')
-      .insert(insertPayload)
-      .select(FULL_GUEST_COLS)
-      .single();
+    const { data, error } = await runGuestWriteWithFallbacks(
+      (cols, stripKeys) =>
+        adminSupabase
+          .from('sent_invitations')
+          .insert(stripOptionalKeys([insertPayload], stripKeys)[0])
+          .select(cols)
+          .single() as any,
+      resolvedEventGroup !== 'event_a'
+    );
 
-    if (error && isMissingColumnError(error, ['event_group'])) {
-      if (resolvedEventGroup !== 'event_a') {
-        return jsonResponse(
-          { error: 'Kolom event_group belum tersedia di database. Jalankan migrasi SQL terlebih dahulu.' },
-          400
-        );
-      }
-      const { event_group: _eg, ...legacyPayload } = insertPayload;
-      const retry = await adminSupabase
-        .from('sent_invitations')
-        .insert(legacyPayload)
-        .select(BASE_GUEST_COLS)
-        .single();
-      data = retry.data ? { ...(retry.data as any), event_group: 'event_a' } : null;
-      error = retry.error;
+    if (error) {
+      if (error.message?.includes('event_group')) return jsonResponse({ error: error.message }, 400);
+      throw error;
     }
-
-    if (error) throw error;
 
     return jsonResponse({
       success: true,
@@ -276,8 +312,83 @@ export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
     }
 
     const payload = await request.json();
-    const { id, name, phone, eventGroup } = payload;
+    const { action, id, ids, weddingId, name, phone, eventGroup } = payload;
+    const adminSupabase = await getSupabaseAdmin(locals.runtime?.env);
 
+    // 1. Mark one or more guests as sent (records sent_at once, never blocks if column not migrated yet)
+    if (action === 'mark_sent') {
+      const targetIds = Array.isArray(ids) ? ids.filter(Boolean) : (id ? [id] : []);
+      if (targetIds.length === 0) {
+        return jsonResponse({ error: 'id or ids required' }, 400);
+      }
+      const { data: targetRows, error: lookupErr } = await adminSupabase
+        .from('sent_invitations')
+        .select('id, wedding_id')
+        .in('id', targetIds);
+      if (lookupErr || !targetRows?.length) {
+        return jsonResponse({ error: 'Tamu tidak ditemukan.' }, 404);
+      }
+      const weddingIds = Array.from(new Set(targetRows.map((r: any) => r.wedding_id)));
+      for (const wid of weddingIds) {
+        if (!(await hasWeddingWriteAccess(adminSupabase, session, wid))) {
+          return jsonResponse({ error: 'Forbidden: Anda tidak memiliki akses ke data tamu ini.' }, 403);
+        }
+      }
+      const nowIso = new Date().toISOString();
+      const { data: updatedRows, error: sentErr } = await adminSupabase
+        .from('sent_invitations')
+        .update({ sent_at: nowIso })
+        .in('id', targetIds)
+        .is('sent_at', null)
+        .select('id, sent_at');
+
+      if (sentErr && isMissingColumnError(sentErr, ['sent_at'])) {
+        return jsonResponse({ success: true, items: [], schemaSkipped: true });
+      }
+      if (sentErr) throw sentErr;
+      return jsonResponse({ success: true, items: updatedRows || [], sentAt: nowIso });
+    }
+
+    // 2. Bulk session update for selected guests
+    if (action === 'bulk_event' || (Array.isArray(ids) && ids.length > 0)) {
+      const targetIds = Array.isArray(ids) ? ids.filter(Boolean) : [];
+      if (!weddingId || targetIds.length === 0) {
+        return jsonResponse({ error: 'weddingId and ids are required' }, 400);
+      }
+      if (!(await hasWeddingWriteAccess(adminSupabase, session, weddingId))) {
+        return jsonResponse({ error: 'Forbidden: Anda tidak memiliki akses ke data tamu ini.' }, 403);
+      }
+      const eventOptions = await loadWeddingEventOptions(adminSupabase, weddingId);
+      const resolvedEventGroup = normalizeEventGroup(eventGroup, eventOptions);
+      const { data, error } = await runGuestWriteWithFallbacks(
+        (cols, stripKeys) => {
+          if (stripKeys.includes('event_group')) {
+            return Promise.resolve({
+              data: null,
+              error: { code: '42703', message: 'column event_group does not exist' }
+            });
+          }
+          return adminSupabase
+            .from('sent_invitations')
+            .update({ event_group: resolvedEventGroup })
+            .eq('wedding_id', weddingId)
+            .in('id', targetIds)
+            .select(cols) as any;
+        },
+        resolvedEventGroup !== 'event_a'
+      );
+      if (error) {
+        if (error.message?.includes('event_group')) return jsonResponse({ error: error.message }, 400);
+        throw error;
+      }
+      return jsonResponse({
+        success: true,
+        message: `${(data || []).length} tamu berhasil dipindahkan sesinya.`,
+        items: data || []
+      });
+    }
+
+    // 3. Single guest update
     if (!id) {
       return jsonResponse({ error: 'id is required' }, 400);
     }
@@ -287,7 +398,6 @@ export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
       return jsonResponse({ error: 'Nama tamu tidak boleh kosong.' }, 400);
     }
 
-    const adminSupabase = await getSupabaseAdmin(locals.runtime?.env);
     const { data: guestRecord, error: lookupError } = await adminSupabase
       .from('sent_invitations')
       .select('id, wedding_id')
@@ -303,48 +413,43 @@ export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
       return jsonResponse({ error: 'Forbidden: Anda tidak memiliki akses ke data tamu ini.' }, 403);
     }
 
-    const existingRows = await fetchExistingGuestRows(adminSupabase, guestRecord.wedding_id);
+    const [existingRows, eventOptions] = await Promise.all([
+      fetchExistingGuestRows(adminSupabase, guestRecord.wedding_id),
+      loadWeddingEventOptions(adminSupabase, guestRecord.wedding_id)
+    ]);
     const otherKeys = buildGuestKeySet(existingRows, guestRecord.id);
-    if (otherKeys.has(normalizeGuestNameKey(cleanName))) {
+    const guestKey = normalizeGuestNameKey(cleanName);
+    if (otherKeys.has(guestKey)) {
       return jsonResponse(
         { error: `Nama tamu "${cleanName}" sudah terdaftar dalam daftar.`, duplicate: true },
         409
       );
     }
 
-    const resolvedEventGroup = normalizeEventGroup(eventGroup);
+    const resolvedEventGroup = normalizeEventGroup(eventGroup, eventOptions);
+    const normalizedPhone = normalizeIndonesianPhone(phone);
     const updatePayload = {
       guest_name: cleanName,
-      phone: phone ? String(phone).trim() : null,
+      guest_name_key: guestKey,
+      phone: normalizedPhone || null,
       event_group: resolvedEventGroup
     };
 
-    let { data, error } = await adminSupabase
-      .from('sent_invitations')
-      .update(updatePayload)
-      .eq('id', id)
-      .select(FULL_GUEST_COLS)
-      .single();
+    const { data, error } = await runGuestWriteWithFallbacks(
+      (cols, stripKeys) =>
+        adminSupabase
+          .from('sent_invitations')
+          .update(stripOptionalKeys([updatePayload], stripKeys)[0])
+          .eq('id', id)
+          .select(cols)
+          .single() as any,
+      resolvedEventGroup !== 'event_a'
+    );
 
-    if (error && isMissingColumnError(error, ['event_group'])) {
-      if (resolvedEventGroup !== 'event_a') {
-        return jsonResponse(
-          { error: 'Kolom event_group belum tersedia di database. Jalankan migrasi SQL terlebih dahulu.' },
-          400
-        );
-      }
-      const { event_group: _eg, ...legacyUpdate } = updatePayload;
-      const retry = await adminSupabase
-        .from('sent_invitations')
-        .update(legacyUpdate)
-        .eq('id', id)
-        .select(BASE_GUEST_COLS)
-        .single();
-      data = retry.data ? { ...(retry.data as any), event_group: 'event_a' } : null;
-      error = retry.error;
+    if (error) {
+      if (error.message?.includes('event_group')) return jsonResponse({ error: error.message }, 400);
+      throw error;
     }
-
-    if (error) throw error;
 
     return jsonResponse({
       success: true,

@@ -2,7 +2,7 @@
 import FontLoader from "../components/common/FontLoader.astro";
 import GoogleAnalytics from "../components/common/GoogleAnalytics.astro";
 import "../styles/global.scss";
-import type { Wedding, InvitationSettings } from "../types";
+import type { Wedding, InvitationSettings, WeddingEvent } from "../types";
 import { resolveInvitationSeo } from "../utils/template-helpers";
 
 interface Props {
@@ -10,6 +10,7 @@ interface Props {
   description?: string;
   wedding: Wedding;
   settings: InvitationSettings;
+  events?: WeddingEvent[];
   to?: string | null;
   templateClass?: string;
   image?: string;
@@ -17,11 +18,12 @@ interface Props {
   styleUrl?: string;
 }
 
-const { title, description: customDescription, wedding, settings, to, templateClass, image, themeColor: customThemeColor, styleUrl } = Astro.props;
+const { title, description: customDescription, wedding, settings, events, to, templateClass, image, themeColor: customThemeColor, styleUrl } = Astro.props;
 
 const seo = resolveInvitationSeo({
   wedding,
   settings,
+  events,
   title,
   description: customDescription,
   templateClass
@@ -84,7 +86,7 @@ const customCss = settings.theme_config?.customCss?.replace(/<\/?style[^>]*>?/gi
     <title>{docTitle}</title>
     <meta name="title" content={docTitle} />
     <meta name="description" content={description} />
-    <meta name="robots" content={isAdsPreview ? "noindex, nofollow" : "index, follow, max-image-preview:large"} />
+    <meta name="robots" content={(isAdsPreview || settings.private_guest_only) ? "noindex, nofollow" : "index, follow, max-image-preview:large"} />
     <link rel="canonical" href={Astro.url.href} />
     <meta property="og:locale" content="id_ID" />
 

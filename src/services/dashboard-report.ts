@@ -1,7 +1,14 @@
 import { supabase, fetchAllRows } from '../lib/supabase';
 import { getSupabaseAdmin } from '../lib/supabase-admin';
 import type { GuestEventGroup, LoveStoryItem } from '../types';
-import { decodeHtmlEntities, isMissingColumnError, normalizeEventGroup } from '../utils/template-helpers';
+import {
+  buildGuestEventOptions,
+  decodeHtmlEntities,
+  getEventSessionLabels,
+  isMissingColumnError,
+  normalizeEventGroup,
+  normalizeGuestNameKey
+} from '../utils/template-helpers';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
 
 export interface SlugReport {
@@ -155,6 +162,7 @@ export interface SlugReportDetail {
     guestName: string;
     attendanceStatus: string;
     guestCount: number;
+    eventGroup: GuestEventGroup | null;
     message: string | null;
     createdAt: string;
   }>;
@@ -163,6 +171,7 @@ export interface SlugReportDetail {
     guestName: string;
     phone: string | null;
     eventGroup: GuestEventGroup;
+    sentAt: string | null;
     openedAt: string | null;
     lastOpenedAt: string | null;
     openCount: number;
@@ -496,6 +505,77 @@ export async function getSlugReportDetail(
 
   let schemaMissingGuestEvents = false;
 
+  const fetchReportRsvps = async (): Promise<any[]> => {
+    if (!includeRsvps) return [];
+    const { data, error } = await supabase
+      .from('rsvps')
+      .select('id, guest_name, attendance_status, guest_count, event_group, message, created_at')
+      .eq('wedding_id', wedding.id)
+      .order('created_at', { ascending: false })
+      .limit(1000);
+    if (error && isMissingColumnError(error, ['event_group'])) {
+      const retry = await supabase
+        .from('rsvps')
+        .select('id, guest_name, attendance_status, guest_count, message, created_at')
+        .eq('wedding_id', wedding.id)
+        .order('created_at', { ascending: false })
+        .limit(1000);
+      return retry.data || [];
+    }
+    return data || [];
+  };
+
+  const fetchAllSentGuests = async (): Promise<{ data: any[]; missingEventCols: boolean }> => {
+    if (!includeSentInvitations || !adminSupabase) return { data: [], missingEventCols: false };
+    try {
+      const rows = await fetchAllRows<any>(
+        (from, to) =>
+          adminSupabase
+            .from('sent_invitations')
+            .select('id, guest_name, phone, event_group, sent_at, opened_at, last_opened_at, open_count, created_at')
+            .eq('wedding_id', wedding.id)
+            .order('created_at', { ascending: false })
+            .range(from, to),
+        1000,
+        20
+      );
+      return { data: rows, missingEventCols: false };
+    } catch (error) {
+      if (isMissingColumnError(error, ['sent_at'])) {
+        try {
+          const rows = await fetchAllRows<any>(
+            (from, to) =>
+              adminSupabase
+                .from('sent_invitations')
+                .select('id, guest_name, phone, event_group, opened_at, last_opened_at, open_count, created_at')
+                .eq('wedding_id', wedding.id)
+                .order('created_at', { ascending: false })
+                .range(from, to),
+            1000,
+            20
+          );
+          return { data: rows, missingEventCols: false };
+        } catch (innerErr) {
+          if (!isMissingColumnError(innerErr, ['event_group'])) throw innerErr;
+        }
+      } else if (!isMissingColumnError(error, ['event_group'])) {
+        throw error;
+      }
+      const fallbackRows = await fetchAllRows<any>(
+        (from, to) =>
+          adminSupabase
+            .from('sent_invitations')
+            .select('id, guest_name, phone, opened_at, last_opened_at, open_count, created_at')
+            .eq('wedding_id', wedding.id)
+            .order('created_at', { ascending: false })
+            .range(from, to),
+        1000,
+        20
+      );
+      return { data: fallbackRows, missingEventCols: true };
+    }
+  };
+
   const [initialSettingsRes, domainsRes, eventsRes, galleryRes, giftsRes, rsvps] = await Promise.all([
     supabase
       .from('invitation_settings')
@@ -523,15 +603,7 @@ export async function getSlugReportDetail(
       .select('bank_name, account_number, account_name, qris_url')
       .eq('wedding_id', wedding.id)
       .order('sort_order', { ascending: true }),
-    includeRsvps
-      ? supabase
-          .from('rsvps')
-          .select('id, guest_name, attendance_status, guest_count, message, created_at')
-          .eq('wedding_id', wedding.id)
-          .order('created_at', { ascending: false })
-          .limit(500)
-          .then(res => res.data || [])
-      : Promise.resolve([])
+    fetchReportRsvps()
   ]);
 
   let settingsRes = initialSettingsRes as any;
@@ -548,7 +620,7 @@ export async function getSlugReportDetail(
 
   const [
     viewsRes,
-    initialRawGuestsRes,
+    sentGuestsResult,
     trackedEventsRes,
     viewsBreakdownRes
   ] = await Promise.all([
@@ -560,14 +632,7 @@ export async function getSlugReportDetail(
           .order('created_at', { ascending: false })
           .limit(10)
       : Promise.resolve(emptyCountRes),
-    includeSentInvitations && adminSupabase
-      ? adminSupabase
-          .from('sent_invitations')
-          .select('id, guest_name, phone, event_group, opened_at, last_opened_at, open_count, created_at')
-          .eq('wedding_id', wedding.id)
-          .order('created_at', { ascending: false })
-          .limit(500)
-      : Promise.resolve({ data: [] as any[], error: null as any }),
+    fetchAllSentGuests(),
     includeAnalytics && adminSupabase
       ? adminSupabase
           .from('invitation_events')
@@ -584,19 +649,12 @@ export async function getSlugReportDetail(
       : Promise.resolve({ data: [] as any[] })
   ]);
 
-  let rawGuestsRes = initialRawGuestsRes as any;
-  if (rawGuestsRes?.error && isMissingColumnError(rawGuestsRes.error, ['event_group']) && includeSentInvitations && adminSupabase) {
+  if (sentGuestsResult.missingEventCols) {
     schemaMissingGuestEvents = true;
-    rawGuestsRes = await adminSupabase
-      .from('sent_invitations')
-      .select('id, guest_name, phone, opened_at, last_opened_at, open_count, created_at')
-      .eq('wedding_id', wedding.id)
-      .order('created_at', { ascending: false })
-      .limit(500);
   }
 
   const recentViews = viewsRes.data || [];
-  const rawGuests: any[] = rawGuestsRes?.data || [];
+  const rawGuests: any[] = sentGuestsResult.data || [];
   const totalViewsCount = viewsRes.count ?? recentViews.length;
   const trackedEvents = trackedEventsRes.data || [];
   const totalEventsCount = trackedEventsRes.count ?? trackedEvents.length;
@@ -617,11 +675,19 @@ export async function getSlugReportDetail(
     guestName: decodeHtmlEntities(g.guest_name),
     phone: g.phone || '',
     eventGroup: normalizeEventGroup(g.event_group),
+    sentAt: g.sent_at || null,
     openedAt: g.opened_at || null,
     lastOpenedAt: g.last_opened_at || null,
     openCount: Number(g.open_count || 0),
     createdAt: g.created_at
   }));
+  const guestGroupByKey = new Map<string, GuestEventGroup>();
+  for (const g of sentInvitations) {
+    const key = normalizeGuestNameKey(g.guestName);
+    if (key && !guestGroupByKey.has(key)) {
+      guestGroupByKey.set(key, g.eventGroup);
+    }
+  }
   const isExpired = Boolean(settings?.expiration_date && new Date(settings.expiration_date) < now);
   const attendingCount = rsvps.filter((item) => item.attendance_status === 'attending').length;
   const declinedCount = rsvps.filter((item) => item.attendance_status === 'declined').length;
@@ -768,6 +834,8 @@ export async function getSlugReportDetail(
     isMaintenance: Boolean(settings?.maintenance_mode),
     isExpired,
     passwordProtected: Boolean(settings?.password_protection_enabled),
+    doubleEventEnabled: Boolean(settings?.double_event_enabled),
+    privateGuestOnly: Boolean(settings?.private_guest_only),
     viewCount: totalViewsCount,
     rsvpCount: rsvps.length,
     attendingCount,
@@ -880,14 +948,25 @@ export async function getSlugReportDetail(
       hasQris: Boolean(gift.qris_url),
       qrisUrl: gift.qris_url || ''
     })),
-    rsvps: rsvps.map((rsvp) => ({
-      id: rsvp.id,
-      guestName: decodeHtmlEntities(rsvp.guest_name),
-      attendanceStatus: rsvp.attendance_status,
-      guestCount: Number(rsvp.guest_count || 0),
-      message: decodeHtmlEntities(rsvp.message),
-      createdAt: rsvp.created_at
-    })),
+    rsvps: rsvps.map((rsvp) => {
+      const decodedName = decodeHtmlEntities(rsvp.guest_name);
+      const rawGroup = (rsvp as any).event_group;
+      const doubleEnabled = Boolean(settings?.double_event_enabled);
+      const inferredGroup = doubleEnabled
+        ? (rawGroup
+            ? normalizeEventGroup(rawGroup)
+            : (guestGroupByKey.get(normalizeGuestNameKey(decodedName)) || 'event_a'))
+        : (rawGroup ? normalizeEventGroup(rawGroup) : null);
+      return {
+        id: rsvp.id,
+        guestName: decodedName,
+        attendanceStatus: rsvp.attendance_status,
+        guestCount: Number(rsvp.guest_count || 0),
+        eventGroup: inferredGroup,
+        message: decodeHtmlEntities(rsvp.message),
+        createdAt: rsvp.created_at
+      };
+    }),
     sentInvitations,
     waTemplates,
     dailyViews,

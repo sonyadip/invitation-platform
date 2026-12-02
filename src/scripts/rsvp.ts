@@ -127,8 +127,20 @@ export function renderWishItems(wishesContainer: Element, items: any[], emptySta
   return renderedCount;
 }
 
+function buildWishesApiUrl(weddingId: string, page: number, limit: number): string {
+  const guestName = typeof document !== 'undefined' ? (document.body.dataset.guestName || '').trim() : '';
+  const params = new URLSearchParams({
+    weddingId,
+    page: String(page),
+    limit: String(limit),
+    _: String(Date.now())
+  });
+  if (guestName) params.set('guestName', guestName);
+  return `/api/wishes?${params.toString()}`;
+}
+
 export async function syncWishesFromServer({ weddingId, wishesContainer, emptyState, limit = 4, submittedItem = null, isEnglish = false }: any) {
-  const response = await fetch(`/api/wishes?weddingId=${encodeURIComponent(weddingId)}&page=1&limit=${limit}&_=${Date.now()}`, {
+  const response = await fetch(buildWishesApiUrl(weddingId, 1, limit), {
     cache: 'no-store'
   });
   const result = await response.json();
@@ -226,12 +238,14 @@ export function initRSVPForm(root: Element | Document = document) {
     submitBtn.textContent = isEn ? 'Sending...' : 'Mengirim...';
 
     const formData = new FormData(form);
+    const invitedGuest = document.body.dataset.guestName || '';
     const payload = {
       weddingId: formData.get('weddingId'),
       name: formData.get('name'),
       attendance: formData.get('attendance'),
       count: formData.get('count') || 1,
-      message: formData.get('message')
+      message: formData.get('message'),
+      ...(invitedGuest ? { invitedGuest } : {})
     };
 
     if (!payload.weddingId || !payload.name || !payload.attendance) {
@@ -351,7 +365,7 @@ export function initWishesPagination(root: Element | Document = document) {
     (wishesContainer as HTMLElement).style.pointerEvents = 'none';
 
     try {
-      const response = await fetch(`/api/wishes?weddingId=${encodeURIComponent(weddingId)}&page=${page}&limit=${limit}&_=${Date.now()}`);
+      const response = await fetch(buildWishesApiUrl(weddingId, page, limit));
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || (isEn ? 'Failed to load wishes.' : 'Gagal memuat ucapan.'));
 

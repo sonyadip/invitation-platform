@@ -90,6 +90,7 @@ export interface ThemeConfig {
     eventALabel?: string;
     eventBLabel?: string;
     sessionLabels?: string[];
+    sessionQuotas?: Array<number | null>;
     slugAliases?: Record<string, SlugAliasConfig>;
     [key: string]: any;
   };
@@ -177,6 +178,7 @@ export interface RSVP {
   guest_name: string;
   attendance_status: 'attending' | 'declined' | 'tentative';
   guest_count: number;
+  event_group?: GuestEventGroup | null;
   message: string | null;
   created_at: string;
 }
