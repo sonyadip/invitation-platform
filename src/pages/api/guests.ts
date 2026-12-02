@@ -304,6 +304,50 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
   }
 };
 
+const GUEST_ID_BATCH_SIZE = 100;
+
+async function verifyGuestRowIdsAccess(
+  adminSupabase: SupabaseClient<any>,
+  session: NonNullable<Awaited<ReturnType<typeof getSessionFromCookies>>>,
+  targetIds: string[],
+  expectedWeddingId?: string
+): Promise<{ errorResponse: Response | null; verifiedIds: string[] }> {
+  const verifiedIds: string[] = [];
+  const weddingIds = new Set<string>();
+
+  // Chunk .in() filters to avoid PostgREST URL length limits on large bulk selections.
+  for (let i = 0; i < targetIds.length; i += GUEST_ID_BATCH_SIZE) {
+    const chunk = targetIds.slice(i, i + GUEST_ID_BATCH_SIZE);
+    let query = adminSupabase
+      .from('sent_invitations')
+      .select('id, wedding_id')
+      .in('id', chunk);
+    if (expectedWeddingId) {
+      query = query.eq('wedding_id', expectedWeddingId);
+    }
+    const { data: rows, error } = await query;
+    if (error) throw error;
+    for (const row of rows || []) {
+      verifiedIds.push(String((row as any).id));
+      if ((row as any).wedding_id) weddingIds.add(String((row as any).wedding_id));
+    }
+  }
+
+  if (verifiedIds.length === 0) {
+    return { errorResponse: jsonResponse({ error: 'Tamu tidak ditemukan.' }, 404), verifiedIds: [] };
+  }
+
+  if (session.role !== 'admin') {
+    for (const wid of weddingIds) {
+      if (!(await hasWeddingWriteAccess(adminSupabase, session, wid))) {
+        return { errorResponse: jsonResponse({ error: 'Forbidden: Anda tidak memiliki akses ke data tamu ini.' }, 403), verifiedIds: [] };
+      }
+    }
+  }
+
+  return { errorResponse: null, verifiedIds };
+}
+
 export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
   try {
     const session = locals.session || await getSessionFromCookies(cookies);
@@ -321,32 +365,27 @@ export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
       if (targetIds.length === 0) {
         return jsonResponse({ error: 'id or ids required' }, 400);
       }
-      const { data: targetRows, error: lookupErr } = await adminSupabase
-        .from('sent_invitations')
-        .select('id, wedding_id')
-        .in('id', targetIds);
-      if (lookupErr || !targetRows?.length) {
-        return jsonResponse({ error: 'Tamu tidak ditemukan.' }, 404);
-      }
-      const weddingIds = Array.from(new Set(targetRows.map((r: any) => r.wedding_id)));
-      for (const wid of weddingIds) {
-        if (!(await hasWeddingWriteAccess(adminSupabase, session, wid))) {
-          return jsonResponse({ error: 'Forbidden: Anda tidak memiliki akses ke data tamu ini.' }, 403);
-        }
-      }
-      const nowIso = new Date().toISOString();
-      const { data: updatedRows, error: sentErr } = await adminSupabase
-        .from('sent_invitations')
-        .update({ sent_at: nowIso })
-        .in('id', targetIds)
-        .is('sent_at', null)
-        .select('id, sent_at');
+      const { errorResponse, verifiedIds } = await verifyGuestRowIdsAccess(adminSupabase, session, targetIds);
+      if (errorResponse) return errorResponse;
 
-      if (sentErr && isMissingColumnError(sentErr, ['sent_at'])) {
-        return jsonResponse({ success: true, items: [], schemaSkipped: true });
+      const nowIso = new Date().toISOString();
+      const updatedRows: any[] = [];
+      for (let i = 0; i < verifiedIds.length; i += GUEST_ID_BATCH_SIZE) {
+        const chunk = verifiedIds.slice(i, i + GUEST_ID_BATCH_SIZE);
+        const { data: chunkRows, error: sentErr } = await adminSupabase
+          .from('sent_invitations')
+          .update({ sent_at: nowIso })
+          .in('id', chunk)
+          .is('sent_at', null)
+          .select('id, sent_at');
+
+        if (sentErr && isMissingColumnError(sentErr, ['sent_at'])) {
+          return jsonResponse({ success: true, items: [], schemaSkipped: true });
+        }
+        if (sentErr) throw sentErr;
+        if (chunkRows?.length) updatedRows.push(...chunkRows);
       }
-      if (sentErr) throw sentErr;
-      return jsonResponse({ success: true, items: updatedRows || [], sentAt: nowIso });
+      return jsonResponse({ success: true, items: updatedRows, sentAt: nowIso });
     }
 
     // 2. Bulk session update for selected guests
@@ -360,31 +399,36 @@ export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
       }
       const eventOptions = await loadWeddingEventOptions(adminSupabase, weddingId);
       const resolvedEventGroup = normalizeEventGroup(eventGroup, eventOptions);
-      const { data, error } = await runGuestWriteWithFallbacks(
-        (cols, stripKeys) => {
-          if (stripKeys.includes('event_group')) {
-            return Promise.resolve({
-              data: null,
-              error: { code: '42703', message: 'column event_group does not exist' }
-            });
-          }
-          return adminSupabase
-            .from('sent_invitations')
-            .update({ event_group: resolvedEventGroup })
-            .eq('wedding_id', weddingId)
-            .in('id', targetIds)
-            .select(cols) as any;
-        },
-        resolvedEventGroup !== 'event_a'
-      );
-      if (error) {
-        if (error.message?.includes('event_group')) return jsonResponse({ error: error.message }, 400);
-        throw error;
+      const updatedItems: any[] = [];
+      for (let i = 0; i < targetIds.length; i += GUEST_ID_BATCH_SIZE) {
+        const chunk = targetIds.slice(i, i + GUEST_ID_BATCH_SIZE);
+        const { data, error } = await runGuestWriteWithFallbacks(
+          (cols, stripKeys) => {
+            if (stripKeys.includes('event_group')) {
+              return Promise.resolve({
+                data: null,
+                error: { code: '42703', message: 'column event_group does not exist' }
+              });
+            }
+            return adminSupabase
+              .from('sent_invitations')
+              .update({ event_group: resolvedEventGroup })
+              .eq('wedding_id', weddingId)
+              .in('id', chunk)
+              .select(cols) as any;
+          },
+          resolvedEventGroup !== 'event_a'
+        );
+        if (error) {
+          if (error.message?.includes('event_group')) return jsonResponse({ error: error.message }, 400);
+          throw error;
+        }
+        if (Array.isArray(data)) updatedItems.push(...data);
       }
       return jsonResponse({
         success: true,
-        message: `${(data || []).length} tamu berhasil dipindahkan sesinya.`,
-        items: data || []
+        message: `${updatedItems.length} tamu berhasil dipindahkan sesinya.`,
+        items: updatedItems
       });
     }
 
@@ -470,41 +514,50 @@ export const DELETE: APIRoute = async ({ request, cookies, locals }) => {
     }
 
     const payload = await request.json();
-    const { id } = payload;
+    const { id, ids, weddingId } = payload;
+    const rawIds = Array.isArray(ids) ? ids : (id ? [id] : []);
+    const targetIds = Array.from(new Set(rawIds.map((v: any) => String(v || '').trim()).filter(Boolean)));
 
-    if (!id) {
-      return jsonResponse({ error: 'id is required' }, 400);
+    if (targetIds.length === 0) {
+      return jsonResponse({ error: 'id or ids is required' }, 400);
     }
 
     const adminSupabase = await getSupabaseAdmin(locals.runtime?.env);
-
-    if (session.role !== 'admin') {
-      const { data: guestRecord } = await adminSupabase
-        .from('sent_invitations')
-        .select('wedding_id')
-        .eq('id', id)
-        .single();
-
-      if (!guestRecord) {
-        return jsonResponse({ error: 'Tamu tidak ditemukan.' }, 404);
-      }
-
-      const isAuthorized = await hasWeddingWriteAccess(adminSupabase, session, guestRecord.wedding_id);
+    if (weddingId && session.role !== 'admin') {
+      const isAuthorized = await hasWeddingWriteAccess(adminSupabase, session, weddingId);
       if (!isAuthorized) {
         return jsonResponse({ error: 'Forbidden: Anda tidak memiliki akses untuk menghapus data ini.' }, 403);
       }
     }
 
-    const { error } = await adminSupabase
-      .from('sent_invitations')
-      .delete()
-      .eq('id', id);
+    const { errorResponse, verifiedIds } = await verifyGuestRowIdsAccess(
+      adminSupabase,
+      session,
+      targetIds,
+      weddingId ? String(weddingId) : undefined
+    );
+    if (errorResponse) return errorResponse;
 
-    if (error) throw error;
+    for (let i = 0; i < verifiedIds.length; i += GUEST_ID_BATCH_SIZE) {
+      const chunk = verifiedIds.slice(i, i + GUEST_ID_BATCH_SIZE);
+      let delQuery = adminSupabase
+        .from('sent_invitations')
+        .delete()
+        .in('id', chunk);
+      if (weddingId) {
+        delQuery = delQuery.eq('wedding_id', String(weddingId));
+      }
+      const { error } = await delQuery;
+      if (error) throw error;
+    }
 
     return jsonResponse({
       success: true,
-      message: 'Guest deleted successfully'
+      message: verifiedIds.length > 1
+        ? `${verifiedIds.length} data tamu berhasil dihapus.`
+        : 'Guest deleted successfully',
+      deletedCount: verifiedIds.length,
+      deletedIds: verifiedIds
     });
   } catch (error: any) {
     console.error('Guests API DELETE error:', error);

@@ -79,9 +79,12 @@ const slugOptions = [
     </section>
 
     <section class="bento-card fade-in-bottom animate-on-scroll kirim-right">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 8px; flex-wrap: wrap;">
+      <div class="kirim-right__header">
         <h3 class="bento-card__title" style="margin: 0;">Daftar Tamu</h3>
-        <div style="display: flex; gap: 8px;">
+        <div class="kirim-right__actions">
+          <button type="button" id="toggle-bulk-mode-btn" class="filter-btn filter-btn--outline rsvp-filter-btn rsvp-export-btn" aria-pressed="false">
+            <span class="material-symbols-outlined rsvp-filter-icon">checklist</span> Pilih Masal
+          </button>
           <button id="export-template-btn" class="filter-btn filter-btn--outline rsvp-filter-btn rsvp-export-btn">
             <span class="material-symbols-outlined rsvp-filter-icon">download</span> Template
           </button>
@@ -104,7 +107,7 @@ const slugOptions = [
         </div>
       )}
 
-      <div class="kirim-search">
+      <div class={`kirim-search ${doubleEventEnabled ? 'kirim-search--double' : ''}`}>
         <input class="form-input kirim-search__input" placeholder="Ketik Nama Tamu..." type="text" />
         <input class="form-input kirim-search__input-wa" placeholder="No WA (Opsional)" type="tel" />
         {doubleEventEnabled && (
@@ -116,6 +119,7 @@ const slugOptions = [
         )}
         <button class="kirim-search__btn" title="Tambah Tamu">
           <span class="material-symbols-outlined kirim-search__icon">add</span>
+          {doubleEventEnabled && <span class="kirim-search__btn-label">Tambah Tamu</span>}
         </button>
       </div>
 
@@ -140,7 +144,7 @@ const slugOptions = [
             type="search"
             id="guest-list-search"
             class="form-input kirim-filter-search__input"
-            placeholder="Cari tamu (nama / WA)..."
+            placeholder="Cari nama / WA..."
             autocomplete="off"
           />
         </div>
@@ -162,23 +166,30 @@ const slugOptions = [
         </select>
       </div>
 
-      {doubleEventEnabled && (
-        <div id="kirim-bulk-bar" class="kirim-bulk-bar" hidden>
+      <div id="kirim-bulk-bar" class="kirim-bulk-bar" hidden>
+        <div class="kirim-bulk-bar__left">
           <label class="kirim-bulk-bar__select-all">
             <input type="checkbox" id="kirim-bulk-select-page" />
-            <span><strong id="kirim-bulk-count">0</strong> dipilih</span>
+            <span>Halaman ini (<strong id="kirim-bulk-count">0</strong> dipilih)</span>
           </label>
-          <div class="kirim-bulk-bar__actions">
-            <select id="kirim-bulk-event" class="form-input kirim-bulk-bar__select" aria-label="Pindah Sesi Massal">
-              {eventOptions.map((opt) => (
-                <option value={opt.value}>{opt.shortLabel}</option>
-              ))}
-            </select>
-            <button type="button" id="kirim-bulk-apply" class="kirim-guests__btn-wa">Pindahkan Sesi</button>
-            <button type="button" id="kirim-bulk-clear" class="kirim-guests__btn-copy">Batal</button>
-          </div>
+          <button type="button" id="kirim-bulk-select-all-filtered" class="kirim-bulk-bar__link" hidden></button>
+          <button type="button" id="kirim-bulk-clear" class="kirim-bulk-bar__link" hidden>Bersihkan</button>
         </div>
-      )}
+        <div class="kirim-bulk-bar__actions">
+          {doubleEventEnabled && (
+            <>
+              <select id="kirim-bulk-event" class="form-input kirim-bulk-bar__select" aria-label="Pindah Sesi Massal">
+                {eventOptions.map((opt) => (
+                  <option value={opt.value}>{opt.shortLabel}</option>
+                ))}
+              </select>
+              <button type="button" id="kirim-bulk-apply" class="kirim-guests__btn-wa" disabled>Pindahkan Sesi</button>
+            </>
+          )}
+          <button type="button" id="kirim-bulk-delete" class="kirim-bulk-bar__btn-danger" disabled>Hapus</button>
+          <button type="button" id="kirim-bulk-done" class="kirim-guests__btn-copy">Selesai</button>
+        </div>
+      </div>
 
       <div class="kirim-guests" id="kirim-guests-container">
       </div>
@@ -217,6 +228,7 @@ const slugOptions = [
       let activeEventFilter = 'all';
       let activeSlug = slug;
       let editingGuestId = null;
+      let isBulkMode = false;
       const selectedGuestIds = new Set();
       let filteredData = [...guestsData];
       let currentPage = 1;
@@ -283,19 +295,70 @@ const slugOptions = [
         }).catch(() => {});
       }
 
+      function setBulkMode(active) {
+        isBulkMode = Boolean(active);
+        if (!isBulkMode) {
+          selectedGuestIds.clear();
+        }
+        if (guestsContainer) {
+          guestsContainer.classList.toggle('is-bulk-mode', isBulkMode);
+          if (!isBulkMode) {
+            guestsContainer.querySelectorAll('.kirim-guest-checkbox').forEach((cb) => {
+              cb.checked = false;
+            });
+            guestsContainer.querySelectorAll('.kirim-guests__item.is-selected').forEach((row) => {
+              row.classList.remove('is-selected');
+            });
+          }
+        }
+        const toggleBtn = document.getElementById('toggle-bulk-mode-btn');
+        if (toggleBtn) {
+          toggleBtn.classList.toggle('filter-btn--active', isBulkMode);
+          toggleBtn.classList.toggle('filter-btn--outline', !isBulkMode);
+          toggleBtn.setAttribute('aria-pressed', String(isBulkMode));
+          toggleBtn.innerHTML = isBulkMode
+            ? '<span class="material-symbols-outlined rsvp-filter-icon">check</span> Selesai'
+            : '<span class="material-symbols-outlined rsvp-filter-icon">checklist</span> Pilih Masal';
+        }
+        syncBulkBar();
+      }
+
       function syncBulkBar() {
         const bulkBar = document.getElementById('kirim-bulk-bar');
         const countEl = document.getElementById('kirim-bulk-count');
         const selectAllEl = document.getElementById('kirim-bulk-select-page');
+        const selectAllFilteredBtn = document.getElementById('kirim-bulk-select-all-filtered');
+        const clearBtn = document.getElementById('kirim-bulk-clear');
+        const applyBtn = document.getElementById('kirim-bulk-apply');
+        const eventSelect = document.getElementById('kirim-bulk-event');
+        const deleteBtn = document.getElementById('kirim-bulk-delete');
         if (!bulkBar) return;
+
         const count = selectedGuestIds.size;
-        bulkBar.hidden = count === 0;
+        bulkBar.hidden = !isBulkMode;
         if (countEl) countEl.textContent = String(count);
+
+        const start = (currentPage - 1) * itemsPerPage;
+        const pageItems = filteredData.slice(start, start + itemsPerPage);
         if (selectAllEl) {
-          const start = (currentPage - 1) * itemsPerPage;
-          const pageItems = filteredData.slice(start, start + itemsPerPage);
-          selectAllEl.checked = pageItems.length > 0 && pageItems.every((g) => selectedGuestIds.has(String(g.id)));
+          const allPageSelected = pageItems.length > 0 && pageItems.every((g) => selectedGuestIds.has(String(g.id)));
+          const somePageSelected = pageItems.some((g) => selectedGuestIds.has(String(g.id)));
+          selectAllEl.checked = allPageSelected;
+          selectAllEl.indeterminate = somePageSelected && !allPageSelected;
         }
+        if (selectAllFilteredBtn) {
+          const allFilteredSelected = filteredData.length > 0 && filteredData.every((g) => selectedGuestIds.has(String(g.id)));
+          if (filteredData.length > pageItems.length && !allFilteredSelected) {
+            selectAllFilteredBtn.textContent = `Pilih semua (${filteredData.length})`;
+            selectAllFilteredBtn.hidden = false;
+          } else {
+            selectAllFilteredBtn.hidden = true;
+          }
+        }
+        if (clearBtn) clearBtn.hidden = count === 0;
+        if (applyBtn) applyBtn.disabled = count === 0;
+        if (eventSelect) eventSelect.disabled = count === 0;
+        if (deleteBtn) deleteBtn.disabled = count === 0;
       }
 
       function escapeHtml(str) {
@@ -403,8 +466,9 @@ const slugOptions = [
 
         paginatedData.forEach((guest, i) => {
           const isEditing = editingGuestId !== null && String(editingGuestId) === String(guest.id);
+          const isSelected = !isEditing && selectedGuestIds.has(String(guest.id));
           const newRow = document.createElement('div');
-          newRow.className = `kirim-guests__item ${isEditing ? 'kirim-guests__item--editing' : ''} ${i < paginatedData.length - 1 ? 'kirim-guests__item--bordered' : ''}`;
+          newRow.className = `kirim-guests__item ${isEditing ? 'kirim-guests__item--editing' : ''} ${isSelected ? 'is-selected' : ''} ${i < paginatedData.length - 1 ? 'kirim-guests__item--bordered' : ''}`;
           newRow.dataset.id = guest.id;
 
           if (isEditing) {
@@ -451,9 +515,7 @@ const slugOptions = [
           const addedAtHtml = addedText
             ? `<span class="kirim-guests__created" title="Ditambahkan pada ${escapeHtml(new Date(guest.createdAt).toLocaleString('id-ID', { timeZone: 'Asia/Makassar' }))}">Ditambahkan ${escapeHtml(addedText)}</span>`
             : '';
-          const checkboxHtml = doubleEventEnabled
-            ? `<label class="kirim-select-wrap" title="Pilih untuk pindah sesi massal"><input type="checkbox" class="kirim-guest-checkbox" data-guest-id="${escapeHtml(guest.id)}" ${selectedGuestIds.has(String(guest.id)) ? 'checked' : ''} aria-label="Pilih ${escapeHtml(guest.name)}" /></label>`
-            : '';
+          const checkboxHtml = `<label class="kirim-select-wrap" title="Pilih tamu"><input type="checkbox" class="kirim-guest-checkbox" data-guest-id="${escapeHtml(guest.id)}" ${isSelected ? 'checked' : ''} aria-label="Pilih ${escapeHtml(guest.name)}" /></label>`;
 
           newRow.innerHTML = `
               <div class="kirim-guests__info">
@@ -840,10 +902,26 @@ Om Shanti, Shanti, Shanti, Om.`
         return { rowId: row.dataset.id, guest, text };
       }
 
+      const toggleBulkModeBtn = document.getElementById('toggle-bulk-mode-btn');
       const bulkSelectPage = document.getElementById('kirim-bulk-select-page');
+      const bulkSelectAllFilteredBtn = document.getElementById('kirim-bulk-select-all-filtered');
       const bulkClearBtn = document.getElementById('kirim-bulk-clear');
       const bulkApplyBtn = document.getElementById('kirim-bulk-apply');
+      const bulkDeleteBtn = document.getElementById('kirim-bulk-delete');
+      const bulkDoneBtn = document.getElementById('kirim-bulk-done');
       const bulkEventSelect = document.getElementById('kirim-bulk-event');
+
+      if (toggleBulkModeBtn) {
+        toggleBulkModeBtn.addEventListener('click', () => {
+          setBulkMode(!isBulkMode);
+        });
+      }
+
+      if (bulkDoneBtn) {
+        bulkDoneBtn.addEventListener('click', () => {
+          setBulkMode(false);
+        });
+      }
 
       if (bulkSelectPage) {
         bulkSelectPage.addEventListener('change', () => {
@@ -853,6 +931,13 @@ Om Shanti, Shanti, Shanti, Om.`
             if (bulkSelectPage.checked) selectedGuestIds.add(String(g.id));
             else selectedGuestIds.delete(String(g.id));
           });
+          renderGuests();
+        });
+      }
+
+      if (bulkSelectAllFilteredBtn) {
+        bulkSelectAllFilteredBtn.addEventListener('click', () => {
+          filteredData.forEach((g) => selectedGuestIds.add(String(g.id)));
           renderGuests();
         });
       }
@@ -889,7 +974,7 @@ Om Shanti, Shanti, Shanti, Om.`
                 if (idSet.has(idStr)) return { ...g, eventGroup: nextEventGroup };
                 return g;
               });
-              selectedGuestIds.clear();
+              setBulkMode(false);
               applyFilters();
               renderGuests();
               window.showToast({
@@ -904,6 +989,55 @@ Om Shanti, Shanti, Shanti, Om.`
             window.showToast({ type: 'error', message: 'Terjadi kesalahan jaringan saat memindahkan sesi tamu.' });
           } finally {
             bulkApplyBtn.disabled = false;
+            syncBulkBar();
+          }
+        });
+      }
+
+      if (bulkDeleteBtn) {
+        bulkDeleteBtn.addEventListener('click', async () => {
+          const ids = Array.from(selectedGuestIds);
+          if (ids.length === 0) return;
+
+          const confirmed = await window.showConfirm({
+            title: `Hapus ${ids.length} Tamu Terpilih`,
+            message: `Apakah Anda yakin ingin menghapus ${ids.length} data tamu sekaligus? Tindakan ini tidak dapat dibatalkan.`,
+            confirmText: `Hapus ${ids.length} Tamu`,
+            cancelText: 'Batal',
+            variant: 'danger',
+            icon: 'delete'
+          });
+          if (!confirmed) return;
+
+          bulkDeleteBtn.disabled = true;
+          try {
+            const res = await fetch('/api/guests', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ weddingId, ids })
+            });
+            const result = await res.json().catch(() => ({}));
+            if (res.ok && result.success) {
+              const deletedSet = new Set(
+                (Array.isArray(result.deletedIds) && result.deletedIds.length > 0 ? result.deletedIds : ids).map((id) => String(id))
+              );
+              guestsData = guestsData.filter((g) => !deletedSet.has(String(g.id)));
+              setBulkMode(false);
+              applyFilters();
+              renderGuests();
+              window.showToast({
+                type: 'success',
+                message: result.message || `${deletedSet.size} data tamu berhasil dihapus.`
+              });
+            } else {
+              window.showToast({ type: 'error', message: result.error || 'Gagal menghapus data tamu terpilih.' });
+            }
+          } catch (err) {
+            console.error('Gagal hapus massal:', err);
+            window.showToast({ type: 'error', message: 'Terjadi kesalahan jaringan saat menghapus data tamu.' });
+          } finally {
+            bulkDeleteBtn.disabled = false;
+            syncBulkBar();
           }
         });
       }
@@ -916,6 +1050,8 @@ Om Shanti, Shanti, Shanti, Om.`
           if (!guestId) return;
           if (checkbox.checked) selectedGuestIds.add(guestId);
           else selectedGuestIds.delete(guestId);
+          const row = checkbox.closest('.kirim-guests__item');
+          if (row) row.classList.toggle('is-selected', checkbox.checked);
           syncBulkBar();
         });
 
@@ -1071,6 +1207,17 @@ Om Shanti, Shanti, Shanti, Om.`
                 window.open(waUrl, '_blank');
              }
              return;
+          }
+
+          if (isBulkMode) {
+             const row = e.target.closest('.kirim-guests__item');
+             if (row && !row.classList.contains('kirim-guests__item--editing') && !e.target.closest('label, input, button, a, select, textarea')) {
+                const checkbox = row.querySelector('.kirim-guest-checkbox');
+                if (checkbox) {
+                   checkbox.checked = !checkbox.checked;
+                   checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+             }
           }
         });
       }

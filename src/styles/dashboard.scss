@@ -2066,9 +2066,12 @@ button, input, textarea, select {
   border-radius: 8px;
   width: 100%;
   height: 44px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
   transition: opacity 0.15s;
@@ -2076,6 +2079,9 @@ button, input, textarea, select {
   &:hover {
     opacity: 0.85;
   }
+}
+.kirim-search__btn-label {
+  white-space: nowrap;
 }
 @media (min-width: 768px) {
   .kirim-search {
@@ -2101,6 +2107,23 @@ button, input, textarea, select {
     height: auto;
     min-height: 44px;
   }
+  .kirim-search--double {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 10px;
+
+    .kirim-search__input,
+    .kirim-search__input-wa,
+    .kirim-search__select {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .kirim-search__btn {
+      width: 100%;
+      padding: 0 16px;
+    }
+  }
 }
 .kirim-search__icon {
   font-size: 20px;
@@ -2117,6 +2140,31 @@ button, input, textarea, select {
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+}
+@media (min-width: 768px) {
+  .kirim-filter-toolbar--double {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1024px) {
+  .kirim-filter-toolbar--double {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .kirim-filter-search {
+      grid-column: auto;
+      flex: 1 1 0%;
+      min-width: 150px;
+    }
+
+    .kirim-filter-select {
+      width: auto;
+      flex: 0 1 auto;
+      max-width: 170px;
+    }
   }
 }
 .kirim-filter-search {
@@ -2502,10 +2550,49 @@ button, input, textarea, select {
   color: #111827;
   background: #ffffff;
   transition: all 0.15s;
+
+  &.filter-btn--active {
+    background-color: #111827;
+    border-color: #111827;
+    color: #ffffff;
+
+    &:hover {
+      background-color: #1f2937;
+      border-color: #1f2937;
+    }
+  }
 }
 .rsvp-filter-btn:hover {
   background-color: #f4f4f5;
   border-color: #d4d4d8;
+}
+
+.kirim-right__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.kirim-right__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  .rsvp-export-btn {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .rsvp-filter-icon {
+    font-size: 16px;
+    margin-right: 0;
+  }
 }
 .rsvp-filter-icon {
   font-size: 18px;
@@ -2562,6 +2649,25 @@ button, input, textarea, select {
   flex-grow: 1;
   max-width: 400px;
 }
+.kirim-guests:not(.is-bulk-mode) .kirim-select-wrap {
+  display: none;
+}
+
+.kirim-guests.is-bulk-mode .kirim-guests__item:not(.kirim-guests__item--editing) {
+  padding-left: 10px;
+  padding-right: 10px;
+
+  .kirim-guests__info {
+    cursor: pointer;
+  }
+}
+
+.kirim-guests.is-bulk-mode .kirim-guests__item.is-selected {
+  background-color: #eff6ff;
+  box-shadow: inset 3px 0 0 #2563eb;
+  border-radius: 6px;
+}
+
 .kirim-select-wrap {
   display: inline-flex;
   align-items: center;
@@ -2593,6 +2699,13 @@ button, input, textarea, select {
     display: none !important;
   }
 
+  &__left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
   &__select-all {
     display: inline-flex;
     align-items: center;
@@ -2611,11 +2724,36 @@ button, input, textarea, select {
     }
   }
 
+  &__link {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1d4ed8;
+    cursor: pointer;
+    text-decoration: underline;
+
+    &[hidden] {
+      display: none !important;
+    }
+
+    &:hover {
+      color: #1e40af;
+    }
+  }
+
   &__actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+
+    button:disabled,
+    select:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
   }
 
   &__select {
@@ -2626,6 +2764,22 @@ button, input, textarea, select {
     padding: 4px 10px;
     font-size: 13px;
     background: #ffffff;
+  }
+
+  &__btn-danger {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: #fee2e2;
+    }
   }
 }
 
