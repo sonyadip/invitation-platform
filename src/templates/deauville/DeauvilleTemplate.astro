@@ -24,7 +24,8 @@ import {
   getInstagramUsername,
   formatWishDate,
   getYouTubeId,
-  generatePaginationItems
+  generatePaginationItems,
+  shouldShowCoverGuestName
 } from "../../utils/template-helpers";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import GiftGrid from "../../components/common/GiftGrid.astro";
@@ -36,6 +37,7 @@ interface Props {
 const { data, guestName } = Astro.props;
 const { wedding, settings, events, gallery, gifts, wishes } = data;
 const sections = settings.sections;
+const showCoverGuest = shouldShowCoverGuestName(sections, guestName);
 const themeConfig = (settings.theme_config || {
   theme: {},
   layout: {},
@@ -370,8 +372,12 @@ const activeGifts =
           </h1>
         </div>
         <div class="cover-section__guest">
-          <span>Kepada Yth:</span>
-          <strong>{guestName || "Nama Tamu"}</strong>
+          {showCoverGuest && (
+            <>
+              <span>Kepada Yth:</span>
+              <strong>{guestName || "Nama Tamu"}</strong>
+            </>
+          )}
           <button
             class="template-btn template-btn--light"
             data-template-open

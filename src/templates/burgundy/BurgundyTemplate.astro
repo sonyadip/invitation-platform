@@ -28,7 +28,8 @@ import {
   getInstagramUsername,
   generatePaginationItems,
   decodeHtmlEntities,
-  getBankLogoUrl
+  getBankLogoUrl,
+  shouldShowCoverGuestName
 } from '../../utils/template-helpers';
 
 interface Props {
@@ -39,6 +40,7 @@ interface Props {
 const { data, guestName } = Astro.props;
 const { wedding, settings, events, gallery, gifts, wishes } = data;
 const sections = settings.sections || ({} as any);
+const showCoverGuest = shouldShowCoverGuestName(sections, guestName);
 
 const isPreview = wedding.id.startsWith('preview-');
 
@@ -361,8 +363,12 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
         </div>
 
         <div class="cover__bottom">
-          <p class="cover__dear">Dear</p>
-          <h2 class="cover__guest-name">{guestName || 'Honored Guest'}</h2>
+          {showCoverGuest && (
+            <>
+              <p class="cover__dear">Dear</p>
+              <h2 class="cover__guest-name">{guestName || 'Honored Guest'}</h2>
+            </>
+          )}
           <button class="cover__btn" data-template-open type="button" aria-label="Open Invitation">
             <span>Open Invitation</span>
           </button>

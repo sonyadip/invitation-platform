@@ -112,6 +112,7 @@ export interface SectionToggles {
   livestream?: boolean;
   introAnimation?: boolean;
   dresscode?: boolean;
+  hideGuestWithoutTo?: boolean;
 }
 
 export interface InvitationSettings {

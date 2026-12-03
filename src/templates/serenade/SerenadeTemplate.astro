@@ -29,7 +29,8 @@ import {
   formatWishDate,
   generatePaginationItems,
   decodeHtmlEntities,
-  getBankLogoUrl
+  getBankLogoUrl,
+  shouldShowCoverGuestName
 } from '../../utils/template-helpers';
 
 interface Props {
@@ -40,6 +41,7 @@ interface Props {
 const { data, guestName } = Astro.props;
 const { wedding, settings, events, gallery, gifts, wishes } = data;
 const sections = settings.sections || ({} as any);
+const showCoverGuest = shouldShowCoverGuestName(sections, guestName);
 
 const isPreview = wedding.id.startsWith('preview-');
 
@@ -255,10 +257,12 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
             <span class="cover__names-second">&{brideNickname}</span>
           </h1>
 
-          <div class="cover__guest-box">
-            <p class="cover__dear">Kepada Yth.</p>
-            <h2 class="cover__guest-name">{guestName || 'Nama Tamu'}</h2>
-          </div>
+          {showCoverGuest && (
+            <div class="cover__guest-box">
+              <p class="cover__dear">Kepada Yth.</p>
+              <h2 class="cover__guest-name">{guestName || 'Nama Tamu'}</h2>
+            </div>
+          )}
 
           <div class="cover__action">
             <button class="cover__btn" data-template-open aria-label="Buka Undangan">

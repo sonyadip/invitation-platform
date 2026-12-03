@@ -4,6 +4,7 @@ import { sanitizeInvitationForAds } from '../../services/invitation-preview';
 import { resolveInvitationIdentifier } from '../../services/invitation-runtime';
 import { loadTemplate } from '../../templates/registry';
 import { getSessionFromCookies } from '../../utils/session';
+import { normalizeGuestQueryParam } from '../../utils/template-helpers';
 
 export const prerender = false;
 
@@ -74,7 +75,7 @@ if (!ActiveTemplate) {
   );
 }
 
-const guestName = Astro.url.searchParams.get('to') || null;
+const guestName = normalizeGuestQueryParam(Astro.url.searchParams.get('to'));
 ---
 
 <ActiveTemplate data={adsData} guestName={guestName} />

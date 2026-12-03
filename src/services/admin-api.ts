@@ -93,7 +93,8 @@ const DEFAULT_SECTIONS: SectionToggles = {
   share: true,
   video: true,
   livestream: true,
-  introAnimation: true
+  introAnimation: true,
+  hideGuestWithoutTo: false
 };
 
 const SETTINGS_FLAG_FIELDS: Array<{ column: string; keys: string[]; defaultValue: boolean }> = [
@@ -727,10 +728,12 @@ export async function createAdminInvitation(
       ? toIsoDate(rawExpiration, 'expirationDate')
       : defaultExpirationIso(weddingDate);
 
+    const incomingHideGuest = pickFrom(settingsSources, 'hideGuestWithoutTo', 'hide_guest_without_to');
     const sections: SectionToggles = {
       ...DEFAULT_SECTIONS,
       ...(asRecord(body.sections) || {}),
-      ...(asRecord(settingsSrc?.sections) || {})
+      ...(asRecord(settingsSrc?.sections) || {}),
+      ...(typeof incomingHideGuest === 'boolean' ? { hideGuestWithoutTo: incomingHideGuest } : {})
     };
 
     const incomingThemeConfig = pickFrom([settingsSrc, body], 'themeConfig', 'theme_config');
@@ -952,10 +955,12 @@ export async function patchAdminInvitation(
   }
 
   const rawSections = asRecord(pick(body, 'sections') ?? pick(settingsSrc, 'sections'));
-  if (rawSections) {
+  const incomingHideGuest = pickFrom(settingsSources, 'hideGuestWithoutTo', 'hide_guest_without_to');
+  if (rawSections || typeof incomingHideGuest === 'boolean') {
     settingsPatch.sections = {
       ...(currentSettings.sections || DEFAULT_SECTIONS),
-      ...rawSections
+      ...(rawSections || {}),
+      ...(typeof incomingHideGuest === 'boolean' ? { hideGuestWithoutTo: incomingHideGuest } : {})
     };
   }
 

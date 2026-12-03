@@ -360,6 +360,17 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
 
                 <div class="security-card">
                   <div class="security-card__top">
+                    <label class="checkbox-label">
+                      <input type="checkbox" name="hideGuestWithoutTo" id="hideGuestWithoutToToggle" checked={settings?.hideGuestWithoutTo ?? false} />
+                      <span class="checkbox-text">Undangan Tanpa Nama Tamu (Sembunyikan Jika Tanpa ?to=)</span>
+                    </label>
+                    <span class="security-badge">Cover Tamu</span>
+                  </div>
+                  <p class="hint" style="margin: 0;">Jika dicentang dan link dibuka tanpa <code>?to=Nama</code>, bagian <strong>&ldquo;Kepada Yth. &amp; Nama Tamu&rdquo;</strong> di cover undangan disembunyikan (hanya tombol Buka Undangan). Jika link memakai <code>?to=Nama</code>, nama tamu tetap tampil.</p>
+                </div>
+
+                <div class="security-card">
+                  <div class="security-card__top">
                     <div>
                       <strong>Client Dashboard Account</strong>
                       <p class="hint" style="margin:2px 0 0;">Authentication for the bride & groom to access their dashboard.</p>

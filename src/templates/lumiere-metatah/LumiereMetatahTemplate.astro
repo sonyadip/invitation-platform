@@ -15,7 +15,8 @@ import {
   buildGoogleCalendarUrl,
   getInstagramUsername,
   formatWishDate,
-  generatePaginationItems
+  generatePaginationItems,
+  shouldShowCoverGuestName
 } from '../../utils/template-helpers';
 
 import metatahBg    from './assets/metatah-bg.webp';
@@ -31,6 +32,7 @@ interface Props {
 const { data, guestName } = Astro.props;
 const { wedding, settings, events, gallery, gifts, wishes } = data;
 const sections = settings.sections;
+const showCoverGuest = shouldShowCoverGuestName(sections, guestName);
 const themeConfig = (settings.theme_config || { theme: {}, layout: {}, assets: {} }) as any;
 const themeAssets = themeConfig.assets || {};
 const themeContent = themeConfig.content || {};
@@ -465,8 +467,12 @@ const metaDescription = text.metaDescription || (isTitleRedundant
           <time class="cover-section__date">{text.coverDate || coverDateFormatted}</time>
         </div>
         <div class="cover-section__guest">
-          <p class="cover-section__guest-label">Kepada Yth. Bapak/Ibu/Saudara/i</p>
-          <strong class="cover-section__guest-name">{guestName || 'Nama Tamu'}</strong>
+          {showCoverGuest && (
+            <>
+              <p class="cover-section__guest-label">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+              <strong class="cover-section__guest-name">{guestName || 'Nama Tamu'}</strong>
+            </>
+          )}
           <button class="template-btn template-btn--cover" data-template-open type="button">
             Buka Undangan
           </button>

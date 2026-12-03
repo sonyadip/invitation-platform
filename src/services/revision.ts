@@ -446,6 +446,18 @@ export function computeSnapshotDiff(
       diffs.push({ field: 'expiration_date', label: 'Expiration Date', category: 'features', oldValue: oldS.expiration_date || 'No Expiry', newValue: newS.expiration_date || 'No Expiry' });
     }
 
+    const oldHideGuest = Boolean((oldS.sections as any)?.hideGuestWithoutTo);
+    const newHideGuest = Boolean((newS.sections as any)?.hideGuestWithoutTo);
+    if (oldHideGuest !== newHideGuest) {
+      diffs.push({
+        field: 'sections.hideGuestWithoutTo',
+        label: 'Undangan Tanpa Nama Tamu (Tanpa ?to=)',
+        category: 'features',
+        oldValue: oldHideGuest ? 'Enabled' : 'Disabled',
+        newValue: newHideGuest ? 'Enabled' : 'Disabled'
+      });
+    }
+
     const oldContent = (oldS.theme_config as any)?.content || {};
     const newContent = (newS.theme_config as any)?.content || {};
 

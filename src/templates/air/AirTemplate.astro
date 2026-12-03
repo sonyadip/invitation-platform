@@ -19,7 +19,8 @@ import {
   buildGoogleCalendarUrl,
   getInstagramUsername,
   formatWishDate,
-  generatePaginationItems
+  generatePaginationItems,
+  shouldShowCoverGuestName
 } from '../../utils/template-helpers';
 import { getPlatformSettings } from '../../services/platform-settings';
 import ClassicIntro from '../../components/common/ClassicIntro.astro';
@@ -34,6 +35,7 @@ interface Props {
 const { data, guestName } = Astro.props;
 const { wedding, settings, events, gallery, gifts, wishes } = data;
 const sections = settings.sections;
+const showCoverGuest = shouldShowCoverGuestName(sections, guestName);
 const themeConfig = (settings.theme_config || {
   theme: {},
   layout: { galleryColumns: 3 },
@@ -237,10 +239,12 @@ const brideParentLines = buildCoupleLines(
         ))}
       </div>
       <div class="cover-section__top">
-        <div class="cover-section__guest-top">
-          <span class="cover-section__guest-label">Kepada Yth.</span>
-          <span class="cover-section__guest-name">{guestName || 'Nama Tamu'}</span>
-        </div>
+        {showCoverGuest && (
+          <div class="cover-section__guest-top">
+            <span class="cover-section__guest-label">Kepada Yth.</span>
+            <span class="cover-section__guest-name">{guestName || 'Nama Tamu'}</span>
+          </div>
+        )}
         <span class="cover-section__date">{formattedDate}</span>
       </div>
       <div class="cover-section__content">
@@ -265,10 +269,12 @@ const brideParentLines = buildCoupleLines(
             ))}
           </div>
           <div class="cover-section__top">
-            <div class="cover-section__guest-top">
-              <span class="cover-section__guest-label">Kepada Yth.</span>
-              <span class="cover-section__guest-name">{guestName || 'Nama Tamu'}</span>
-            </div>
+            {showCoverGuest && (
+              <div class="cover-section__guest-top">
+                <span class="cover-section__guest-label">Kepada Yth.</span>
+                <span class="cover-section__guest-name">{guestName || 'Nama Tamu'}</span>
+              </div>
+            )}
             <span class="cover-section__date">{formattedDate}</span>
           </div>
           <div class="cover-section__content">
@@ -286,10 +292,12 @@ const brideParentLines = buildCoupleLines(
             ))}
           </div>
           <div class="hero-section__top">
-            <div class="hero-section__guest-top">
-              <span class="hero-section__guest-label">Kepada Yth.</span>
-              <span class="hero-section__guest-name">{guestName || 'Nama Tamu'}</span>
-            </div>
+            {showCoverGuest && (
+              <div class="hero-section__guest-top">
+                <span class="hero-section__guest-label">Kepada Yth.</span>
+                <span class="hero-section__guest-name">{guestName || 'Nama Tamu'}</span>
+              </div>
+            )}
             <span class="hero-section__date">{formattedDate}</span>
           </div>
           <div class="hero-section__content">

@@ -366,6 +366,10 @@ body.template-editorial {
     text-transform: uppercase;
   }
 
+  .cover-section__date + .template-btn--cover {
+    margin-top: auto;
+  }
+
   .template-btn {
     display: inline-flex;
     align-items: center;

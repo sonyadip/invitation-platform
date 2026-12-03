@@ -1,4 +1,4 @@
-import type { Wedding, WeddingEvent, InvitationSettings } from '../types';
+import type { Wedding, WeddingEvent, InvitationSettings, SectionToggles } from '../types';
 
 export const buildParentText = (
   roleText: string,
@@ -805,5 +805,26 @@ export function buildSessionRsvpSummary(
   }
 
   return Array.from(buckets.values());
+}
+
+/**
+ * Trims the `?to=` query parameter and treats blank/whitespace values as `null`.
+ */
+export function normalizeGuestQueryParam(rawValue: string | null | undefined): string | null {
+  if (typeof rawValue !== 'string') return null;
+  const trimmed = rawValue.trim();
+  return trimmed ? trimmed : null;
+}
+
+/**
+ * Returns whether the invitation cover should render the guest greeting ("Kepada Yth. / Nama Tamu").
+ * Hides the greeting only when `sections.hideGuestWithoutTo` is enabled and no `?to=` name is provided.
+ */
+export function shouldShowCoverGuestName(
+  sections: Partial<SectionToggles> | Record<string, any> | null | undefined,
+  guestName: string | null | undefined
+): boolean {
+  if (normalizeGuestQueryParam(guestName)) return true;
+  return !Boolean(sections?.hideGuestWithoutTo);
 }
 

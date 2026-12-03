@@ -99,6 +99,7 @@ export interface SlugReportDetail {
     accessPassword: string | null;
     doubleEventEnabled: boolean;
     privateGuestOnly: boolean;
+    hideGuestWithoutTo: boolean;
     videoEnabled: boolean;
     introAnimationEnabled: boolean;
     customCss: string;
@@ -889,6 +890,7 @@ export async function getSlugReportDetail(
       accessPassword: settings.access_password || '',
       doubleEventEnabled: Boolean(settings.double_event_enabled),
       privateGuestOnly: Boolean(settings.private_guest_only),
+      hideGuestWithoutTo: Boolean(settings.sections?.hideGuestWithoutTo),
       customCss: settings.theme_config?.customCss || '',
       assets: {
         heroVideo: assets.heroVideo || '',

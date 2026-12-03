@@ -9,6 +9,7 @@ import {
 } from '../../services/invitation-preview';
 import type { FullInvitationData } from '../../types';
 import { COMMON_ASSETS } from '../../utils/cdn';
+import { normalizeGuestQueryParam } from '../../utils/template-helpers';
 import metatahPreviewBg from '../../templates/lumiere-metatah-v2/assets/metatah-bg.webp';
 import sidebarPreviewBg from '../../templates/lumiere-metatah-v2/assets/sidebar-bg.webp';
 
@@ -97,7 +98,8 @@ const defaultData: FullInvitationData = {
       video: true,
       share: true,
       livestream: false,
-      introAnimation: true
+      introAnimation: true,
+      hideGuestWithoutTo: false
     },
     theme_config: {
       theme: {
@@ -459,7 +461,8 @@ if (clientSlug) {
           video: true,
           share: true,
           livestream: false,
-          introAnimation: true
+          introAnimation: true,
+          hideGuestWithoutTo: false
         },
         theme_config: {
           ...defaultData.settings.theme_config,
@@ -678,7 +681,7 @@ if (!ActiveTemplate) {
   return new Response(`Template "${actualTemplateKey}" tidak ditemukan.`, { status: 404 });
 }
 
-const guestName = Astro.url.searchParams.get('to') || null;
+const guestName = normalizeGuestQueryParam(Astro.url.searchParams.get('to'));
 ---
 
 <ActiveTemplate data={data} guestName={guestName} />

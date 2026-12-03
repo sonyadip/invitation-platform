@@ -27,7 +27,8 @@ import {
   getInstagramUsername,
   formatWishDate,
   generatePaginationItems,
-  decodeHtmlEntities
+  decodeHtmlEntities,
+  shouldShowCoverGuestName
 } from '../../utils/template-helpers';
 import CountdownTimer from '../../components/common/CountdownTimer.astro';
 import GiftGrid from '../../components/common/GiftGrid.astro';
@@ -39,6 +40,7 @@ interface Props {
 const { data, guestName } = Astro.props;
 const { wedding, settings, events, gallery, gifts, wishes } = data;
 const sections = settings.sections;
+const showCoverGuest = shouldShowCoverGuestName(sections, guestName);
 const customGallery = [
   { id: '1', image_url: galleryOne, variant: 'full-16x10' },
   { id: '2', image_url: galleryTwo, variant: 'half' },
@@ -211,8 +213,12 @@ const activeGifts = gifts && gifts.length > 0
         </h2>
         <div class="cover-section__divider"></div>
         <div class="cover-section__guest">
-          <p class="cover-section__guest-label">Kepada Yth.</p>
-          <p class="cover-section__guest-name">{guestName || 'Nama Tamu'}</p>
+          {showCoverGuest && (
+            <>
+              <p class="cover-section__guest-label">Kepada Yth.</p>
+              <p class="cover-section__guest-name">{guestName || 'Nama Tamu'}</p>
+            </>
+          )}
           <button class="cover-section__btn" data-template-open aria-label="Buka Undangan">
             Buka Undangan
           </button>

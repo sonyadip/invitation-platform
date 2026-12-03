@@ -48,6 +48,7 @@ const defaults = {
   accessPassword: '',
   doubleEventEnabled: false,
   privateGuestOnly: false,
+  hideGuestWithoutTo: false,
   eventSessionLabels: ['', ''],
   eventSessionQuotas: [null, null] as Array<number | null>,
   clientPassword: '',
@@ -296,6 +297,17 @@ if (Astro.request.method === 'POST') {
             <span style="font-size: 11px; color: var(--admin-text-muted);">Owner &amp; Admin Bypass</span>
           </div>
           <span class="hint">Pengunjung tanpa <code>?to=Nama</code> yang terdaftar di Daftar Tamu akan mendapat 404. Hanya Admin atau Client pemilik undangan yang sedang login dapat tetap membuka undangan.</span>
+        </div>
+
+        <div style="background: #ffffff; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); padding: 14px; display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; color: var(--admin-zinc-900);">
+              <input type="checkbox" name="hideGuestWithoutTo" id="hideGuestWithoutToToggle" checked={values.hideGuestWithoutTo} style="width: 16px; height: 16px; margin: 0; flex-shrink: 0;" />
+              <span>Undangan Tanpa Nama Tamu (Sembunyikan Jika Tanpa ?to=)</span>
+            </label>
+            <span style="font-size: 11px; color: var(--admin-text-muted);">Cover Tamu</span>
+          </div>
+          <span class="hint">Jika dicentang dan link dibuka tanpa <code>?to=Nama</code>, bagian &ldquo;Kepada Yth. &amp; Nama Tamu&rdquo; di cover disembunyikan. Jika memakai <code>?to=Nama</code>, nama tamu tetap tampil.</span>
         </div>
 
         <div style="background: #ffffff; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); padding: 14px; display: flex; flex-direction: column; gap: 10px;">

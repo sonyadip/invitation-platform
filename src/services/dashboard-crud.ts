@@ -35,6 +35,7 @@ export interface InvitationFormInput {
   accessPassword: string | null;
   doubleEventEnabled: boolean;
   privateGuestOnly: boolean;
+  hideGuestWithoutTo: boolean;
   eventALabel: string | null;
   eventBLabel: string | null;
   eventSessionLabels: string[];
@@ -303,6 +304,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     accessPassword: nullableValue('accessPassword'),
     doubleEventEnabled: checked('doubleEventEnabled'),
     privateGuestOnly: checked('privateGuestOnly'),
+    hideGuestWithoutTo: checked('hideGuestWithoutTo'),
     eventALabel: (eventSessionLabels[0] || '').trim() || nullableValue('eventALabel'),
     eventBLabel: (eventSessionLabels[1] || '').trim() || nullableValue('eventBLabel'),
     eventSessionLabels,
@@ -788,7 +790,8 @@ function buildSections(baseSections: any, input: InvitationFormInput): SectionTo
     share: true,
     video: true,
     livestream: true,
-    introAnimation: true
+    introAnimation: true,
+    hideGuestWithoutTo: false
   };
 
   return {
@@ -802,7 +805,8 @@ function buildSections(baseSections: any, input: InvitationFormInput): SectionTo
     gift: input.giftEnabled,
     music: input.musicEnabled,
     video: input.videoEnabled,
-    introAnimation: input.introAnimationEnabled
+    introAnimation: input.introAnimationEnabled,
+    hideGuestWithoutTo: input.hideGuestWithoutTo
   };
 }
 

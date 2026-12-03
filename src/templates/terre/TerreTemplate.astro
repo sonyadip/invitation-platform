@@ -23,7 +23,8 @@ import {
   getInstagramUsername,
   formatWishDate,
   generatePaginationItems,
-  decodeHtmlEntities
+  decodeHtmlEntities,
+  shouldShowCoverGuestName
 } from '../../utils/template-helpers';
 import CountdownTimer from '../../components/common/CountdownTimer.astro';
 import GiftGrid from '../../components/common/GiftGrid.astro';
@@ -37,6 +38,7 @@ interface Props {
 const { data, guestName } = Astro.props;
 const { wedding, settings, events, gallery, gifts, wishes } = data;
 const sections = settings.sections;
+const showCoverGuest = shouldShowCoverGuestName(sections, guestName);
 const customGallery = [
   galleryOne,
   galleryTwo,
@@ -291,10 +293,12 @@ const rsvpDescription = themeContent.rsvpDescription || 'Mohon konfirmasi kehadi
             <p class="hero-section__wedding-day">{weddingDayName || 'Senin'}</p>
             <p class="hero-section__date">{dottedDateStr}</p>
 
-            <div class="cover-popup__guest">
-              <p class="cover-popup__guest-label">Kepada Yth. Bapak/Ibu/Saudara/i</p>
-              <p class="cover-popup__guest-name">{guestName || 'Nama Tamu'}</p>
-            </div>
+            {showCoverGuest && (
+              <div class="cover-popup__guest">
+                <p class="cover-popup__guest-label">Kepada Yth. Bapak/Ibu/Saudara/i</p>
+                <p class="cover-popup__guest-name">{guestName || 'Nama Tamu'}</p>
+              </div>
+            )}
           </div>
 
           <div class="hero-section__action-slot">

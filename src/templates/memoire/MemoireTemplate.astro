@@ -30,7 +30,8 @@ import {
   formatWishDate,
   generatePaginationItems,
   decodeHtmlEntities,
-  getBankLogoUrl
+  getBankLogoUrl,
+  shouldShowCoverGuestName
 } from '../../utils/template-helpers';
 
 interface Props {
@@ -41,6 +42,7 @@ interface Props {
 const { data, guestName } = Astro.props;
 const { wedding, settings, events, gallery, gifts, wishes } = data;
 const sections = settings.sections || ({} as any);
+const showCoverGuest = shouldShowCoverGuestName(sections, guestName);
 
 const isPreview = wedding.id.startsWith('preview-');
 
@@ -308,8 +310,12 @@ const navItems = [
         </div>
 
         <div class="cover__bottom-block">
-          <p class="cover__dear">Kepada Yth.</p>
-          <h2 class="cover__guest-name">{guestName || 'Tamu Undangan'}</h2>
+          {showCoverGuest && (
+            <>
+              <p class="cover__dear">Kepada Yth.</p>
+              <h2 class="cover__guest-name">{guestName || 'Tamu Undangan'}</h2>
+            </>
+          )}
 
           <button class="cover__btn" data-template-open type="button" aria-label="Buka Undangan">
             <span>Buka Undangan</span>

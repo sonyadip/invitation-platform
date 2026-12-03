@@ -24,7 +24,8 @@ import {
   getYouTubeId,
   getInstagramUsername,
   generatePaginationItems,
-  decodeHtmlEntities
+  decodeHtmlEntities,
+  shouldShowCoverGuestName
 } from '../../utils/template-helpers';
 import CountdownTimer from '../../components/common/CountdownTimer.astro';
 import GiftGrid from '../../components/common/GiftGrid.astro';
@@ -36,6 +37,7 @@ interface Props {
 const { data, guestName } = Astro.props;
 const { wedding, settings, events, gallery, gifts, wishes } = data;
 const sections = settings.sections;
+const showCoverGuest = shouldShowCoverGuestName(sections, guestName);
 const themeConfig = (settings.theme_config || { theme: {}, layout: {}, assets: {} }) as any;
 
 const overrideSettings = {
@@ -307,8 +309,12 @@ const activeGifts = gifts && gifts.length > 0
         <span class="cover-section__eyebrow">The Wedding of</span>
         <h1 class="cover-section__title">{wedding.groom_name} &amp; {wedding.bride_name}</h1>
         <time class="cover-section__date">{formattedDate}</time>
-        <p class="cover-section__guest-label">Kepada Yth.</p>
-        <strong class="cover-section__guest-name">{guestName || 'Nama Tamu'}</strong>
+        {showCoverGuest && (
+          <>
+            <p class="cover-section__guest-label">Kepada Yth.</p>
+            <strong class="cover-section__guest-name">{guestName || 'Nama Tamu'}</strong>
+          </>
+        )}
         <button class="template-btn template-btn--cover" data-template-open type="button">Buka Undangan</button>
       </div>
     </section>
