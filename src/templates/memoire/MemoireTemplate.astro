@@ -152,16 +152,22 @@ const countdownImage = themeAssets.countdownImage || activeGallery[0]?.image_url
 
 const _themeName = 'Memoire';
 
-const rawSliderImages = [
-  coverImage,
-  ...(themeAssets.bgSliderImages && themeAssets.bgSliderImages.length > 0
+const explicitSliderImages =
+  Array.isArray(themeAssets.bgSliderImages) && themeAssets.bgSliderImages.length > 0
     ? themeAssets.bgSliderImages
-    : (themeAssets.sliderImages && themeAssets.sliderImages.length > 0
+    : (Array.isArray(themeAssets.sliderImages) && themeAssets.sliderImages.length > 0
         ? themeAssets.sliderImages
-        : (activeGallery && activeGallery.length > 0
-            ? activeGallery.map((g: any) => g.image_url).filter(Boolean)
-            : [heroImage, brideImage, groomImage, galleryOne.src, galleryTwo.src])))
-].filter(Boolean);
+        : null);
+
+const rawSliderImages = (explicitSliderImages
+  ? explicitSliderImages
+  : [
+      coverImage,
+      ...(activeGallery && activeGallery.length > 0
+          ? activeGallery.map((g: any) => g.image_url).filter(Boolean)
+          : [heroImage, brideImage, groomImage, galleryOne.src, galleryTwo.src])
+    ]
+).filter(Boolean);
 
 const seenSliderUrls = new Set<string>();
 const sliderImages = rawSliderImages.filter((url) => {
