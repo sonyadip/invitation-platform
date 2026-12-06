@@ -458,6 +458,22 @@ export function computeSnapshotDiff(
       });
     }
 
+    const oldBgVideo = typeof (oldS.sections as any)?.heroVideoEnabled === 'boolean'
+      ? (oldS.sections as any).heroVideoEnabled
+      : Boolean((oldS.theme_config as any)?.assets?.heroVideo);
+    const newBgVideo = typeof (newS.sections as any)?.heroVideoEnabled === 'boolean'
+      ? (newS.sections as any).heroVideoEnabled
+      : Boolean((newS.theme_config as any)?.assets?.heroVideo);
+    if (oldBgVideo !== newBgVideo) {
+      diffs.push({
+        field: 'sections.heroVideoEnabled',
+        label: 'Latar Background (Slider vs Video)',
+        category: 'features',
+        oldValue: oldBgVideo ? 'Dengan Video' : 'Tanpa Video (Slider)',
+        newValue: newBgVideo ? 'Dengan Video' : 'Tanpa Video (Slider)'
+      });
+    }
+
     const oldContent = (oldS.theme_config as any)?.content || {};
     const newContent = (newS.theme_config as any)?.content || {};
 

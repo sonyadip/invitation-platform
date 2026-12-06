@@ -379,16 +379,28 @@ body.template-memoire {
     pointer-events: none;
     overflow: hidden;
 
+    &__poster,
     &__video {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
       opacity: 0.5;
     }
 
+    &__poster {
+      z-index: 0;
+    }
+
+    &__video {
+      z-index: 1;
+    }
+
     &__scrim {
       position: absolute;
       inset: 0;
+      z-index: 2;
       background: radial-gradient(circle at 50% 35%, rgba(15, 15, 16, 0.25), rgba(10, 10, 12, 0.72));
     }
   }

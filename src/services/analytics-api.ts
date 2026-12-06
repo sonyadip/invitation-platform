@@ -31,6 +31,7 @@ export const ANALYTICS_EVENT_CONFIG: Record<string, AnalyticsEventMeta> = {
   click_vendor_whatsapp: { label: 'Vendor WhatsApp', exportLabel: 'WhatsApp Senadda', desc: 'Menghubungi vendor undangan (Senadda) via WhatsApp', icon: 'chat', category: 'vendor', categoryLabel: 'Vendor', badgeClass: 'act-badge--success', iconBg: '#f0fdf4', iconColor: '#16a34a' },
   click_vendor_instagram: { label: 'Vendor Instagram', exportLabel: 'Instagram Senadda', desc: 'Membuka profil Instagram vendor (Senadda)', icon: 'camera_alt', category: 'vendor', categoryLabel: 'Vendor', badgeClass: 'act-badge--pink', iconBg: '#fdf2f8', iconColor: '#e1306c' },
   click_vendor_site: { label: 'Website Senadda', desc: 'Mengunjungi website utama platform Senadda.id', icon: 'language', category: 'vendor', categoryLabel: 'Vendor', badgeClass: 'act-badge--info', iconBg: '#eff6ff', iconColor: '#0284c7' },
+  click_fg_logo: { label: 'Partner FG Logo', desc: 'Membuka tautan / profil Instagram partner fotografer (FG)', icon: 'camera', category: 'vendor', categoryLabel: 'Partner FG', badgeClass: 'act-badge--purple', iconBg: '#faf5ff', iconColor: '#7c3aed' },
   page_view: { label: 'Kunjungan Halaman', desc: 'Membuka dan memuat halaman undangan digital', icon: 'visibility', category: 'kunjungan', categoryLabel: 'Kunjungan', badgeClass: 'act-badge--neutral', iconBg: '#f8fafc', iconColor: '#64748b' }
 };
 

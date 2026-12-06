@@ -6,7 +6,7 @@ import FgLogoCredit from "../../components/common/FgLogoCredit.astro";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import type { FullInvitationData } from '../../types';
 import { getPlatformSettings } from '../../services/platform-settings';
-import { COMMON_ASSETS, toCdnUrl } from '../../utils/cdn';
+import { toCdnUrl } from '../../utils/cdn';
 
 import bgHero from '../noir/assets/bg-hero.webp';
 import coupleBride from '../noir/assets/couple-bride.jpg';
@@ -30,7 +30,8 @@ import {
   generatePaginationItems,
   decodeHtmlEntities,
   getBankLogoUrl,
-  shouldShowCoverGuestName
+  shouldShowCoverGuestName,
+  resolveEffectiveHeroVideo
 } from '../../utils/template-helpers';
 
 interface Props {
@@ -115,9 +116,10 @@ const heroImage = themeAssets.heroImage || bgHero.src;
 const brideImage = themeAssets.brideImage || (isPreview ? coupleBride.src : '');
 const groomImage = themeAssets.groomImage || (isPreview ? coupleGroom.src : '');
 const closingImage = themeAssets.closingImage || themeAssets.heroImage || (isPreview ? 'https://media.senadda.id/rah-agus-komala/closing/closing.webp' : undefined);
-const heroVideo = themeAssets.heroVideo ? toCdnUrl(themeAssets.heroVideo) : (isPreview ? COMMON_ASSETS.PREVIEW_VIDEO : '');
+const resolvedHeroVideo = resolveEffectiveHeroVideo(sections, themeAssets);
+const heroVideo = resolvedHeroVideo ? toCdnUrl(resolvedHeroVideo) : '';
 const bgVideoPoster = themeAssets.videoPoster || themeAssets.posterImage || coverImage;
-const videoUrl = themeAssets.videoUrl || themeAssets.heroVideo || '';
+const videoUrl = toCdnUrl(themeAssets.videoUrl || heroVideo || '');
 const videoPoster = themeAssets.videoPoster || themeAssets.posterImage || heroImage || coverImage;
 
 const googleCalendarUrl = primaryEvent ? buildGoogleCalendarUrl(wedding as any, primaryEvent as any) : '';
@@ -322,6 +324,8 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
                   src={slide}
                   alt=""
                   aria-hidden="true"
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  fetchpriority={index === 0 ? 'high' : undefined}
                 />
               ))}
             </div>

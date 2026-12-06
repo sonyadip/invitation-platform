@@ -31,7 +31,8 @@ import {
   generatePaginationItems,
   decodeHtmlEntities,
   getBankLogoUrl,
-  shouldShowCoverGuestName
+  shouldShowCoverGuestName,
+  resolveEffectiveHeroVideo
 } from '../../utils/template-helpers';
 
 interface Props {
@@ -125,8 +126,10 @@ const heroImage = themeAssets.heroImage || bgHero.src;
 const brideImage = themeAssets.brideImage || coupleBride.src;
 const groomImage = themeAssets.groomImage || coupleGroom.src;
 const closingImage = themeAssets.closingImage || themeAssets.heroImage || (isPreview ? 'https://media.senadda.id/rah-agus-komala/closing/closing.webp' : coverImage);
-const heroVideo = themeAssets.heroVideo ? toCdnUrl(themeAssets.heroVideo) : '';
-const videoUrl = toCdnUrl(themeAssets.videoUrl || themeAssets.heroVideo || '');
+const resolvedHeroVideo = resolveEffectiveHeroVideo(sections, themeAssets);
+const heroVideo = resolvedHeroVideo ? toCdnUrl(resolvedHeroVideo) : '';
+const bgVideoPoster = themeAssets.videoPoster || themeAssets.posterImage || coverImage;
+const videoUrl = toCdnUrl(themeAssets.videoUrl || heroVideo || '');
 const videoPoster = themeAssets.videoPoster || themeAssets.posterImage || heroImage || coverImage;
 
 const googleCalendarUrl = primaryEvent ? buildGoogleCalendarUrl(wedding as any, primaryEvent as any) : '';
@@ -344,16 +347,25 @@ const navItems = [
       <div class="stage-shell">
         <div class="main-bg-layer" aria-hidden="true">
           {heroVideo ? (
-            <video
-              class="main-bg-layer__video"
-              src={heroVideo}
-              poster={typeof coverImage === 'string' ? coverImage : (coverImage as any)?.src}
-              preload="metadata"
-              autoplay
-              muted
-              loop
-              playsinline
-            ></video>
+            <>
+              <SmartImage
+                class="main-bg-layer__poster"
+                src={bgVideoPoster}
+                alt=""
+                aria-hidden="true"
+                loading="eager"
+              />
+              <video
+                class="main-bg-layer__video"
+                src={heroVideo}
+                poster={typeof bgVideoPoster === 'string' ? bgVideoPoster : (bgVideoPoster as any)?.src}
+                preload="metadata"
+                autoplay
+                muted
+                loop
+                playsinline
+              ></video>
+            </>
           ) : (
             <div class="main-bg-slider" data-main-bg-slider>
               <div class="main-bg-slider__slides">
@@ -363,6 +375,8 @@ const navItems = [
                     src={slide}
                     alt=""
                     aria-hidden="true"
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    fetchpriority={index === 0 ? 'high' : undefined}
                   />
                 ))}
               </div>

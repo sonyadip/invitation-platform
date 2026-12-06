@@ -33,7 +33,13 @@ export const PATCH: APIRoute = async ({ params, request, locals, cookies }) => {
     if (auth instanceof Response) return auth;
 
     const body = await parseAdminJsonBody(request);
-    const data = await patchAdminInvitation(auth.adminSupabase, params.slug || '', body, auth.actorName);
+    const data = await patchAdminInvitation(
+      auth.adminSupabase,
+      params.slug || '',
+      body,
+      auth.actorName,
+      auth.runtimeEnv
+    );
     return jsonResponse({
       success: true,
       ...data

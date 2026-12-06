@@ -94,6 +94,7 @@ export const GET: APIRoute = async ({ url, locals, cookies }) => {
     let clickVendorWhatsAppCount = 0;
     let clickVendorInstagramCount = 0;
     let clickVendorSiteCount = 0;
+    let clickFgLogoCount = 0;
 
     for (const ev of events) {
       if (ev.guest_name) {
@@ -121,6 +122,7 @@ export const GET: APIRoute = async ({ url, locals, cookies }) => {
       else if (ev.event_type === 'click_vendor_whatsapp') clickVendorWhatsAppCount++;
       else if (ev.event_type === 'click_vendor_instagram') clickVendorInstagramCount++;
       else if (ev.event_type === 'click_vendor_site') clickVendorSiteCount++;
+      else if (ev.event_type === 'click_fg_logo') clickFgLogoCount++;
     }
 
     const deviceStats = {
@@ -170,7 +172,7 @@ export const GET: APIRoute = async ({ url, locals, cookies }) => {
         n: v.guest_name ? decodeHtmlEntities(v.guest_name) : null
       })),
       ...events.map(ev => {
-        const isVendor = ev.event_type?.startsWith('click_vendor');
+        const isVendor = ev.event_type?.startsWith('click_vendor') || ev.event_type === 'click_fg_logo';
         return {
           e: ev.event_type,
           c: isVendor ? 'vendor' : 'interaksi',
@@ -204,6 +206,7 @@ export const GET: APIRoute = async ({ url, locals, cookies }) => {
         clickVendorWhatsApp: clickVendorWhatsAppCount,
         clickVendorInstagram: clickVendorInstagramCount,
         clickVendorSite: clickVendorSiteCount,
+        clickFgLogo: clickFgLogoCount,
         vendorLeads: vendorLeadsCount,
         totalInteractions: totalEvents
       },

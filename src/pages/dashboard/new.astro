@@ -6,8 +6,10 @@ import {
   type InvitationGiftInput
 } from '../../services/dashboard-crud';
 import type { LoveStoryItem } from '../../types';
+import { listFgPartners } from '../../services/acquisition';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from '../../services/platform-settings';
 import { listTemplateKeys } from '../../templates/registry';
+import AcquisitionFieldset from '../../components/admin/AcquisitionFieldset.astro';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 
 export const prerender = false;
@@ -19,7 +21,10 @@ if (session?.role !== 'admin') {
   return Astro.redirect('/?login=admin');
 }
 
-const platformSettings = await getPlatformSettings();
+const [platformSettings, fgPartnersResult] = await Promise.all([
+  getPlatformSettings(),
+  listFgPartners({ runtimeEnv: Astro.locals.runtime?.env })
+]);
 const templateHalfPriceMap = buildTemplateHalfPriceMap(platformSettings.home_template_cards);
 
 let errorMessage = '';
@@ -33,6 +38,14 @@ const defaults = {
   template: 'noir',
   status: 'draft',
   purchasePrice: (templateHalfPriceMap['noir'] ?? '') as number | string,
+  acquisitionChannel: '',
+  acquisitionPlatform: '',
+  fgPartnerId: '',
+  fgPartnerNewName: '',
+  fgCommission: '' as number | string,
+  acquisitionCampaign: '',
+  applyFgInstagramCredit: true,
+  applyFgPartnerLogo: false,
   rsvpEnabled: true,
   musicEnabled: true,
   countdownEnabled: true,
@@ -42,6 +55,7 @@ const defaults = {
   storyEnabled: true,
   viewCounterEnabled: true,
   videoEnabled: true,
+  heroVideoEnabled: false,
   introAnimationEnabled: true,
   maintenanceMode: false,
   passwordProtectionEnabled: false,
@@ -116,6 +130,14 @@ if (Astro.request.method === 'POST') {
   values = {
     ...parsed,
     purchasePrice: parsed.purchasePrice ?? '',
+    acquisitionChannel: parsed.acquisitionChannel || '',
+    acquisitionPlatform: parsed.acquisitionPlatform || '',
+    fgPartnerId: parsed.fgPartnerId || '',
+    fgPartnerNewName: parsed.fgPartnerNewName || '',
+    fgCommission: parsed.fgCommission ?? '',
+    acquisitionCampaign: parsed.acquisitionCampaign || '',
+    applyFgInstagramCredit: parsed.applyFgInstagramCredit !== false,
+    applyFgPartnerLogo: Boolean(parsed.applyFgPartnerLogo),
     accessPassword: parsed.accessPassword || '',
     eventSessionLabels: parsed.eventSessionLabels || [],
     clientPassword: parsed.clientPassword || '',
@@ -159,7 +181,7 @@ if (Astro.request.method === 'POST') {
   };
 
   try {
-    const slug = await createInvitation(parsed);
+    const slug = await createInvitation(parsed, Astro.locals.runtime?.env);
     return Astro.redirect(`/dashboard/${slug}/edit?created=1`);
   } catch (error) {
     console.error('Create invitation error:', error);
@@ -256,6 +278,19 @@ if (Astro.request.method === 'POST') {
           />
           <span class="hint">Auto-filled at 50% of the homepage promo price for the selected template; editable manually.</span>
         </div>
+
+        <AcquisitionFieldset
+          partners={fgPartnersResult.partners}
+          acquisitionChannel={values.acquisitionChannel}
+          acquisitionPlatform={values.acquisitionPlatform}
+          fgPartnerId={values.fgPartnerId}
+          fgPartnerNewName={values.fgPartnerNewName}
+          fgCommission={values.fgCommission}
+          acquisitionCampaign={values.acquisitionCampaign}
+          applyFgInstagramCredit={values.applyFgInstagramCredit}
+          applyFgPartnerLogo={values.applyFgPartnerLogo}
+          schemaMissing={fgPartnersResult.schemaMissing}
+        />
       </div>
 
       <div style="background: var(--admin-zinc-50); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md); padding: 16px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 14px;">
@@ -371,9 +406,17 @@ if (Astro.request.method === 'POST') {
         <input type="hidden" name="ogImageUrl" id="og-image-url-input" value={values.ogImageUrl || ''} />
         <input type="file" name="ogImageFile" id="og-image-file-input" style="display: none;" />
 
+        <div class="field-group wide" style="background: var(--admin-zinc-50); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); padding: 12px; gap: 6px;">
+          <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin: 0;">
+            <input type="checkbox" name="heroVideoEnabled" id="heroVideoEnabledToggle" checked={values.heroVideoEnabled} style="width: 16px; height: 16px; margin: 0; flex-shrink: 0;" />
+            <span>Gunakan Background Video (Dengan Video)</span>
+          </label>
+          <span class="hint" style="margin: 0;">Default: <strong>Tanpa Video</strong> (background photo slider untuk Memoire, Lumiere, Atelier, Serenade, Editorial, Nocturne). Centang jika ingin memakai Hero Video URL sebagai latar.</span>
+        </div>
+
         <div class="field-group wide">
           <label>Hero Video URL (Optional)</label>
-          <input name="heroVideoUrl" value={values.heroVideoUrl} placeholder="https://example.com/hero.mp4" />
+          <input name="heroVideoUrl" id="heroVideoUrlInput" value={values.heroVideoUrl} placeholder="https://example.com/hero.mp4" />
         </div>
 
         <div class="field-group wide" style="margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--admin-border-subtle);">
@@ -760,8 +803,8 @@ if (Astro.request.method === 'POST') {
       <div class="form-card__header">
         <span class="section-icon">📷</span>
         <div>
-          <h2>Logo FG / Partner Fotografer (Opsional)</h2>
-          <p>Kosong secara default. Isi hanya jika ada permintaan menampilkan logo FG berdampingan dengan branding Senadda di footer undangan.</p>
+          <h2>Kredit &amp; Logo FG / Partner Fotografer (Opsional)</h2>
+          <p>Default cukup tampil username Instagram (@handle). Isi Logo Gambar hanya jika ada request khusus dari FG.</p>
         </div>
       </div>
 
@@ -818,10 +861,11 @@ if (Astro.request.method === 'POST') {
               <span style="width: 1px; height: 12px; background: rgba(255,255,255,0.35);"></span>
               <span style="display: inline-flex; align-items: center; gap: 7px;">
                 <span data-fg-logo-preview-label style="font-size: 11px; font-weight: 400; letter-spacing: 0.01em; line-height: 1; opacity: 0.78; transform: translateY(0.5px);" hidden></span>
-                <img data-fg-logo-preview-img alt="Preview Logo FG" style="height: 14px; max-width: 112px; width: auto; object-fit: contain; display: block;" />
+                <img data-fg-logo-preview-img alt="Preview Logo FG" style="height: 14px; max-width: 112px; width: auto; object-fit: contain; display: block;" hidden />
+                <span data-fg-logo-preview-handle style="font-size: 11px; font-weight: 500; letter-spacing: 0.01em; line-height: 1; text-decoration: underline; text-underline-offset: 3px;" hidden></span>
               </span>
             </div>
-            <button type="button" class="btn-shadcn btn-shadcn--destructive-outline btn-shadcn--sm" data-fg-logo-clear>Hapus Logo FG</button>
+            <button type="button" class="btn-shadcn btn-shadcn--destructive-outline btn-shadcn--sm" data-fg-logo-clear>Hapus Kredit / Logo FG</button>
           </div>
         </div>
       </div>

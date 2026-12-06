@@ -147,6 +147,24 @@ function initTemplateCatalog() {
   const templateCardEls = document.querySelectorAll<HTMLElement>('.template-grid .template-card');
   const emptyStateEl = document.getElementById('template-empty');
 
+  const moveVariantIndicator = (group: Element | null, btn: HTMLElement | null) => {
+    const indicator = group?.querySelector<HTMLElement>('.template-card__variant-indicator');
+    if (!indicator || !btn || btn.offsetWidth === 0) return;
+    indicator.style.width = `${btn.offsetWidth}px`;
+    indicator.style.left = `${btn.offsetLeft}px`;
+  };
+
+  const syncAllVariantIndicators = () => {
+    document.querySelectorAll<HTMLElement>('.template-card__variants').forEach((group) => {
+      const activeBtn = group.querySelector<HTMLElement>('.template-card__variant-btn.is-active');
+      if (activeBtn) moveVariantIndicator(group, activeBtn);
+    });
+  };
+
+  requestAnimationFrame(syncAllVariantIndicators);
+  document.fonts?.ready.then(syncAllVariantIndicators);
+  window.addEventListener('resize', syncAllVariantIndicators);
+
   if (templateGrid) {
     templateGrid.addEventListener('click', (e) => {
       const target = e.target;
@@ -156,20 +174,21 @@ function initTemplateCatalog() {
       if (variantBtn) {
         e.stopPropagation();
         const card = variantBtn.closest<HTMLElement>('.template-card');
+        const group = variantBtn.closest<HTMLElement>('.template-card__variants');
         if (!card) return;
 
         card.querySelectorAll('.template-card__variant-btn').forEach((btn) => btn.classList.remove('is-active'));
         variantBtn.classList.add('is-active');
+        moveVariantIndicator(group, variantBtn);
 
         const previewLink = card.querySelector<HTMLAnchorElement>('.template-card__btn-preview');
-        const orderLink = card.querySelector<HTMLAnchorElement>('.template-card__btn-order');
         const nextPreviewUrl = variantBtn.getAttribute('data-preview-url');
-        const nextWaUrl = variantBtn.getAttribute('data-wa-url');
+        const nextCtaLabel = variantBtn.getAttribute('data-cta-label');
         const nextPrice = variantBtn.getAttribute('data-price');
         const nextPromoPrice = variantBtn.getAttribute('data-promo-price');
 
         if (previewLink && nextPreviewUrl) previewLink.setAttribute('href', nextPreviewUrl);
-        if (orderLink && nextWaUrl) orderLink.setAttribute('href', nextWaUrl);
+        if (previewLink && nextCtaLabel) previewLink.textContent = nextCtaLabel;
 
         const priceOriginalEl = card.querySelector('.template-card__price--original s');
         const pricePromoEl = card.querySelector('.template-card__price--promo');
@@ -183,10 +202,28 @@ function initTemplateCatalog() {
         } else if (nextPrice && regularPriceEl) {
           regularPriceEl.textContent = nextPrice;
         }
+
+        const gtagFn = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+        if (typeof gtagFn === 'function') {
+          gtagFn('event', 'select_template_variant', {
+            template_key: card.getAttribute('data-template-key') || '',
+            variant_label: variantBtn.textContent?.trim() || ''
+          });
+        }
         return;
       }
 
-      if (target.closest('.template-card__btn-order') || target.closest('.template-card__btn-preview')) {
+      const previewBtn = target.closest<HTMLAnchorElement>('.template-card__btn-preview');
+      if (previewBtn) {
+        const cardEl = previewBtn.closest<HTMLElement>('.template-card');
+        const gtagFn = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+        if (typeof gtagFn === 'function') {
+          gtagFn('event', 'view_template_demo', {
+            template_key: cardEl?.getAttribute('data-template-key') || '',
+            cta_label: previewBtn.textContent?.trim() || 'Lihat Demo',
+            preview_url: previewBtn.getAttribute('href') || ''
+          });
+        }
         return;
       }
 
@@ -206,7 +243,6 @@ function initTemplateCatalog() {
       if (!(target instanceof HTMLElement)) return;
       if (
         target.closest('.template-card__variant-btn') ||
-        target.closest('.template-card__btn-order') ||
         target.closest('.template-card__btn-preview')
       ) {
         return;
@@ -234,6 +270,8 @@ function initTemplateCatalog() {
     if (emptyStateEl) {
       emptyStateEl.classList.toggle('hidden', visibleCount > 0);
     }
+
+    requestAnimationFrame(syncAllVariantIndicators);
   };
 
   filterBtns.forEach((btn) => {
@@ -891,6 +929,147 @@ function initWebMcpTools() {
   }
 }
 
+function initWhatsAppAttribution() {
+  const STORAGE_KEY = 'senadda_wa_ref';
+  const TTL_MS = 14 * 24 * 60 * 60 * 1000;
+
+  const readStoredAttribution = (): { source: string; campaign: string } => {
+    const parsePayload = (raw: string | null) => {
+      if (!raw) return null;
+      try {
+        const parsed = JSON.parse(raw) as { source?: string; campaign?: string; expiresAt?: number };
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.expiresAt && Date.now() > parsed.expiresAt) return null;
+          return {
+            source: String(parsed.source || ''),
+            campaign: String(parsed.campaign || '')
+          };
+        }
+      } catch {
+        // Legacy plain string format fallback
+        const parts = raw.split(' / ').map((s) => s.trim()).filter(Boolean);
+        return { source: parts[0] || '', campaign: parts[1] || '' };
+      }
+      return null;
+    };
+
+    try {
+      const fromLocal = parsePayload(localStorage.getItem(STORAGE_KEY));
+      if (fromLocal) return fromLocal;
+    } catch {
+      // Ignore storage access errors
+    }
+    try {
+      const fromSession = parsePayload(sessionStorage.getItem(STORAGE_KEY));
+      if (fromSession) return fromSession;
+    } catch {
+      // Ignore storage access errors
+    }
+    return { source: '', campaign: '' };
+  };
+
+  const writeStoredAttribution = (source: string, campaign: string) => {
+    const payload = JSON.stringify({ source, campaign, expiresAt: Date.now() + TTL_MS });
+    try {
+      localStorage.setItem(STORAGE_KEY, payload);
+    } catch {
+      // Ignore quota/private mode errors
+    }
+    try {
+      sessionStorage.setItem(STORAGE_KEY, payload);
+    } catch {
+      // Ignore storage access errors
+    }
+  };
+
+  const detectAttributionRef = (): string => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const utmSource = (params.get('utm_source') || '').trim().toLowerCase();
+      const utmMedium = (params.get('utm_medium') || '').trim().toLowerCase();
+      const utmCampaign = (params.get('utm_campaign') || '').trim().slice(0, 40);
+      const hasFbclid = params.has('fbclid');
+      const hasTtclid = params.has('ttclid');
+      const hasGclid = params.has('gclid');
+
+      let freshSource = utmSource;
+      if (!freshSource) {
+        if (hasTtclid) freshSource = 'tiktok-ads';
+        else if (hasFbclid) freshSource = 'meta-ads';
+        else if (hasGclid) freshSource = 'google-ads';
+        else if (document.referrer) {
+          const ref = document.referrer.toLowerCase();
+          if (ref.includes('instagram.com')) freshSource = 'ig';
+          else if (ref.includes('tiktok.com')) freshSource = 'tiktok';
+          else if (ref.includes('facebook.com')) freshSource = 'fb';
+          else if (ref.includes('google.')) freshSource = 'google';
+        }
+      } else if (utmMedium && !freshSource.includes(utmMedium)) {
+        freshSource = `${freshSource}-${utmMedium}`;
+      }
+
+      const stored = readStoredAttribution();
+      const source = freshSource || stored.source;
+      const campaign = utmCampaign || (freshSource ? '' : stored.campaign);
+      if (freshSource || utmCampaign) {
+        writeStoredAttribution(source, campaign);
+      }
+
+      const pathTag = window.location.pathname.includes('special-deal') ? 'special-deal' : '';
+      const parts = [source, campaign || pathTag].filter(Boolean);
+      if (campaign && pathTag && campaign !== pathTag) {
+        parts.push(pathTag);
+      }
+      return parts.join(' / ').slice(0, 80);
+    } catch {
+      return '';
+    }
+  };
+
+  const refTag = detectAttributionRef();
+
+  const appendRefToWaUrl = (rawHref: string): string => {
+    if (!refTag) return rawHref;
+    try {
+      const parsed = new URL(rawHref, window.location.origin);
+      const isWa = parsed.hostname.includes('wa.me') || parsed.hostname.includes('whatsapp.com');
+      if (!isWa) return rawHref;
+
+      const currentText = parsed.searchParams.get('text') || '';
+      if (currentText.includes('[Ref:')) return rawHref;
+
+      const nextText = currentText ? `${currentText}\n[Ref: ${refTag}]` : `[Ref: ${refTag}]`;
+      parsed.searchParams.set('text', nextText);
+      parsed.search = `?${parsed.searchParams.toString().replace(/\+/g, '%20')}`;
+      return parsed.toString();
+    } catch {
+      return rawHref;
+    }
+  };
+
+  if (refTag) {
+    document.querySelectorAll<HTMLAnchorElement>('a[href*="wa.me"], a[href*="whatsapp.com"]').forEach((anchor) => {
+      anchor.href = appendRefToWaUrl(anchor.href);
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    const anchor = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[href*="wa.me"], a[href*="whatsapp.com"]');
+    if (!anchor) return;
+    if (refTag) {
+      anchor.href = appendRefToWaUrl(anchor.href);
+    }
+    const gtagFn = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+    if (typeof gtagFn === 'function') {
+      gtagFn('event', 'generate_lead', {
+        lead_channel: 'whatsapp',
+        ref_tag: refTag || 'direct',
+        link_url: anchor.href
+      });
+    }
+  }, { capture: true });
+}
+
 export function initLandingHome() {
   initLenis({ lerp: 0.1, wheelMultiplier: 1.15 });
   initMobileMenu();
@@ -901,6 +1080,7 @@ export function initLandingHome() {
   initFaqAccordion();
   initPromoPopup();
   initHeroAndScroll();
+  initWhatsAppAttribution();
   initWebMcpTools();
 }
 

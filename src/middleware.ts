@@ -68,7 +68,7 @@ Silakan merujuk ke [/llms.txt](/llms.txt) untuk konteks lengkap agen AI.
     const isRootDashboard = segments.length === 1;
     const subRoute = segments[1];
 
-    if (isRootDashboard || subRoute === 'activity' || subRoute === 'new' || subRoute === 'settings') {
+    if (isRootDashboard || subRoute === 'acquisition' || subRoute === 'activity' || subRoute === 'new' || subRoute === 'settings') {
       if (session?.role !== 'admin') {
         return context.redirect('/?login=admin');
       }

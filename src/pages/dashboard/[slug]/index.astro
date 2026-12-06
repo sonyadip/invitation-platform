@@ -8,6 +8,7 @@ if (!session || (session.role === 'client' && session.slug !== slug)) {
 
 import ClientLayout from "../../../layouts/ClientLayout.astro";
 import { getSlugReportDetail } from "../../../services/dashboard-report";
+import { toCdnUrl } from "../../../utils/cdn";
 import {
   buildGuestEventOptions,
   buildSessionRsvpSummary,
@@ -36,21 +37,13 @@ const sessionSummaries = doubleEventEnabled
 const coupleName = report.summary.coupleName;
 const weddingDate = report.wedding.weddingDate;
 const link = `${Astro.url.origin}/${slug}`;
-const rawAliases = (report.settings?.content?.slugAliases && typeof report.settings.content.slugAliases === 'object')
-  ? (report.settings.content.slugAliases as Record<string, any>)
-  : {};
-const aliasLinks = Object.entries(rawAliases)
-  .filter(([aliasSlug]) => /^[a-z0-9-]+$/.test(aliasSlug))
-  .map(([aliasSlug, cfg]) => ({
-    url: `${Astro.url.origin}/${aliasSlug}`,
-    label: cfg?.label ? `${cfg.label}` : ''
-  }));
 const templateName = report.summary.template || 'noir';
 const coverModules = import.meta.glob('../../../templates/*/assets/cover.{jpg,png,webp,jpeg}', { eager: true }) as Record<string, { default: { src: string } }>;
 const defaultCoverKey = Object.keys(coverModules).find(key => key.includes(`/${templateName}/assets/cover.`));
 const defaultCoverSrc = defaultCoverKey ? coverModules[defaultCoverKey].default.src : 'https://images.unsplash.com/photo-1519741497674-611481863552?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80';
 
-const coverImage = report.settings?.assets?.heroImage || report.settings?.assets?.coverImage || defaultCoverSrc;
+const rawCoverImage = report.settings?.assets?.heroImage || report.settings?.assets?.coverImage || defaultCoverSrc;
+const coverImage = toCdnUrl(rawCoverImage);
 
 const hadir = report.summary.attendingCount || 0;
 const tidakHadir = report.summary.declinedCount || 0;
@@ -92,7 +85,7 @@ const showMapsStat = Boolean(report.wedding.mapsUrl || report.events?.some((e: a
 const showCalendarStat = Boolean(report.wedding.weddingDate || report.events?.length > 0) || (analytics.interactionStats?.clickCalendar || 0) > 0;
 const showGiftStat = (Boolean(report.settings.giftEnabled) && (report.gifts?.length > 0)) || (analytics.interactionStats?.copyGift || 0) > 0;
 const showMusicStat = (Boolean(report.settings.musicEnabled) && Boolean(report.wedding.musicUrl)) || (analytics.interactionStats?.playMusic || 0) > 0;
-const showVideoStat = (Boolean(report.settings.videoEnabled) && Boolean(report.settings.assets?.heroVideo)) || (analytics.interactionStats?.playVideo || 0) > 0;
+const showVideoStat = (Boolean(report.settings.videoEnabled) && Boolean(report.settings.heroVideoEnabled) && Boolean(report.settings.assets?.heroVideo)) || (analytics.interactionStats?.playVideo || 0) > 0;
 const showGalleryStat = Boolean(report.settings.galleryEnabled) || (analytics.interactionStats?.viewGallery || 0) > 0;
 const showRsvpStat = Boolean(report.settings.rsvpEnabled) || (analytics.interactionStats?.clickRsvp || 0) > 0 || (report.rsvps?.length > 0);
 const showCoupleIgStat = Boolean(
@@ -112,18 +105,10 @@ const showCoupleIgStat = Boolean(
       <div class="hero-card__bg" style={`background-image: url('${coverImage}')`}></div>
       <div class="hero-card__content">
         <h1 class="hero-card__title">{coupleName}</h1>
-        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-          <a href={link} target="_blank" rel="noopener noreferrer" class="hero-card__link">
-            <span>{link.replace('https://', '')}</span>
-            <span class="material-symbols-outlined" style="font-size: 14px;">open_in_new</span>
-          </a>
-          {aliasLinks.map((alias) => (
-            <a href={alias.url} target="_blank" rel="noopener noreferrer" class="hero-card__link" title={alias.label || alias.url}>
-              <span>{alias.url.replace('https://', '')}</span>
-              <span class="material-symbols-outlined" style="font-size: 14px;">open_in_new</span>
-            </a>
-          ))}
-        </div>
+        <a href={link} target="_blank" rel="noopener noreferrer" class="hero-card__link">
+          <span>{link.replace('https://', '')}</span>
+          <span class="material-symbols-outlined" style="font-size: 14px;">open_in_new</span>
+        </a>
       </div>
     </div>
   </section>

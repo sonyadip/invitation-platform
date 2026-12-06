@@ -28,7 +28,7 @@ const showMapsStat = Boolean(wedding.mapsUrl || report.events?.some((e: any) => 
 const showCalendarStat = Boolean(wedding.weddingDate || report.events?.length > 0) || (stats?.clickCalendar || 0) > 0;
 const showGiftStat = Boolean(settings.giftEnabled && report.gifts?.length > 0) || (stats?.copyGift || 0) > 0;
 const showMusicStat = Boolean(settings.musicEnabled && wedding.musicUrl) || (stats?.playMusic || 0) > 0;
-const showVideoStat = Boolean(settings.videoEnabled && settings.assets?.heroVideo) || (stats?.playVideo || 0) > 0;
+const showVideoStat = Boolean(settings.videoEnabled && settings.heroVideoEnabled && settings.assets?.heroVideo) || (stats?.playVideo || 0) > 0;
 const showGalleryStat = Boolean(settings.galleryEnabled) || (stats?.viewGallery || 0) > 0;
 const showRsvpStat = Boolean(settings.rsvpEnabled || report.rsvps?.length > 0) || (stats?.clickRsvp || 0) > 0;
 const showCoupleIgStat = Boolean(

@@ -578,6 +578,20 @@ export function isMissingColumnError(error: any, columnNames: string[]): boolean
   return columnNames.some((col) => msg.includes(col));
 }
 
+export function isMissingRelationError(error: any, tableNames: string[]): boolean {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  if (
+    code !== '42P01' &&
+    code !== 'PGRST205' &&
+    !msg.includes('could not find the table') &&
+    !msg.includes('does not exist')
+  ) {
+    return false;
+  }
+  return tableNames.some((table) => msg.includes(table.toLowerCase()));
+}
+
 export interface GuestEventOption {
   value: GuestEventGroup;
   code: string;
@@ -826,5 +840,19 @@ export function shouldShowCoverGuestName(
 ): boolean {
   if (normalizeGuestQueryParam(guestName)) return true;
   return !Boolean(sections?.hideGuestWithoutTo);
+}
+
+/**
+ * Resolves the active background hero video URL while honoring `sections.heroVideoEnabled`.
+ * Preserves legacy live invitations where `heroVideoEnabled` is undefined and `assets.heroVideo` exists.
+ */
+export function resolveEffectiveHeroVideo(
+  sections: Partial<SectionToggles> | Record<string, any> | null | undefined,
+  assets: { heroVideo?: string | null } | null | undefined
+): string {
+  const raw = typeof assets?.heroVideo === 'string' ? assets.heroVideo.trim() : '';
+  if (!raw) return '';
+  if (sections?.heroVideoEnabled === false) return '';
+  return raw;
 }
 

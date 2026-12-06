@@ -4,7 +4,8 @@ import {
   initGiftInteractions,
   initGalleryLightbox,
   initVideoPlayers,
-  initBackgroundAudioHandler
+  initBackgroundAudioHandler,
+  initBackgroundVideoHandler
 } from '../../scripts/template-modules';
 
 function destroyVerticalLenis() {
@@ -92,6 +93,10 @@ function initDeauville() {
   const track = root.querySelector('.invitation-main');
   const song = root.querySelector('[data-template-audio]');
   const audioBtn = root.querySelector('[data-template-audio-toggle]');
+  const bgVideoHandler = initBackgroundVideoHandler(root, {
+    selector: 'video[data-template-autoplay]',
+    hasCover: cover instanceof HTMLElement && cover.style.display !== 'none'
+  });
 
   let ytPlayer = null;
   let ytReady = false;
@@ -422,12 +427,7 @@ function initDeauville() {
   }
 
   function playAutoplayVideos() {
-    const videos = Array.from(root.querySelectorAll('video') || []);
-    videos.forEach((video) => {
-      if (video instanceof HTMLVideoElement) {
-        video.play().catch(() => {});
-      }
-    });
+    bgVideoHandler.play();
 
     if (root.querySelector('[data-yt-bg]')) {
       if (ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {

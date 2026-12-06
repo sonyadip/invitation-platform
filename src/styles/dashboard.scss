@@ -2994,13 +2994,14 @@ button, input, textarea, select {
     border: 1px solid #a7f3d0;
   }
 
-  &--sent {
+  &--sent,
+  &--unopened {
     background-color: #eff6ff;
     color: #1d4ed8;
     border: 1px solid #bfdbfe;
   }
 
-  &--unopened {
+  &--unsent {
     background-color: #f3f4f6;
     color: #6b7280;
     border: 1px solid #e5e7eb;
@@ -3018,12 +3019,13 @@ button, input, textarea, select {
     box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
   }
 
-  &--sent {
+  &--sent,
+  &--unopened {
     background-color: #3b82f6;
     box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
   }
 
-  &--unopened {
+  &--unsent {
     background-color: #9ca3af;
   }
 }

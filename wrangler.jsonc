@@ -23,6 +23,17 @@
     "binding": "ASSETS",
     "directory": "./dist"
   },
+  "vars": {
+    "USE_R2_STORAGE": "true",
+    "R2_BUCKET_NAME": "senadda-media",
+    "R2_PUBLIC_URL": "https://media.senadda.id"
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "senadda-media"
+    }
+  ],
   "observability": {
     "enabled": true
   }

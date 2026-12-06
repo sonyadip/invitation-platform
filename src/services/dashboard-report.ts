@@ -6,6 +6,7 @@ import {
   decodeHtmlEntities,
   getEventSessionLabels,
   isMissingColumnError,
+  isMissingRelationError,
   normalizeEventGroup,
   normalizeGuestNameKey
 } from '../utils/template-helpers';
@@ -19,6 +20,12 @@ export interface SlugReport {
   status: string;
   template: string;
   purchasePrice: number | null;
+  acquisitionChannel?: string | null;
+  acquisitionPlatform?: string | null;
+  fgPartnerId?: string | null;
+  fgPartnerName?: string | null;
+  fgCommission?: number;
+  acquisitionCampaign?: string | null;
   customDomain: string | null;
   isMaintenance: boolean;
   isExpired: boolean;
@@ -41,6 +48,7 @@ export interface SlugReport {
 export interface DashboardReport {
   generatedAt: string;
   schemaMissingPurchasePrice?: boolean;
+  schemaMissingAcquisition?: boolean;
   totals: {
     invitations: number;
     published: number;
@@ -56,6 +64,9 @@ export interface DashboardReport {
     deleted: number;
     revenue: number;
     paidInvitations: number;
+    totalAdSpend: number;
+    totalFgCommission: number;
+    netRevenue: number;
   };
   reports: SlugReport[];
   deletedReports: SlugReport[];
@@ -81,6 +92,12 @@ export interface SlugReportDetail {
     template: string;
     status: string;
     purchasePrice: number | null;
+    acquisitionChannel?: string | null;
+    acquisitionPlatform?: string | null;
+    fgPartnerId?: string | null;
+    fgPartnerName?: string | null;
+    fgCommission?: number;
+    acquisitionCampaign?: string | null;
     createdAt: string;
     updatedAt: string;
   };
@@ -101,6 +118,7 @@ export interface SlugReportDetail {
     privateGuestOnly: boolean;
     hideGuestWithoutTo: boolean;
     videoEnabled: boolean;
+    heroVideoEnabled: boolean;
     introAnimationEnabled: boolean;
     customCss: string;
     assets: {
@@ -256,10 +274,24 @@ const emptyBucket = (): CountBucket => ({
   latestRsvpAt: null
 });
 
+const ACQUISITION_WEDDING_COLS = [
+  'acquisition_channel',
+  'acquisition_platform',
+  'fg_partner_id',
+  'fg_commission',
+  'acquisition_campaign'
+];
+
 const isMissingPurchasePriceColumn = (error: any) =>
   error?.code === '42703' || String(error?.message || '').includes('purchase_price');
 
-async function fetchDashboardWeddings(): Promise<{ rows: any[]; schemaMissingPurchasePrice: boolean }> {
+async function fetchDashboardWeddings(): Promise<{
+  rows: any[];
+  schemaMissingPurchasePrice: boolean;
+  schemaMissingAcquisition: boolean;
+}> {
+  const fullCols =
+    'id, slug, bride_name, groom_name, wedding_date, template, status, purchase_price, acquisition_channel, acquisition_platform, fg_partner_id, fg_commission, acquisition_campaign, deleted_at, deleted_by, created_at';
   const withPriceCols =
     'id, slug, bride_name, groom_name, wedding_date, template, status, purchase_price, deleted_at, deleted_by, created_at';
   const baseCols =
@@ -269,12 +301,34 @@ async function fetchDashboardWeddings(): Promise<{ rows: any[]; schemaMissingPur
     const rows = await fetchAllRows((from, to) =>
       (supabase
         .from('weddings')
-        .select(withPriceCols)
+        .select(fullCols)
         .order('created_at', { ascending: false })
         .range(from, to) as any)
     );
-    return { rows, schemaMissingPurchasePrice: false };
+    return { rows, schemaMissingPurchasePrice: false, schemaMissingAcquisition: false };
   } catch (error) {
+    if (isMissingColumnError(error, ACQUISITION_WEDDING_COLS)) {
+      try {
+        const rows = await fetchAllRows((from, to) =>
+          (supabase
+            .from('weddings')
+            .select(withPriceCols)
+            .order('created_at', { ascending: false })
+            .range(from, to) as any)
+        );
+        return { rows, schemaMissingPurchasePrice: false, schemaMissingAcquisition: true };
+      } catch (innerErr) {
+        if (!isMissingPurchasePriceColumn(innerErr)) throw innerErr;
+        const rows = await fetchAllRows((from, to) =>
+          (supabase
+            .from('weddings')
+            .select(baseCols)
+            .order('created_at', { ascending: false })
+            .range(from, to) as any)
+        );
+        return { rows, schemaMissingPurchasePrice: true, schemaMissingAcquisition: true };
+      }
+    }
     if (!isMissingPurchasePriceColumn(error)) throw error;
     const rows = await fetchAllRows((from, to) =>
       (supabase
@@ -283,7 +337,7 @@ async function fetchDashboardWeddings(): Promise<{ rows: any[]; schemaMissingPur
         .order('created_at', { ascending: false })
         .range(from, to) as any)
     );
-    return { rows, schemaMissingPurchasePrice: true };
+    return { rows, schemaMissingPurchasePrice: true, schemaMissingAcquisition: false };
   }
 }
 
@@ -308,8 +362,56 @@ async function fetchDashboardSettingsRows(): Promise<any[]> {
   }
 }
 
+async function fetchDashboardAcquisitionExtras(): Promise<{
+  fgNameById: Map<string, string>;
+  totalAdSpend: number;
+  schemaMissingAcquisitionTables: boolean;
+}> {
+  try {
+    const adminSupabase = await getSupabaseAdmin();
+    const [fgRes, spendRows] = await Promise.all([
+      adminSupabase.from('fg_partners').select('id, name'),
+      fetchAllRows((from, to) =>
+        adminSupabase.from('ad_spends').select('amount, tax_amount').range(from, to) as any
+      )
+    ]);
+
+    let schemaMissing = false;
+    const fgNameById = new Map<string, string>();
+    if (fgRes.error) {
+      if (isMissingRelationError(fgRes.error, ['fg_partners'])) schemaMissing = true;
+      else throw fgRes.error;
+    } else {
+      for (const row of (fgRes.data || []) as any[]) {
+        fgNameById.set(row.id, row.name);
+      }
+    }
+
+    let totalAdSpend = 0;
+    for (const s of spendRows as any[]) {
+      totalAdSpend += Number(s.amount || 0) + Number(s.tax_amount || 0);
+    }
+
+    return { fgNameById, totalAdSpend, schemaMissingAcquisitionTables: schemaMissing };
+  } catch (error) {
+    if (isMissingRelationError(error, ['fg_partners', 'ad_spends'])) {
+      return { fgNameById: new Map(), totalAdSpend: 0, schemaMissingAcquisitionTables: true };
+    }
+    console.warn('[DashboardReport] Failed to load acquisition extras:', error instanceof Error ? error.message : error);
+    return { fgNameById: new Map(), totalAdSpend: 0, schemaMissingAcquisitionTables: false };
+  }
+}
+
 export async function getDashboardReport(now = new Date()): Promise<DashboardReport> {
-  const [{ rows: weddings, schemaMissingPurchasePrice }, settingsData, domainsData, viewsData, rsvpsData, platformSettings] = await Promise.all([
+  const [
+    { rows: weddings, schemaMissingPurchasePrice, schemaMissingAcquisition: schemaMissingAcqCols },
+    settingsData,
+    domainsData,
+    viewsData,
+    rsvpsData,
+    platformSettings,
+    acquisitionExtras
+  ] = await Promise.all([
     fetchDashboardWeddings(),
     fetchDashboardSettingsRows(),
     fetchAllRows((from, to) =>
@@ -332,7 +434,8 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
         .order('created_at', { ascending: false })
         .range(from, to) as any)
     ),
-    getPlatformSettings()
+    getPlatformSettings(),
+    fetchDashboardAcquisitionExtras()
   ]);
 
   const halfPriceMap = schemaMissingPurchasePrice
@@ -405,6 +508,14 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
       status: wedding.status,
       template: wedding.template,
       purchasePrice,
+      acquisitionChannel: (wedding as any).acquisition_channel || null,
+      acquisitionPlatform: (wedding as any).acquisition_platform || null,
+      fgPartnerId: (wedding as any).fg_partner_id || null,
+      fgPartnerName: (wedding as any).fg_partner_id
+        ? (acquisitionExtras.fgNameById.get((wedding as any).fg_partner_id) || null)
+        : null,
+      fgCommission: Number((wedding as any).fg_commission || 0),
+      acquisitionCampaign: (wedding as any).acquisition_campaign || null,
       customDomain: domainByWedding.get(wedding.id) || null,
       isMaintenance: Boolean(settings?.maintenance_mode),
       isExpired,
@@ -445,6 +556,9 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
         acc.revenue += report.purchasePrice;
         acc.paidInvitations += 1;
       }
+      if (report.acquisitionChannel === 'fg' && report.fgCommission && report.fgCommission > 0) {
+        acc.totalFgCommission += report.fgCommission;
+      }
       return acc;
     },
     {
@@ -461,13 +575,19 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
       wishes: 0,
       deleted: deletedReports.length,
       revenue: 0,
-      paidInvitations: 0
+      paidInvitations: 0,
+      totalAdSpend: acquisitionExtras.totalAdSpend,
+      totalFgCommission: 0,
+      netRevenue: 0
     }
   );
+
+  totals.netRevenue = totals.revenue - totals.totalAdSpend - totals.totalFgCommission;
 
   return {
     generatedAt: now.toISOString(),
     schemaMissingPurchasePrice,
+    schemaMissingAcquisition: schemaMissingAcqCols || acquisitionExtras.schemaMissingAcquisitionTables,
     totals,
     reports: activeReports,
     deletedReports
@@ -831,6 +951,12 @@ export async function getSlugReportDetail(
     status: wedding.status,
     template: wedding.template,
     purchasePrice,
+    acquisitionChannel: (wedding as any).acquisition_channel || null,
+    acquisitionPlatform: (wedding as any).acquisition_platform || null,
+    fgPartnerId: (wedding as any).fg_partner_id || null,
+    fgPartnerName: null,
+    fgCommission: Number((wedding as any).fg_commission || 0),
+    acquisitionCampaign: (wedding as any).acquisition_campaign || null,
     customDomain: (domainsRes.data as any)?.domain || null,
     isMaintenance: Boolean(settings?.maintenance_mode),
     isExpired,
@@ -870,6 +996,12 @@ export async function getSlugReportDetail(
       template: wedding.template,
       status: wedding.status,
       purchasePrice,
+      acquisitionChannel: (wedding as any).acquisition_channel || null,
+      acquisitionPlatform: (wedding as any).acquisition_platform || null,
+      fgPartnerId: (wedding as any).fg_partner_id || null,
+      fgPartnerName: null,
+      fgCommission: Number((wedding as any).fg_commission || 0),
+      acquisitionCampaign: (wedding as any).acquisition_campaign || null,
       createdAt: wedding.created_at,
       updatedAt: wedding.updated_at
     },
@@ -884,6 +1016,9 @@ export async function getSlugReportDetail(
       viewCounterEnabled: Boolean(settings.view_counter_enabled),
       maintenanceMode: Boolean(settings.maintenance_mode),
       videoEnabled: settings.sections?.video !== false,
+      heroVideoEnabled: typeof settings.sections?.heroVideoEnabled === 'boolean'
+        ? settings.sections.heroVideoEnabled
+        : Boolean(typeof assets.heroVideo === 'string' && assets.heroVideo.trim()),
       introAnimationEnabled: settings.sections?.introAnimation !== false,
       expirationDate: settings.expiration_date,
       passwordProtectionEnabled: Boolean(settings.password_protection_enabled),

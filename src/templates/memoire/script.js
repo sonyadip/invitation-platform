@@ -3,7 +3,8 @@ import {
   initGiftInteractions,
   initGalleryLightbox,
   initVideoPlayers,
-  initBackgroundAudioHandler
+  initBackgroundAudioHandler,
+  initBackgroundVideoHandler
 } from '../../scripts/template-modules';
 
 function destroyVerticalLenis() {
@@ -350,11 +351,10 @@ function initMemoire() {
     }
   }
 
-  const initialBgVideo = root.querySelector('.main-bg-layer__video');
-  if (initialBgVideo instanceof HTMLVideoElement && (cover instanceof HTMLElement || reduceMotion)) {
-    initialBgVideo.removeAttribute('autoplay');
-    initialBgVideo.pause();
-  }
+  const bgVideoHandler = initBackgroundVideoHandler(root, {
+    selector: '.main-bg-layer__video',
+    hasCover: cover instanceof HTMLElement && cover.style.display !== 'none'
+  });
 
   openBtn?.addEventListener('click', () => {
     if (cover instanceof HTMLElement) {
@@ -379,15 +379,7 @@ function initMemoire() {
       audioBtn?.classList.add('audio-toggle--playing');
     }
 
-    const bgVideo = root.querySelector('.main-bg-layer__video');
-    if (bgVideo instanceof HTMLVideoElement) {
-      bgVideo.muted = true;
-      if (reduceMotion) {
-        bgVideo.pause();
-      } else {
-        bgVideo.play().catch(() => {});
-      }
-    }
+    bgVideoHandler.play();
 
     window.setTimeout(() => {
       initSlideReveals();

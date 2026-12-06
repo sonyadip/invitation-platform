@@ -22,6 +22,11 @@ export interface Wedding {
   template: string;
   status: WeddingStatus;
   purchase_price?: number | null;
+  acquisition_channel?: AcquisitionChannel | null;
+  acquisition_platform?: AcquisitionPlatform | null;
+  fg_partner_id?: string | null;
+  fg_commission?: number | null;
+  acquisition_campaign?: string | null;
   deleted_at: string | null;
   deleted_by: string | null;
   created_at: string;
@@ -109,6 +114,7 @@ export interface SectionToggles {
   music: boolean;
   share: boolean;
   video?: boolean;
+  heroVideoEnabled?: boolean;
   livestream?: boolean;
   introAnimation?: boolean;
   dresscode?: boolean;
@@ -217,6 +223,42 @@ export interface FullInvitationData {
 
 export type ActivityActorType = 'admin' | 'client' | 'guest' | 'system';
 
+export type AcquisitionChannel = 'ads' | 'fg' | 'organic' | 'referral' | 'repeat' | 'direct';
+export type AdPlatform = 'meta_ig' | 'tiktok' | 'meta_fb' | 'google' | 'other';
+export type OrganicPlatform = 'ig_organic' | 'tiktok_organic' | 'google_organic' | 'other_organic';
+export type AcquisitionPlatform = AdPlatform | OrganicPlatform | string;
+
+export interface FgPartner {
+  id: string;
+  name: string;
+  name_key: string;
+  instagram_url: string | null;
+  whatsapp: string | null;
+  logo_url: string | null;
+  logo_color_mode: 'original' | 'white';
+  default_label: string | null;
+  notes: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdSpend {
+  id: string;
+  platform: AdPlatform;
+  spend_date: string;
+  period_end: string | null;
+  campaign_name: string | null;
+  landing_target: string | null;
+  amount: number;
+  tax_amount: number;
+  leads_count: number | null;
+  notes: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export type ActivityActionType =
   | 'invitation.create'
   | 'invitation.update'
@@ -228,6 +270,13 @@ export type ActivityActionType =
   | 'invitation.reset_activities'
   | 'invitation.reset_rsvps'
   | 'invitation.reset_client_password'
+  | 'ad_spend.create'
+  | 'ad_spend.update'
+  | 'ad_spend.delete'
+  | 'fg_partner.create'
+  | 'fg_partner.update'
+  | 'fg_partner.delete'
+  | 'acquisition.assign'
   | 'rsvp.submit'
   | 'platform.update'
   | 'revision.checkpoint'

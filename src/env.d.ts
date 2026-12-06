@@ -6,7 +6,7 @@ declare namespace App {
     session: import('./utils/session').SessionPayload | null;
     requestId?: string;
     runtime?: {
-      env?: Record<string, string | undefined>;
+      env?: Record<string, any>;
       waitUntil?: (promise: Promise<any>) => void;
     };
   }

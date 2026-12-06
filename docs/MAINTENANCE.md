@@ -29,19 +29,22 @@ When adding a new column, update:
 - `src/services/invitation.ts` if the field needs parsing or normalization.
 - Any template that renders the field, for example `src/templates/noir/NoirTemplate.astro`.
 
-## Dashboard Image Uploads
+## Media & Image Uploads (Cloudflare R2)
 
-Dashboard image uploads use Supabase Storage through the server-side service role client.
+All new invitation media uploads (images, SVG logos, and audio) **must** go to **Cloudflare R2** (`senadda-media` bucket, served at `https://media.senadda.id`) via `storeMediaObject()` in `src/services/dashboard-crud.ts` and `src/services/r2-storage.ts`.
 
-- Bucket name: `SUPABASE_STORAGE_BUCKET`, default `invitation-images`.
-- Upload limit: `MAX_IMAGE_UPLOAD_MB`, default `5`.
-- Supported formats: JPG, PNG, WebP, GIF, AVIF.
-- Hero, bride, and groom image URLs are stored in `invitation_settings.theme_config.assets`.
-- Gallery image URLs are stored in `gallery_images`.
+- **Primary production path**: Cloudflare Workers native R2 binding `MEDIA_BUCKET` (`wrangler.jsonc` -> bucket `senadda-media`).
+- **Local / script S3 path**: `@aws-sdk/client-s3` using `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME=senadda-media`, `R2_PUBLIC_URL=https://media.senadda.id`, and `USE_R2_STORAGE=true`.
+- **No silent fallback**: Uploading to Supabase Storage (`invitation-images`) is disabled by default (`R2RequiredError` HTTP `503`) unless explicitly opted out via `ALLOW_SUPABASE_STORAGE_FALLBACK=true` or `USE_R2_STORAGE=false`.
+- **New invitation guard**: `createAdminInvitation()` (`POST /api/admin/invitations`) and `createInvitation()` reject `*.supabase.co/storage/v1/object/public/...` URLs.
+- **Upload limits & formats**:
+  - Images: `MAX_IMAGE_UPLOAD_MB` (default `5` MB in dashboard, `ADMIN_MAX_MEDIA_MB` default `15` MB in Admin API); formats JPG, PNG, WebP, GIF, AVIF, SVG.
+  - Audio: max `5` MB in dashboard (`ADMIN_MAX_MEDIA_MB` in Admin API); formats MP3, WAV, OGG, AAC, M4A, WebM.
+  - Hero, bride, groom, og, closing, event, countdown, rsvp, fgLogo, and slider URLs are stored in `invitation_settings.theme_config.assets`.
+  - Gallery image URLs are stored in `gallery_images`.
+  - Legacy Supabase Storage paths (if any exist in old revisions) are served through the edge-cached proxy `src/pages/storage/v1/object/public/[...path].ts` and rewritten by `src/utils/cdn.ts`.
 
-The bucket is created automatically as a public bucket when the first dashboard upload runs.
-
-Permanent delete removes Supabase Storage files from this bucket only when the same file URL is not referenced by another invitation. This protects duplicated invitations that still share the same uploaded images.
+Permanent delete removes legacy Supabase Storage files from `invitation-images` only when the same file URL is not referenced by another invitation. This protects duplicated invitations that still share the same uploaded images.
 
 ## Add A Template
 

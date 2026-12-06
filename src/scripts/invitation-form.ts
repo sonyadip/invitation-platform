@@ -1,4 +1,5 @@
 import { createOgImageBlob } from '../utils/og-generator';
+import { formatFgHandleFromUrl } from '../utils/acquisition';
 import { bindAutoMediaCompression } from './media-compressor';
 
 declare global {
@@ -148,6 +149,20 @@ function initSettingToggles() {
       }
     });
   }
+
+  const heroVideoUrlInput = document.getElementById('heroVideoUrlInput') as HTMLInputElement | null;
+  const heroVideoEnabledToggle = document.getElementById('heroVideoEnabledToggle') as HTMLInputElement | null;
+  if (heroVideoUrlInput && heroVideoEnabledToggle) {
+    let manualOff = false;
+    heroVideoEnabledToggle.addEventListener('change', () => {
+      manualOff = !heroVideoEnabledToggle.checked;
+    });
+    heroVideoUrlInput.addEventListener('input', () => {
+      if (heroVideoUrlInput.value.trim().length > 0 && !heroVideoEnabledToggle.checked && !manualOff) {
+        heroVideoEnabledToggle.checked = true;
+      }
+    });
+  }
 }
 
 function initPurchasePriceSync() {
@@ -211,6 +226,7 @@ function initFgLogoPreview() {
   const clearBtn = document.querySelector<HTMLButtonElement>('[data-fg-logo-clear]');
   const previewBox = document.querySelector<HTMLElement>('[data-fg-logo-preview]');
   const previewImg = document.querySelector<HTMLImageElement>('[data-fg-logo-preview-img]');
+  const previewHandle = document.querySelector<HTMLElement>('[data-fg-logo-preview-handle]');
   const previewLabel = document.querySelector<HTMLElement>('[data-fg-logo-preview-label]');
 
   if (!urlInput || !previewBox || !previewImg) return;
@@ -232,21 +248,44 @@ function initFgLogoPreview() {
     }
 
     const label = (labelInput?.value || '').trim();
+    const handleText = formatFgHandleFromUrl(linkInput?.value || '');
     const isWhite = colorSelect?.value === 'white';
 
     if (previewLabel) {
       previewLabel.textContent = label;
-      previewLabel.hidden = !label;
+      previewLabel.hidden = !label || (!src && !handleText);
     }
 
     previewImg.style.filter = isWhite ? 'brightness(0) invert(1)' : 'none';
 
     if (src) {
       previewImg.src = src;
+      previewImg.hidden = false;
+      previewImg.style.display = 'block';
+      if (previewHandle) {
+        previewHandle.hidden = true;
+        previewHandle.textContent = '';
+      }
+      previewBox.hidden = false;
+      previewBox.style.display = '';
+    } else if (handleText) {
+      previewImg.removeAttribute('src');
+      previewImg.hidden = true;
+      previewImg.style.display = 'none';
+      if (previewHandle) {
+        previewHandle.textContent = handleText;
+        previewHandle.hidden = false;
+      }
       previewBox.hidden = false;
       previewBox.style.display = '';
     } else {
       previewImg.removeAttribute('src');
+      previewImg.hidden = true;
+      previewImg.style.display = 'none';
+      if (previewHandle) {
+        previewHandle.hidden = true;
+        previewHandle.textContent = '';
+      }
       previewBox.hidden = true;
       previewBox.style.display = 'none';
     }
@@ -255,6 +294,7 @@ function initFgLogoPreview() {
   urlInput.addEventListener('input', syncPreview);
   fileInput?.addEventListener('change', syncPreview);
   labelInput?.addEventListener('input', syncPreview);
+  linkInput?.addEventListener('input', syncPreview);
   colorSelect?.addEventListener('change', syncPreview);
 
   clearBtn?.addEventListener('click', () => {
@@ -275,6 +315,123 @@ function initFgLogoPreview() {
   syncPreview();
 }
 
+function initAcquisitionFields() {
+  const root = document.querySelector<HTMLElement>('[data-acq-root]');
+  if (!root) return;
+
+  const channelSelect = root.querySelector<HTMLSelectElement>('[data-acq-channel]');
+  const adsPlatformSelect = root.querySelector<HTMLSelectElement>('[data-acq-platform="ads"]');
+  const organicPlatformSelect = root.querySelector<HTMLSelectElement>('[data-acq-platform="organic"]');
+  const fgSelect = root.querySelector<HTMLSelectElement>('[data-acq-fg-select]');
+  const fgNewInput = root.querySelector<HTMLInputElement>('[data-acq-fg-new]');
+  const fgCommInput = root.querySelector<HTMLInputElement>('[data-acq-fg-commission]');
+  const campaignInput = root.querySelector<HTMLInputElement>('[data-acq-campaign]');
+  const applyIgCheckbox = root.querySelector<HTMLInputElement>('[data-acq-apply-ig]');
+  const applyLogoCheckbox = root.querySelector<HTMLInputElement>('[data-acq-apply-logo]');
+  const syncLogoBtn = root.querySelector<HTMLButtonElement>('[data-acq-sync-logo-btn]');
+
+  const fgLogoUrlInput = document.querySelector<HTMLInputElement>('[data-fg-logo-url]');
+  const fgLogoLabelInput = document.querySelector<HTMLInputElement>('[data-fg-logo-label]');
+  const fgLogoLinkInput = document.querySelector<HTMLInputElement>('[data-fg-logo-link]');
+  const fgLogoColorSelect = document.querySelector<HTMLSelectElement>('[data-fg-logo-color]');
+
+  if (!channelSelect) return;
+
+  const setGroupVisible = (groupName: string, visible: boolean) => {
+    root.querySelectorAll<HTMLElement>(`[data-acq-group="${groupName}"]`).forEach((el) => {
+      el.hidden = !visible;
+      el.style.display = visible ? '' : 'none';
+    });
+  };
+
+  const syncVisibility = () => {
+    const ch = channelSelect.value;
+    const isAds = ch === 'ads';
+    const isFg = ch === 'fg';
+    const isOrganic = ch === 'organic';
+    const hasChannel = Boolean(ch);
+
+    setGroupVisible('ads', isAds);
+    setGroupVisible('organic', isOrganic);
+    setGroupVisible('fg', isFg);
+    setGroupVisible('campaign', hasChannel);
+
+    if (adsPlatformSelect) adsPlatformSelect.disabled = !isAds;
+    if (organicPlatformSelect) organicPlatformSelect.disabled = !isOrganic;
+    if (fgSelect) fgSelect.disabled = !isFg;
+    if (fgNewInput) fgNewInput.disabled = !isFg;
+    if (fgCommInput) fgCommInput.disabled = !isFg;
+    if (applyIgCheckbox) applyIgCheckbox.disabled = !isFg;
+    if (applyLogoCheckbox) applyLogoCheckbox.disabled = !isFg;
+    if (campaignInput) campaignInput.disabled = !hasChannel;
+  };
+
+  const applySelectedPartnerCredit = (forceOverwrite: boolean, includeLogoOverride?: boolean) => {
+    if (!fgSelect) return;
+    const selectedOption = fgSelect.options[fgSelect.selectedIndex];
+    if (!selectedOption || !selectedOption.value) return;
+
+    const logo = selectedOption.dataset.logo || '';
+    const label = selectedOption.dataset.label || '';
+    const ig = selectedOption.dataset.ig || '';
+    const color = selectedOption.dataset.color === 'white' ? 'white' : 'original';
+    const includeIg = forceOverwrite || Boolean(applyIgCheckbox?.checked);
+    const includeLogo = includeLogoOverride ?? Boolean(applyLogoCheckbox?.checked);
+
+    if (includeIg) {
+      if (fgLogoLabelInput && label && (forceOverwrite || !fgLogoLabelInput.value.trim())) {
+        fgLogoLabelInput.value = label;
+        fgLogoLabelInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (fgLogoLinkInput && ig && (forceOverwrite || !fgLogoLinkInput.value.trim())) {
+        fgLogoLinkInput.value = ig;
+        fgLogoLinkInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+
+    if (includeLogo) {
+      if (fgLogoUrlInput && logo && (forceOverwrite || !fgLogoUrlInput.value.trim())) {
+        fgLogoUrlInput.value = logo;
+        fgLogoUrlInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (fgLogoColorSelect && (forceOverwrite || !fgLogoUrlInput?.value.trim())) {
+        fgLogoColorSelect.value = color;
+        fgLogoColorSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  };
+
+  channelSelect.addEventListener('change', syncVisibility);
+  fgSelect?.addEventListener('change', () => {
+    if (fgSelect.value && fgNewInput) {
+      fgNewInput.value = '';
+    }
+    applySelectedPartnerCredit(false);
+  });
+  applyLogoCheckbox?.addEventListener('change', () => {
+    if (applyLogoCheckbox.checked) {
+      applySelectedPartnerCredit(false, true);
+      const fgSection = document.getElementById('sec-fg-logo');
+      if (fgSection && !fgLogoUrlInput?.value.trim()) {
+        fgSection.classList.remove('is-collapsed');
+      }
+    }
+  });
+  fgNewInput?.addEventListener('input', () => {
+    if (fgNewInput.value.trim() && fgSelect) {
+      fgSelect.value = '';
+    }
+  });
+  syncLogoBtn?.addEventListener('click', () => {
+    applySelectedPartnerCredit(true);
+    const fgSection = document.getElementById('sec-fg-logo');
+    fgSection?.classList.remove('is-collapsed');
+    fgSection?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  syncVisibility();
+}
+
 export function initInvitationForm(options: InvitationFormOptions) {
   const form = document.getElementById(options.formId) as HTMLFormElement | null;
   const confirmDelete = Boolean(options.confirmDelete);
@@ -293,6 +450,7 @@ export function initInvitationForm(options: InvitationFormOptions) {
 
   initSettingToggles();
   initFgLogoPreview();
+  initAcquisitionFields();
   if (options.enablePurchasePriceSync) initPurchasePriceSync();
   if (options.enableCollapsibles) initCollapsibleSections();
 

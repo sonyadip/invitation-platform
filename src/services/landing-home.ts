@@ -6,6 +6,7 @@ export interface TemplateVariant {
   waTheme: string;
   price: string;
   promoPrice: string;
+  ctaLabel?: string;
 }
 
 export interface TemplateCard {
@@ -16,6 +17,7 @@ export interface TemplateCard {
   promoPrice: string | null;
   image: string;
   hasVariants?: boolean;
+  variantsGroupLabel?: string;
   variants?: TemplateVariant[] | null;
 }
 
@@ -63,7 +65,25 @@ const DEFAULT_TEMPLATE_ENTRIES: Array<Omit<TemplateCard, 'image' | 'hasVariants'
   { key: 'noir', name: 'Noir', category: 'pernikahan', price: 'Rp 200.000', promoPrice: 'Rp 150.000' }
 ];
 
+const TIERED_TEMPLATE_PRICING: Record<string, { promoPrice: string; withVideoPromoPrice?: string }> = {
+  memoire: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
+  lumiere: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
+  nocturne: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
+  atelier: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
+  serenade: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
+  allure: { promoPrice: 'Rp 250.000' },
+  editorial: { promoPrice: 'Rp 180.000', withVideoPromoPrice: 'Rp 200.000' }
+};
+
 const REQUIRED_CARD_KEYS = ['terre', 'nocturne', 'serenade', 'allure', 'memoire'] as const;
+const BACKGROUND_VIDEO_VARIANT_KEYS = new Set([
+  'memoire',
+  'lumiere',
+  'atelier',
+  'serenade',
+  'editorial',
+  'nocturne'
+]);
 
 export const LANDING_NAV_ITEMS: ReadonlyArray<readonly [string, string]> = [
   ['Koleksi', '#templates'],
@@ -246,18 +266,69 @@ function formatRupiah(value: number): string {
 function normalizeCatalogCard(
   rawCard: Record<string, unknown>,
   imageMap: Record<string, string>,
-  fallbackImage = ''
+  fallbackImage = '',
+  useTieredPricing = true
 ): TemplateCard {
   const key = String(rawCard.key || '');
-  const isMetatahCard = key === 'lumiere-metatah' || key === 'lumiere-metatah-v2';
+  const normalizedKey = key.trim().toLowerCase();
+  const isMetatahCard = normalizedKey === 'lumiere-metatah' || normalizedKey === 'lumiere-metatah-v2';
+  const isBgVideoCard = BACKGROUND_VIDEO_VARIANT_KEYS.has(normalizedKey);
   const rawName = typeof rawCard.name === 'string' && rawCard.name.trim() ? rawCard.name.trim() : undefined;
   const name =
-    key === 'lumiere-metatah'
+    normalizedKey === 'lumiere-metatah'
       ? 'Lumiere'
-      : key === 'lumiere-metatah-v2'
+      : normalizedKey === 'lumiere-metatah-v2'
         ? rawName || 'Lumiere v2'
         : rawName || 'Lumiere';
-  const defaultPreview = key === 'lumiere-metatah' ? '/preview/lumiere-metatah-v2' : `/preview/${key}`;
+  const defaultPreview = normalizedKey === 'lumiere-metatah' ? '/preview/lumiere-metatah-v2' : `/preview/${normalizedKey}`;
+  const cardPrice = String(rawCard.price || '');
+  const cardPromoPrice =
+    typeof rawCard.promo_price === 'string'
+      ? rawCard.promo_price
+      : typeof rawCard.promoPrice === 'string'
+        ? rawCard.promoPrice
+        : null;
+  const tieredPricing = useTieredPricing ? TIERED_TEMPLATE_PRICING[normalizedKey] : undefined;
+  const effectivePromoPrice = tieredPricing?.promoPrice ?? cardPromoPrice;
+  const withVideoPromoPrice = tieredPricing?.withVideoPromoPrice ?? (effectivePromoPrice || '');
+
+  const variants: TemplateVariant[] | null = isMetatahCard
+    ? [
+        {
+          label: 'Dengan Foto',
+          previewUrl: defaultPreview,
+          waTheme: `${name} (Dengan Foto)`,
+          price: 'Rp 450.000',
+          promoPrice: 'Rp 300.000'
+        },
+        {
+          label: 'Tanpa Foto',
+          previewUrl: '/preview/lumiere-metatah-tanpa-foto',
+          waTheme: `${name} (Tanpa Foto)`,
+          price: 'Rp 350.000',
+          promoPrice: 'Rp 250.000'
+        }
+      ]
+    : isBgVideoCard
+      ? [
+          {
+            label: 'Tanpa Video',
+            previewUrl: `/preview/${normalizedKey}`,
+            waTheme: `${name} (Tanpa Video)`,
+            price: cardPrice,
+            promoPrice: effectivePromoPrice || '',
+            ctaLabel: 'Lihat Demo'
+          },
+          {
+            label: 'Dengan Video',
+            previewUrl: `/preview/${normalizedKey}-with-video`,
+            waTheme: `${name} (Dengan Video)`,
+            price: cardPrice,
+            promoPrice: withVideoPromoPrice,
+            ctaLabel: 'Lihat Demo + Video'
+          }
+        ]
+      : null;
 
   return {
     key,
@@ -266,33 +337,16 @@ function normalizeCatalogCard(
       category: typeof rawCard.category === 'string' ? rawCard.category : null,
       key
     }),
-    price: String(rawCard.price || ''),
-    promoPrice:
-      typeof rawCard.promo_price === 'string'
-        ? rawCard.promo_price
-        : typeof rawCard.promoPrice === 'string'
-          ? rawCard.promoPrice
-          : null,
-    image: (typeof rawCard.image === 'string' && rawCard.image) || imageMap[key] || fallbackImage,
-    hasVariants: isMetatahCard,
-    variants: isMetatahCard
-      ? [
-          {
-            label: 'Dengan Foto',
-            previewUrl: defaultPreview,
-            waTheme: `${name} (Dengan Foto)`,
-            price: 'Rp 450.000',
-            promoPrice: 'Rp 300.000'
-          },
-          {
-            label: 'Tanpa Foto',
-            previewUrl: '/preview/lumiere-metatah-tanpa-foto',
-            waTheme: `${name} (Tanpa Foto)`,
-            price: 'Rp 350.000',
-            promoPrice: 'Rp 250.000'
-          }
-        ]
-      : null
+    price: cardPrice,
+    promoPrice: effectivePromoPrice,
+    image: (typeof rawCard.image === 'string' && rawCard.image) || imageMap[key] || imageMap[normalizedKey] || fallbackImage,
+    hasVariants: Boolean(variants && variants.length > 0),
+    variantsGroupLabel: isMetatahCard
+      ? 'Pilihan varian foto'
+      : isBgVideoCard
+        ? 'Pilihan varian latar video'
+        : undefined,
+    variants
   };
 }
 
@@ -324,15 +378,16 @@ function applyHalfPricePromo(card: TemplateCard): TemplateCard {
 export function buildHomeCatalog(
   settingsCards: Array<Record<string, unknown>> | undefined | null,
   imageMap: Record<string, string>,
-  options?: { fallbackImage?: string; halfPricePromo?: boolean }
+  options?: { fallbackImage?: string; halfPricePromo?: boolean; useLocalPricing?: boolean }
 ): TemplateCard[] {
   const fallbackImage = options?.fallbackImage || '';
+  const useTieredPricing = options?.useLocalPricing !== false;
   const defaultCards = DEFAULT_TEMPLATE_ENTRIES.map((entry) =>
-    normalizeCatalogCard(entry, imageMap, fallbackImage)
+    normalizeCatalogCard(entry, imageMap, fallbackImage, useTieredPricing)
   );
   const sourceCards =
     Array.isArray(settingsCards) && settingsCards.length > 0
-      ? settingsCards.map((entry) => normalizeCatalogCard(entry, imageMap, fallbackImage))
+      ? settingsCards.map((entry) => normalizeCatalogCard(entry, imageMap, fallbackImage, useTieredPricing))
       : defaultCards;
 
   let cards = [...sourceCards];

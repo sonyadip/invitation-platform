@@ -70,9 +70,10 @@ const imageMap: Record<string, string> = {
 const templateCards = buildHomeCatalog(
   siteSettings.home_template_cards,
   imageMap,
-  isSpecialDeal
-    ? { fallbackImage: lumiereCover.src, halfPricePromo: true }
-    : undefined
+  {
+    fallbackImage: isSpecialDeal ? lumiereCover.src : "",
+    halfPricePromo: isSpecialDeal
+  }
 );
 const heroMotionCards = [
   ...templateCards.filter((card) => card.category !== "metatah"),
@@ -382,6 +383,7 @@ const schemaData = buildHomeJsonLd({
                   class={`template-card${template.category !== "pernikahan" ? " is-filtered-out" : ""}`}
                   style={`--template-i: ${index}`}
                   data-category={template.category}
+                  data-template-key={template.key}
                 >
                   <div class="template-card__media">
                     <img
@@ -392,22 +394,6 @@ const schemaData = buildHomeJsonLd({
                     />
                   </div>
                   <div class="template-card__body">
-                    {template.hasVariants && template.variants && (
-                      <div class="template-card__variants" role="group" aria-label="Pilihan varian foto">
-                        {template.variants.map((variant, vIdx) => (
-                          <button
-                            type="button"
-                            class={`template-card__variant-btn${vIdx === 0 ? " is-active" : ""}`}
-                            data-preview-url={variant.previewUrl}
-                            data-wa-url={getWaUrl(variant.waTheme, variant.promoPrice)}
-                            data-price={variant.price}
-                            data-promo-price={variant.promoPrice}
-                          >
-                            {variant.label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
                     <div class="template-card__meta">
                       <strong>{template.name}</strong>
                       {template.promoPrice ? (
@@ -419,6 +405,23 @@ const schemaData = buildHomeJsonLd({
                         <span class="template-card__price">{template.price}</span>
                       )}
                     </div>
+                    {template.hasVariants && template.variants && (
+                      <div class="template-card__variants" role="group" aria-label={template.variantsGroupLabel || "Pilihan varian tema"}>
+                        <span class="template-card__variant-indicator" aria-hidden="true"></span>
+                        {template.variants.map((variant, vIdx) => (
+                          <button
+                            type="button"
+                            class={`template-card__variant-btn${vIdx === 0 ? " is-active" : ""}`}
+                            data-preview-url={variant.previewUrl}
+                            data-cta-label={variant.ctaLabel || "Lihat Demo"}
+                            data-price={variant.price}
+                            data-promo-price={variant.promoPrice}
+                          >
+                            {variant.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div class="template-card__actions">
                       <a
                         href={template.variants ? template.variants[0].previewUrl : `/preview/${template.key}`}
@@ -426,15 +429,7 @@ const schemaData = buildHomeJsonLd({
                         rel="noreferrer"
                         class="template-card__btn-preview"
                       >
-                        Demo
-                      </a>
-                      <a
-                        href={template.variants ? getWaUrl(template.variants[0].waTheme, template.variants[0].promoPrice) : getWaUrl(template.name, template.promoPrice)}
-                        target="_blank"
-                        rel="noreferrer"
-                        class="template-card__btn-order"
-                      >
-                        Pesan
+                        {template.variants ? (template.variants[0].ctaLabel || "Lihat Demo") : "Lihat Demo"}
                       </a>
                     </div>
                   </div>

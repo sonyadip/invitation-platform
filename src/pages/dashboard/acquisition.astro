@@ -1,0 +1,1253 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getSupabaseAdmin } from '../../lib/supabase-admin';
+import {
+  assignWeddingAcquisition,
+  deleteAdSpend,
+  deleteFgPartner,
+  getAcquisitionDashboardData,
+  saveAdSpend,
+  saveFgPartner
+} from '../../services/acquisition';
+import { isUploadFile, sanitizeFileName, uploadImageFile } from '../../services/dashboard-crud';
+import {
+  ACQUISITION_CHANNEL_OPTIONS,
+  AD_PLATFORM_OPTIONS,
+  LANDING_TARGET_OPTIONS,
+  ORGANIC_PLATFORM_OPTIONS,
+  getAdPlatformLabel,
+  normalizeFgNameKey,
+  toMakassarDateKey
+} from '../../utils/acquisition';
+import { toCdnUrl } from '../../utils/cdn';
+
+export const prerender = false;
+
+const session = Astro.locals.session;
+if (session?.role !== 'admin') {
+  return Astro.redirect('/?login=admin');
+}
+
+const url = Astro.url;
+const todayYmd = toMakassarDateKey(new Date());
+
+function resolvePresetRange(preset: string, customStart: string, customEnd: string) {
+  const [yearStr, monthStr] = todayYmd.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+
+  if (preset === 'all') {
+    return { startDate: '', endDate: '', label: 'Semua Waktu' };
+  }
+  if (preset === 'last_month') {
+    const prevDate = new Date(Date.UTC(year, month - 2, 1));
+    const py = prevDate.getUTCFullYear();
+    const pm = prevDate.getUTCMonth() + 1;
+    const lastDay = new Date(Date.UTC(py, pm, 0)).getUTCDate();
+    return {
+      startDate: `${py}-${String(pm).padStart(2, '0')}-01`,
+      endDate: `${py}-${String(pm).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+      label: 'Bulan Lalu'
+    };
+  }
+  if (preset === 'last_30') {
+    const d = new Date();
+    d.setDate(d.getDate() - 29);
+    return {
+      startDate: toMakassarDateKey(d),
+      endDate: todayYmd,
+      label: '30 Hari Terakhir'
+    };
+  }
+  if (preset === 'custom') {
+    return {
+      startDate: /^\d{4}-\d{2}-\d{2}$/.test(customStart) ? customStart : '',
+      endDate: /^\d{4}-\d{2}-\d{2}$/.test(customEnd) ? customEnd : '',
+      label: 'Custom Range'
+    };
+  }
+  return {
+    startDate: `${yearStr}-${monthStr}-01`,
+    endDate: todayYmd,
+    label: 'Bulan Ini'
+  };
+}
+
+const presetParam = url.searchParams.get('preset') || 'all';
+const includeDraft = url.searchParams.get('includeDraft') !== '0';
+const customStartParam = url.searchParams.get('start') || '';
+const customEndParam = url.searchParams.get('end') || '';
+const range = resolvePresetRange(presetParam, customStartParam, customEndParam);
+
+const buildRedirectUrl = (msgKey: string) => {
+  const nextUrl = new URL('/dashboard/acquisition', url.origin);
+  nextUrl.searchParams.set('preset', presetParam);
+  if (!includeDraft) nextUrl.searchParams.set('includeDraft', '0');
+  if (presetParam === 'custom') {
+    if (range.startDate) nextUrl.searchParams.set('start', range.startDate);
+    if (range.endDate) nextUrl.searchParams.set('end', range.endDate);
+  }
+  nextUrl.searchParams.set('ok', msgKey);
+  return `${nextUrl.pathname}${nextUrl.search}`;
+};
+
+let errorMessage = '';
+let successMessage = '';
+
+const okParam = url.searchParams.get('ok');
+if (okParam === 'spend_saved') successMessage = 'Catatan biaya iklan berhasil disimpan.';
+else if (okParam === 'spend_deleted') successMessage = 'Catatan biaya iklan berhasil dihapus.';
+else if (okParam === 'fg_saved') successMessage = 'Data partner FG berhasil disimpan.';
+else if (okParam === 'fg_deleted') successMessage = 'Partner FG berhasil dihapus.';
+else if (okParam === 'assigned') successMessage = 'Sumber order undangan berhasil diperbarui.';
+
+if (Astro.request.method === 'POST') {
+  try {
+    const formData = await Astro.request.formData();
+    const action = String(formData.get('action') || '');
+    const val = (name: string) => String(formData.get(name) || '').trim();
+
+    if (action === 'save-spend') {
+      await saveAdSpend({
+        id: val('spendId') || null,
+        platform: val('platform'),
+        spendDate: val('spendDate'),
+        periodEnd: val('periodEnd') || null,
+        campaignName: val('campaignName') || null,
+        landingTarget: val('landingTarget') || null,
+        amount: val('amount'),
+        taxAmount: val('taxAmount') || '0',
+        leadsCount: val('leadsCount') || null,
+        notes: val('notes') || null,
+        createdBy: 'admin',
+        runtimeEnv: Astro.locals.runtime?.env
+      });
+      return Astro.redirect(buildRedirectUrl('spend_saved'));
+    }
+
+    if (action === 'delete-spend') {
+      await deleteAdSpend(val('spendId'), Astro.locals.runtime?.env);
+      return Astro.redirect(buildRedirectUrl('spend_deleted'));
+    }
+
+    if (action === 'save-fg') {
+      const name = val('fgName');
+      let logoUrl = val('fgLogoUrl') || null;
+      const logoEntry = formData.get('fgLogoFile');
+      if (logoEntry && isUploadFile(logoEntry)) {
+        const adminSupabase = await getSupabaseAdmin(Astro.locals.runtime?.env);
+        const slugDir = sanitizeFileName(normalizeFgNameKey(name), '') || 'partner';
+        logoUrl = await uploadImageFile(adminSupabase, 'fg-partners', slugDir, logoEntry, Astro.locals.runtime?.env);
+      }
+
+      await saveFgPartner({
+        id: val('fgId') || null,
+        name,
+        instagramUrl: val('fgInstagramUrl') || null,
+        whatsapp: val('fgWhatsapp') || null,
+        logoUrl,
+        logoColorMode: val('fgLogoColorMode') === 'white' ? 'white' : 'original',
+        defaultLabel: val('fgDefaultLabel') || null,
+        notes: val('fgNotes') || null,
+        isActive: formData.get('fgIsActive') === 'on',
+        runtimeEnv: Astro.locals.runtime?.env
+      });
+      return Astro.redirect(buildRedirectUrl('fg_saved'));
+    }
+
+    if (action === 'delete-fg') {
+      await deleteFgPartner(val('fgId'), Astro.locals.runtime?.env);
+      return Astro.redirect(buildRedirectUrl('fg_deleted'));
+    }
+
+    if (action === 'quick-assign') {
+      await assignWeddingAcquisition({
+        weddingId: val('weddingId'),
+        channel: val('acquisitionChannel') || null,
+        platform: val('acquisitionPlatform') || null,
+        fgPartnerId: val('fgPartnerId') || null,
+        fgPartnerNewName: val('fgPartnerNewName') || null,
+        fgCommission: val('fgCommission') || '0',
+        campaign: val('acquisitionCampaign') || null,
+        runtimeEnv: Astro.locals.runtime?.env
+      });
+      return Astro.redirect(buildRedirectUrl('assigned'));
+    }
+  } catch (error) {
+    errorMessage = error instanceof Error ? error.message : 'Terjadi kesalahan saat memproses data.';
+  }
+}
+
+const data = await getAcquisitionDashboardData({
+  startDate: range.startDate || null,
+  endDate: range.endDate || null,
+  includeDraft,
+  runtimeEnv: Astro.locals.runtime?.env
+});
+
+const { metrics, adSpends, partners } = data;
+const totals = metrics.totals;
+
+const formatRp = (val: number | null | undefined) => {
+  if (val === null || val === undefined || !Number.isFinite(val)) return '-';
+  const rounded = Math.round(val);
+  const prefix = rounded < 0 ? '-Rp ' : 'Rp ';
+  return `${prefix}${new Intl.NumberFormat('id-ID').format(Math.abs(rounded))}`;
+};
+const formatNum = (val: number | null | undefined) =>
+  val !== null && val !== undefined && Number.isFinite(val)
+    ? new Intl.NumberFormat('id-ID').format(Math.round(val))
+    : '-';
+const formatRoas = (val: number | null) =>
+  val !== null && Number.isFinite(val) ? `${val.toFixed(2)}x` : '-';
+const formatPct = (val: number | null) =>
+  val !== null && Number.isFinite(val) ? `${val.toFixed(1)}%` : '-';
+
+const metaIgRow = metrics.platformRows.find((r) => r.platform === 'meta_ig');
+const tiktokRow = metrics.platformRows.find((r) => r.platform === 'tiktok');
+
+const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => {
+  const p = new URLSearchParams();
+  p.set('preset', nextPreset);
+  if (!nextIncludeDraft) p.set('includeDraft', '0');
+  return `/dashboard/acquisition?${p.toString()}`;
+};
+---
+
+<AdminLayout
+  title="Ads & Acquisition"
+  activeNav="acquisition"
+  breadcrumbs={[{ label: 'Dashboard', href: '/dashboard' }, { label: 'Ads & Acquisition' }]}
+>
+  <header class="admin-page-header">
+    <div class="admin-page-header__left">
+      <h1 class="admin-page-header__title">Ads Spend, FG Partner &amp; Acquisition</h1>
+      <p class="admin-page-header__description">
+        Pantau biaya iklan Meta Ads (IG) &amp; TikTok Ads, performa partner fotografer (FG), ROAS, CAC, dan Net Profit.
+      </p>
+    </div>
+    <div class="admin-page-header__actions">
+      <a href="#spend-form-card" class="btn-shadcn btn-shadcn--primary btn-shadcn--sm">
+        + Input Biaya Iklan
+      </a>
+      <a href="#fg-form-card" class="btn-shadcn btn-shadcn--outline btn-shadcn--sm">
+        + Tambah Partner FG
+      </a>
+    </div>
+  </header>
+
+  {data.schemaMissing && (
+    <div class="shadcn-alert shadcn-alert--warning" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <div>
+        <strong>Migrasi Database Diperlukan</strong>
+        <p>
+          Tabel atau kolom baru (<code>fg_partners</code>, <code>ad_spends</code>, <code>weddings.acquisition_*</code>) belum ada di Supabase.
+          Jalankan <code>db/migrations/20261206_acquisition_tracking_and_ad_spends.sql</code> di Supabase SQL Editor. Backup live Anda tersimpan aman di <code>db/backups/20261206_pre_acquisition_backup.json</code>.
+        </p>
+      </div>
+    </div>
+  )}
+
+  {successMessage && (
+    <div class="shadcn-alert shadcn-alert--success" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      </svg>
+      <div>
+        <strong>Berhasil</strong>
+        <p>{successMessage}</p>
+      </div>
+    </div>
+  )}
+
+  {errorMessage && (
+    <div class="shadcn-alert shadcn-alert--error" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <div>
+        <strong>Gagal</strong>
+        <p>{errorMessage}</p>
+      </div>
+    </div>
+  )}
+
+  <!-- Period Filter Bar -->
+  <section class="shadcn-card acq-filter-bar">
+    <div class="acq-filter-bar__inner">
+      <div class="filter-pills" role="tablist" aria-label="Filter periode">
+        <a href={makePresetHref('all')} class={`filter-pill ${presetParam === 'all' ? 'active' : ''}`}>Semua Waktu</a>
+        <a href={makePresetHref('this_month')} class={`filter-pill ${presetParam === 'this_month' ? 'active' : ''}`}>Bulan Ini</a>
+        <a href={makePresetHref('last_month')} class={`filter-pill ${presetParam === 'last_month' ? 'active' : ''}`}>Bulan Lalu</a>
+        <a href={makePresetHref('last_30')} class={`filter-pill ${presetParam === 'last_30' ? 'active' : ''}`}>30 Hari</a>
+      </div>
+
+      <form method="GET" class="acq-custom-range">
+        <input type="hidden" name="preset" value="custom" />
+        <input type="hidden" name="includeDraft" value={includeDraft ? '1' : '0'} />
+        <input type="date" name="start" value={range.startDate} aria-label="Dari tanggal" />
+        <span class="acq-range-sep">–</span>
+        <input type="date" name="end" value={range.endDate} aria-label="Sampai tanggal" />
+        <button type="submit" class="btn-shadcn btn-shadcn--outline btn-shadcn--sm">Terapkan</button>
+        <a
+          href={makePresetHref(presetParam, !includeDraft)}
+          class={`btn-shadcn btn-shadcn--sm ${includeDraft ? 'btn-shadcn--outline' : 'btn-shadcn--primary'}`}
+          title="Filter status undangan yang dihitung"
+        >
+          {includeDraft ? 'Semua Status' : 'Published Only'}
+        </a>
+      </form>
+    </div>
+  </section>
+
+  <!-- Executive KPI Cards -->
+  <section class="metric-grid" aria-label="Ringkasan performa akuisisi">
+    <div class="metric-card">
+      <div class="metric-card__top">
+        <span class="metric-card__label">Gross Revenue</span>
+        <span class="acq-kpi-tag">Order: {formatNum(totals.orders)}</span>
+      </div>
+      <div class="metric-card__value">{formatRp(totals.grossRevenue)}</div>
+      <p class="metric-card__note">
+        {formatNum(totals.paidOrders)} undangan berbayar ({range.label})
+      </p>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-card__top">
+        <span class="metric-card__label">Total Ad Spend</span>
+        <span class="acq-kpi-tag">{totals.totalLeads > 0 ? `${formatNum(totals.totalLeads)} leads` : 'Meta + TikTok'}</span>
+      </div>
+      <div class="metric-card__value">{formatRp(totals.totalAdSpend)}</div>
+      <p class="metric-card__note">
+        Meta IG: {formatRp(metaIgRow?.totalSpend || 0)} · TikTok: {formatRp(tiktokRow?.totalSpend || 0)}
+      </p>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-card__top">
+        <span class="metric-card__label">Net Profit (After Ads &amp; FG)</span>
+        <span class={`acq-kpi-tag ${totals.netProfit >= 0 ? 'acq-kpi-tag--good' : 'acq-kpi-tag--bad'}`}>
+          {totals.grossRevenue > 0 ? `${Math.round((totals.netProfit / totals.grossRevenue) * 100)}% margin` : '-'}
+        </span>
+      </div>
+      <div class="metric-card__value" style={totals.netProfit < 0 ? 'color: #dc2626;' : 'color: #059669;'}>
+        {formatRp(totals.netProfit)}
+      </div>
+      <p class="metric-card__note">
+        Komisi FG: {formatRp(totals.totalFgCommission)} · Pajak Ads: {formatRp(totals.adSpendTax)}
+      </p>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-card__top">
+        <span class="metric-card__label">Paid ROAS / Blended MER</span>
+        <span class="acq-kpi-tag">CAC: {formatRp(totals.avgCac)}</span>
+      </div>
+      <div class="metric-card__value">
+        {formatRoas(totals.paidRoas)} <span style="font-size: 14px; font-weight: 500; color: var(--admin-text-muted);">/ {formatRoas(totals.blendedRoas)}</span>
+      </div>
+      <p class="metric-card__note">
+        CPL: {formatRp(totals.avgCpl)} · Closing: {formatPct(totals.adClosingRate)} ({formatNum(totals.paidAdsPaidOrders)} paid dari {formatNum(totals.paidAdsOrders)} Ads)
+      </p>
+    </div>
+  </section>
+
+  <!-- Platform & Channel Breakdown -->
+  <section class="shadcn-card">
+    <div class="shadcn-card__header">
+      <div class="shadcn-card__title-wrap">
+        <h2 class="shadcn-card__title">Performa Platform Iklan</h2>
+        <p class="shadcn-card__description">Bandingkan efisiensi TikTok Ads vs Meta Ads (IG) dari Spend hingga ROAS &amp; CAC (berbasis order berbayar).</p>
+      </div>
+    </div>
+    <div class="shadcn-table-wrap">
+      <table class="shadcn-table">
+        <thead>
+          <tr>
+            <th>Platform</th>
+            <th>Spend</th>
+            <th>Leads</th>
+            <th>CPL</th>
+            <th>Order Paid</th>
+            <th>Revenue</th>
+            <th>ROAS</th>
+            <th>CAC</th>
+          </tr>
+        </thead>
+        <tbody>
+          {metrics.platformRows.map((row) => (
+            <tr>
+              <td><strong>{row.label}</strong></td>
+              <td>{formatRp(row.totalSpend)}</td>
+              <td>{row.leads > 0 ? formatNum(row.leads) : '-'}</td>
+              <td>{formatRp(row.cpl)}</td>
+              <td>
+                {formatNum(row.paidOrders)}
+                {row.orders > row.paidOrders ? ` / ${formatNum(row.orders)}` : ''}
+                {row.closingRate !== null ? ` (${formatPct(row.closingRate)})` : ''}
+              </td>
+              <td>{formatRp(row.revenue)}</td>
+              <td>
+                <span class={`shadcn-badge ${row.roas !== null && row.roas >= 3 ? 'shadcn-badge--published' : 'shadcn-badge--outline'}`}>
+                  {formatRoas(row.roas)}
+                </span>
+              </td>
+              <td>{formatRp(row.cac)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="shadcn-card">
+    <div class="shadcn-card__header">
+      <div class="shadcn-card__title-wrap">
+        <h2 class="shadcn-card__title">Kontribusi per Sumber (Channel)</h2>
+        <p class="shadcn-card__description">Porsi omzet dari Paid Ads, FG Partner, Organic, Referral, dan Unassigned.</p>
+      </div>
+    </div>
+    <div class="shadcn-table-wrap">
+      <table class="shadcn-table">
+        <thead>
+          <tr>
+            <th>Channel</th>
+            <th>Order</th>
+            <th>Share</th>
+            <th>Revenue</th>
+            <th>Biaya / Komisi</th>
+            <th>Net</th>
+          </tr>
+        </thead>
+        <tbody>
+          {metrics.channelRows.map((ch) => (
+            <tr>
+              <td><strong>{ch.label}</strong></td>
+              <td>{formatNum(ch.orders)}</td>
+              <td>{ch.sharePercent}%</td>
+              <td>{formatRp(ch.revenue)}</td>
+              <td>{ch.spend + ch.commission > 0 ? formatRp(ch.spend + ch.commission) : '-'}</td>
+              <td><strong>{formatRp(ch.netContribution)}</strong></td>
+            </tr>
+          ))}
+          {metrics.channelRows.length === 0 && (
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--admin-text-muted); padding: 24px;">
+                Belum ada data undangan pada periode ini.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Quick Assign Unassigned Weddings -->
+  {metrics.unassignedWeddings.length > 0 && (
+    <section class="shadcn-card" id="unassigned-section">
+      <div class="shadcn-card__header">
+        <div class="shadcn-card__title-wrap">
+          <h2 class="shadcn-card__title">
+            Lengkapi Sumber Order Lama
+            <span class="shadcn-badge shadcn-badge--outline">{metrics.unassignedWeddings.length} belum diisi</span>
+          </h2>
+          <p class="shadcn-card__description">
+            Tentukan asal undangan yang sudah ada (Ads TikTok/IG, FG siapa, atau Organic) langsung dari tabel ini tanpa buka edit satu per satu.
+          </p>
+        </div>
+      </div>
+      <div class="shadcn-table-wrap">
+        <table class="shadcn-table">
+          <thead>
+            <tr>
+              <th>Slug &amp; Mempelai</th>
+              <th>Tanggal / Harga</th>
+              <th>Sumber Order &amp; Detail</th>
+              <th style="text-align: right;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {metrics.unassignedWeddings.map((w) => (
+              <tr data-quick-assign-row>
+                <td>
+                  <div style="font-weight: 600;">{w.slug}</div>
+                  <div style="font-size: 12px; color: var(--admin-text-muted);">{w.coupleName}</div>
+                </td>
+                <td>
+                  <div style="font-size: 12px;">{toMakassarDateKey(w.createdAt)}</div>
+                  <div style="font-size: 12px; font-weight: 600;">{formatRp(w.purchasePrice)}</div>
+                </td>
+                <td>
+                  <form method="POST" class="acq-quick-form" id={`qa-form-${w.id}`}>
+                    <input type="hidden" name="action" value="quick-assign" />
+                    <input type="hidden" name="weddingId" value={w.id} />
+                    <select name="acquisitionChannel" class="acq-mini-input" data-qa-channel required>
+                      <option value="">-- Pilih Sumber --</option>
+                      {ACQUISITION_CHANNEL_OPTIONS.map((opt) => (
+                        <option value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+
+                    <select name="acquisitionPlatform" class="acq-mini-input" data-qa-ads-plat hidden disabled>
+                      {AD_PLATFORM_OPTIONS.map((opt) => (
+                        <option value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+
+                    <select name="acquisitionPlatform" class="acq-mini-input" data-qa-org-plat hidden disabled>
+                      {ORGANIC_PLATFORM_OPTIONS.map((opt) => (
+                        <option value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+
+                    <select name="fgPartnerId" class="acq-mini-input" data-qa-fg-id hidden disabled>
+                      <option value="">-- Pilih FG --</option>
+                      {partners.map((p) => (
+                        <option value={p.id}>{p.name}</option>
+                      ))}
+                    </select>
+
+                    <input
+                      type="text"
+                      name="fgPartnerNewName"
+                      class="acq-mini-input"
+                      placeholder="Atau nama FG baru"
+                      data-qa-fg-new
+                      hidden
+                      disabled
+                    />
+
+                    <input
+                      type="number"
+                      name="fgCommission"
+                      min="0"
+                      step="1"
+                      class="acq-mini-input"
+                      style="max-width: 120px;"
+                      placeholder="Komisi FG (Rp)"
+                      data-qa-fg-comm
+                      hidden
+                      disabled
+                    />
+
+                    <input
+                      type="text"
+                      name="acquisitionCampaign"
+                      class="acq-mini-input"
+                      style="max-width: 150px;"
+                      placeholder="Campaign (opsional)"
+                      data-qa-campaign
+                      hidden
+                      disabled
+                    />
+                  </form>
+                </td>
+                <td style="text-align: right;">
+                  <button
+                    type="submit"
+                    form={`qa-form-${w.id}`}
+                    class="btn-shadcn btn-shadcn--primary btn-shadcn--sm"
+                  >
+                    Simpan
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  <!-- Ad Spend Form & Ledger -->
+  <div class="acq-two-col acq-two-col--forms">
+    <section class="shadcn-card" id="spend-form-card">
+      <div class="shadcn-card__header">
+        <div class="shadcn-card__title-wrap">
+          <h2 class="shadcn-card__title" id="spend-form-title">Input Biaya Iklan</h2>
+          <p class="shadcn-card__description">Catat pengeluaran Meta Ads (IG/FB) atau TikTok Ads harian maupun per periode top-up.</p>
+        </div>
+        <button type="button" class="btn-shadcn btn-shadcn--outline btn-shadcn--sm" id="spend-reset-btn" hidden>
+          Batal Edit
+        </button>
+      </div>
+
+      <form method="POST" class="acq-form-body" id="ad-spend-form">
+        <input type="hidden" name="action" value="save-spend" />
+        <input type="hidden" name="spendId" id="spend-id-input" value="" />
+
+        <div class="acq-form-grid">
+          <div class="acq-field">
+            <label for="spend-platform">Platform Iklan <span class="required">*</span></label>
+            <select id="spend-platform" name="platform" required>
+              {AD_PLATFORM_OPTIONS.map((opt) => (
+                <option value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div class="acq-field">
+            <label for="spend-landing">Landing / Tujuan Iklan</label>
+            <select id="spend-landing" name="landingTarget">
+              <option value="">-- Opsional --</option>
+              {LANDING_TARGET_OPTIONS.map((opt) => (
+                <option value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div class="acq-field">
+            <label for="spend-date">Tanggal Mulai <span class="required">*</span></label>
+            <input id="spend-date" type="date" name="spendDate" value={todayYmd} required />
+          </div>
+
+          <div class="acq-field">
+            <label for="spend-period-end">Tanggal Selesai (Opsional)</label>
+            <input id="spend-period-end" type="date" name="periodEnd" />
+            <span class="acq-hint">Kosongkan jika input harian. Isi jika rekap mingguan/bulanan.</span>
+          </div>
+
+          <div class="acq-field">
+            <label for="spend-amount">Nominal Spend (Rp) <span class="required">*</span></label>
+            <input id="spend-amount" type="number" name="amount" min="0" step="1" placeholder="250000" required />
+          </div>
+
+          <div class="acq-field">
+            <label for="spend-tax" style="display: flex; justify-content: space-between; align-items: center;">
+              <span>Pajak / PPN 11% (Rp)</span>
+              <button type="button" id="calc-ppn-btn" class="acq-inline-btn">+11% Otomatis</button>
+            </label>
+            <input id="spend-tax" type="number" name="taxAmount" min="0" step="1" value="0" placeholder="0" />
+            <span class="acq-hint">Biarkan 0 jika nominal spend di samping sudah net/termasuk pajak.</span>
+          </div>
+
+          <div class="acq-field">
+            <label for="spend-leads">Jumlah Leads / Chat WA (Opsional)</label>
+            <input id="spend-leads" type="number" name="leadsCount" min="0" step="1" placeholder="Misal: 18" />
+          </div>
+
+          <div class="acq-field">
+            <label for="spend-campaign">Nama Campaign / Konten (Opsional)</label>
+            <input id="spend-campaign" type="text" name="campaignName" placeholder="Misal: Promo Lumiere Des" />
+          </div>
+
+          <div class="acq-field acq-field--wide">
+            <label for="spend-notes">Catatan</label>
+            <input id="spend-notes" type="text" name="notes" placeholder="Catatan performa atau top-up..." />
+          </div>
+        </div>
+
+        <div class="acq-form-actions">
+          <button type="submit" class="btn-shadcn btn-shadcn--primary">Simpan Biaya Iklan</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="shadcn-card" id="fg-form-card">
+      <div class="shadcn-card__header">
+        <div class="shadcn-card__title-wrap">
+          <h2 class="shadcn-card__title" id="fg-form-title">Tambah / Edit Partner FG</h2>
+          <p class="shadcn-card__description">Simpan logo &amp; IG FG sekali saja — langsung bisa dipakai berulang di form undangan.</p>
+        </div>
+        <button type="button" class="btn-shadcn btn-shadcn--outline btn-shadcn--sm" id="fg-reset-btn" hidden>
+          Batal Edit
+        </button>
+      </div>
+
+      <form method="POST" enctype="multipart/form-data" class="acq-form-body" id="fg-partner-form">
+        <input type="hidden" name="action" value="save-fg" />
+        <input type="hidden" name="fgId" id="fg-id-input" value="" />
+
+        <div class="acq-form-grid">
+          <div class="acq-field">
+            <label for="fg-name">Nama Studio / FG <span class="required">*</span></label>
+            <input id="fg-name" type="text" name="fgName" placeholder="Misal: Senja Studio Bali" required />
+          </div>
+
+          <div class="acq-field">
+            <label for="fg-ig">Instagram / Link FG</label>
+            <input id="fg-ig" type="text" name="fgInstagramUrl" placeholder="@senjastudio atau https://instagram.com/..." />
+          </div>
+
+          <div class="acq-field">
+            <label for="fg-wa">WhatsApp FG (Opsional)</label>
+            <input id="fg-wa" type="text" name="fgWhatsapp" placeholder="0812..." />
+          </div>
+
+          <div class="acq-field">
+            <label for="fg-label">Label Default di Footer</label>
+            <input id="fg-label" type="text" name="fgDefaultLabel" placeholder="Photo by" />
+          </div>
+
+          <div class="acq-field">
+            <label for="fg-logo-url">Logo FG URL (Opsional)</label>
+            <input id="fg-logo-url" type="text" name="fgLogoUrl" placeholder="https://..." />
+          </div>
+
+          <div class="acq-field">
+            <label for="fg-logo-file">Upload File Logo FG (Overrides URL)</label>
+            <input id="fg-logo-file" type="file" name="fgLogoFile" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/svg+xml,.svg" />
+          </div>
+
+          <div class="acq-field">
+            <label for="fg-color-mode">Mode Warna Logo di Footer Gelap</label>
+            <select id="fg-color-mode" name="fgLogoColorMode">
+              <option value="original">Warna Asli Logo</option>
+              <option value="white">Putih / Monokrom Otomatis</option>
+            </select>
+          </div>
+
+          <div class="acq-field" style="justify-content: flex-end;">
+            <label class="acq-checkbox-inline">
+              <input type="checkbox" id="fg-is-active" name="fgIsActive" checked />
+              <span>Partner Aktif (tampil di pilihan order baru)</span>
+            </label>
+          </div>
+
+          <div class="acq-field acq-field--wide">
+            <label for="fg-notes">Catatan Partner</label>
+            <input id="fg-notes" type="text" name="fgNotes" placeholder="Misal: Harga partner 50%, PIC Kak Agus" />
+          </div>
+        </div>
+
+        <div class="acq-form-actions">
+          <button type="submit" class="btn-shadcn btn-shadcn--primary">Simpan Partner FG</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- FG Partner Leaderboard -->
+  <section class="shadcn-card">
+    <div class="shadcn-card__header">
+      <div class="shadcn-card__title-wrap">
+        <h2 class="shadcn-card__title">
+          Leaderboard &amp; Eksposur Partner FG
+          <span class="shadcn-badge shadcn-badge--outline">{partners.length} partner</span>
+        </h2>
+        <p class="shadcn-card__description">
+          Total undangan &amp; omzet yang dibawa masing-masing FG beserta total views dan klik logo FG di footer undangan.
+        </p>
+      </div>
+    </div>
+    <div class="shadcn-table-wrap">
+      <table class="shadcn-table">
+        <thead>
+          <tr>
+            <th>Studio FG</th>
+            <th>Order</th>
+            <th>Revenue</th>
+            <th>Komisi</th>
+            <th>Views Undangan</th>
+            <th>Klik Logo FG</th>
+            <th>Status</th>
+            <th style="text-align: right;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {metrics.fgLeaderboard.map(({ partner, orders, revenue, commission, totalViews, fgLogoClicks }) => (
+            <tr>
+              <td>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  {partner.logo_url && (
+                    <div style="width: 48px; height: 26px; background: #18181b; border-radius: 4px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                      <img
+                        src={toCdnUrl(partner.logo_url)}
+                        alt={partner.name}
+                        style={`max-width: 100%; max-height: 100%; object-fit: contain;${partner.logo_color_mode === 'white' ? ' filter: brightness(0) invert(1);' : ''}`}
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <strong>{partner.name}</strong>
+                    {partner.instagram_url && (
+                      <div style="font-size: 11px;">
+                        <a href={partner.instagram_url} target="_blank" rel="noopener noreferrer" style="color: var(--admin-text-muted); text-decoration: underline;">
+                          {partner.instagram_url.replace(/^https?:\/\/(www\.)?/, '')}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </td>
+              <td>{formatNum(orders)}</td>
+              <td><strong>{formatRp(revenue)}</strong></td>
+              <td>{commission > 0 ? formatRp(commission) : '-'}</td>
+              <td>{formatNum(totalViews)}</td>
+              <td>{formatNum(fgLogoClicks)}</td>
+              <td>
+                <span class={`shadcn-badge ${partner.is_active ? 'shadcn-badge--published' : 'shadcn-badge--archived'}`}>
+                  {partner.is_active ? 'Active' : 'Inactive'}
+                </span>
+              </td>
+              <td style="text-align: right;">
+                <div style="display: inline-flex; gap: 6px;">
+                  <button
+                    type="button"
+                    class="btn-shadcn btn-shadcn--outline btn-shadcn--sm edit-fg-btn"
+                    data-fg={JSON.stringify(partner)}
+                  >
+                    Edit
+                  </button>
+                  <form method="POST" style="margin: 0;">
+                    <input type="hidden" name="action" value="delete-fg" />
+                    <input type="hidden" name="fgId" value={partner.id} />
+                    <button
+                      type="submit"
+                      class="btn-shadcn btn-shadcn--destructive-outline btn-shadcn--sm"
+                      data-confirm={`Hapus partner FG "${partner.name}"? Undangan lama tidak ikut terhapus (hanya relasi FG-nya dilepas).`}
+                      data-confirm-title="Hapus Partner FG"
+                      data-confirm-text="Hapus"
+                      data-cancel-text="Batal"
+                      data-confirm-variant="danger"
+                    >
+                      Hapus
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          ))}
+          {metrics.fgLeaderboard.length === 0 && (
+            <tr>
+              <td colspan="8" style="text-align: center; color: var(--admin-text-muted); padding: 24px;">
+                Belum ada partner FG terdaftar. Tambahkan FG pertama Anda di form di atas.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Ad Spend History -->
+  <section class="shadcn-card">
+    <div class="shadcn-card__header">
+      <div class="shadcn-card__title-wrap">
+        <h2 class="shadcn-card__title">
+          Riwayat Pengeluaran Iklan
+          <span class="shadcn-badge shadcn-badge--outline">{adSpends.length} catatan</span>
+        </h2>
+        <p class="shadcn-card__description">Daftar seluruh catatan biaya Meta Ads &amp; TikTok Ads yang tersimpan.</p>
+      </div>
+    </div>
+    <div class="shadcn-table-wrap">
+      <table class="shadcn-table">
+        <thead>
+          <tr>
+            <th>Tanggal / Periode</th>
+            <th>Platform</th>
+            <th>Campaign &amp; Landing</th>
+            <th>Spend + Pajak</th>
+            <th>Leads</th>
+            <th style="text-align: right;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {adSpends.map((spend) => {
+            const total = Number(spend.amount || 0) + Number(spend.tax_amount || 0);
+            return (
+              <tr>
+                <td>
+                  <div><strong>{spend.spend_date}</strong>{spend.period_end ? ` s/d ${spend.period_end}` : ''}</div>
+                  {spend.notes && <div style="font-size: 11px; color: var(--admin-text-muted);">{spend.notes}</div>}
+                </td>
+                <td><span class="mode-badge mode-badge--ads">{getAdPlatformLabel(spend.platform)}</span></td>
+                <td>
+                  <div>{spend.campaign_name || '-'}</div>
+                  {spend.landing_target && <div style="font-size: 11px; color: var(--admin-text-muted);">Target: {spend.landing_target}</div>}
+                </td>
+                <td>
+                  <div><strong>{formatRp(total)}</strong></div>
+                  {spend.tax_amount > 0 && (
+                    <div style="font-size: 11px; color: var(--admin-text-muted);">
+                      Base {formatRp(spend.amount)} + PPN {formatRp(spend.tax_amount)}
+                    </div>
+                  )}
+                </td>
+                <td>{spend.leads_count !== null && spend.leads_count !== undefined ? formatNum(spend.leads_count) : '-'}</td>
+                <td style="text-align: right;">
+                  <div style="display: inline-flex; gap: 6px;">
+                    <button
+                      type="button"
+                      class="btn-shadcn btn-shadcn--outline btn-shadcn--sm edit-spend-btn"
+                      data-spend={JSON.stringify(spend)}
+                    >
+                      Edit
+                    </button>
+                    <form method="POST" style="margin: 0;">
+                      <input type="hidden" name="action" value="delete-spend" />
+                      <input type="hidden" name="spendId" value={spend.id} />
+                      <button
+                        type="submit"
+                        class="btn-shadcn btn-shadcn--destructive-outline btn-shadcn--sm"
+                        data-confirm={`Hapus catatan iklan ${getAdPlatformLabel(spend.platform)} (${spend.spend_date}) sebesar ${formatRp(total)}?`}
+                        data-confirm-title="Hapus Biaya Iklan"
+                        data-confirm-text="Hapus"
+                        data-cancel-text="Batal"
+                        data-confirm-variant="danger"
+                      >
+                        Hapus
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+          {adSpends.length === 0 && (
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--admin-text-muted); padding: 24px;">
+                Belum ada biaya iklan yang dicatat. Mulai input pengeluaran Meta IG atau TikTok Ads Anda di atas.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</AdminLayout>
+
+<style lang="scss">
+  .acq-filter-bar {
+    padding: 14px 18px;
+    margin-bottom: 18px;
+
+    &__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    :global(.filter-pills) {
+      flex-wrap: wrap;
+      overflow-x: visible;
+      height: auto;
+      min-height: 36px;
+      gap: 4px;
+    }
+
+    :global(a.filter-pill) {
+      text-decoration: none;
+      white-space: nowrap;
+    }
+  }
+
+  .acq-custom-range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    input[type="date"] {
+      height: 32px;
+      padding: 4px 8px;
+      border: 1px solid var(--admin-border);
+      border-radius: var(--admin-radius-sm);
+      font: inherit;
+      font-size: 12px;
+      background: #ffffff;
+      color: var(--admin-zinc-900);
+    }
+  }
+
+  .acq-range-sep {
+    color: var(--admin-text-muted);
+    font-size: 12px;
+  }
+
+  .acq-kpi-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--admin-zinc-600);
+    background: var(--admin-zinc-100);
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+
+    &--good {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    &--bad {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+  }
+
+  .acq-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 18px;
+    align-items: start;
+  }
+
+  .acq-form-body {
+    padding: 18px 20px;
+  }
+
+  .acq-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .acq-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &--wide {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--admin-zinc-700);
+    }
+
+    input:not([type="checkbox"]),
+    select {
+      width: 100%;
+      min-height: 36px;
+      padding: 7px 10px;
+      border: 1px solid var(--admin-zinc-300);
+      border-radius: var(--admin-radius-sm);
+      font: inherit;
+      font-size: 13px;
+      background: #ffffff;
+      color: var(--admin-zinc-900);
+    }
+  }
+
+  .acq-hint {
+    font-size: 11px;
+    color: var(--admin-text-muted);
+  }
+
+  .acq-inline-btn {
+    border: 1px solid var(--admin-border);
+    background: var(--admin-zinc-100);
+    color: var(--admin-zinc-800);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--admin-zinc-200);
+    }
+  }
+
+  .acq-checkbox-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+
+    input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+    }
+  }
+
+  .acq-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--admin-border-subtle);
+  }
+
+  .acq-quick-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .acq-mini-input {
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid var(--admin-zinc-300);
+    border-radius: var(--admin-radius-sm);
+    font: inherit;
+    font-size: 12px;
+    background: #ffffff;
+    max-width: 190px;
+  }
+
+  .required {
+    color: #dc2626;
+  }
+
+  @media (max-width: 1024px) {
+    .acq-two-col {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .acq-form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script is:inline>
+  document.addEventListener('DOMContentLoaded', () => {
+    // 1. PPN 11% quick calculator
+    const amountInput = document.getElementById('spend-amount');
+    const taxInput = document.getElementById('spend-tax');
+    document.getElementById('calc-ppn-btn')?.addEventListener('click', () => {
+      const base = Number(amountInput?.value || 0);
+      if (taxInput && Number.isFinite(base) && base > 0) {
+        taxInput.value = String(Math.round(base * 0.11));
+      }
+    });
+
+    // 2. Edit Ad Spend row -> populate form
+    const spendIdInput = document.getElementById('spend-id-input');
+    const spendFormTitle = document.getElementById('spend-form-title');
+    const spendResetBtn = document.getElementById('spend-reset-btn');
+    const spendForm = document.getElementById('ad-spend-form');
+
+    spendResetBtn?.addEventListener('click', () => {
+      spendForm?.reset();
+      if (spendIdInput) spendIdInput.value = '';
+      if (spendFormTitle) spendFormTitle.textContent = 'Input Biaya Iklan';
+      spendResetBtn.hidden = true;
+    });
+
+    document.querySelectorAll('.edit-spend-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const raw = btn.getAttribute('data-spend');
+        if (!raw) return;
+        const item = JSON.parse(raw);
+        if (spendIdInput) spendIdInput.value = item.id || '';
+        const setVal = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.value = val ?? '';
+        };
+        setVal('spend-platform', item.platform || 'meta_ig');
+        setVal('spend-landing', item.landing_target || '');
+        setVal('spend-date', item.spend_date || '');
+        setVal('spend-period-end', item.period_end || '');
+        setVal('spend-amount', item.amount ?? '');
+        setVal('spend-tax', item.tax_amount ?? 0);
+        setVal('spend-leads', item.leads_count ?? '');
+        setVal('spend-campaign', item.campaign_name || '');
+        setVal('spend-notes', item.notes || '');
+        if (spendFormTitle) spendFormTitle.textContent = 'Edit Biaya Iklan';
+        if (spendResetBtn) spendResetBtn.hidden = false;
+        document.getElementById('spend-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // 3. Edit FG Partner row -> populate form
+    const fgIdInput = document.getElementById('fg-id-input');
+    const fgFormTitle = document.getElementById('fg-form-title');
+    const fgResetBtn = document.getElementById('fg-reset-btn');
+    const fgForm = document.getElementById('fg-partner-form');
+
+    fgResetBtn?.addEventListener('click', () => {
+      fgForm?.reset();
+      if (fgIdInput) fgIdInput.value = '';
+      if (fgFormTitle) fgFormTitle.textContent = 'Tambah / Edit Partner FG';
+      fgResetBtn.hidden = true;
+    });
+
+    document.querySelectorAll('.edit-fg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const raw = btn.getAttribute('data-fg');
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (fgIdInput) fgIdInput.value = p.id || '';
+        const setVal = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.value = val ?? '';
+        };
+        setVal('fg-name', p.name || '');
+        setVal('fg-ig', p.instagram_url || '');
+        setVal('fg-wa', p.whatsapp || '');
+        setVal('fg-label', p.default_label || '');
+        setVal('fg-logo-url', p.logo_url || '');
+        setVal('fg-color-mode', p.logo_color_mode || 'original');
+        setVal('fg-notes', p.notes || '');
+        const activeCheckbox = document.getElementById('fg-is-active');
+        if (activeCheckbox) activeCheckbox.checked = p.is_active !== false;
+        if (fgFormTitle) fgFormTitle.textContent = `Edit Partner FG: ${p.name}`;
+        if (fgResetBtn) fgResetBtn.hidden = false;
+        document.getElementById('fg-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    // 4. Quick-assign row dynamic inputs
+    document.querySelectorAll('[data-quick-assign-row]').forEach((row) => {
+      const form = row.querySelector('form');
+      const chSelect = row.querySelector('[data-qa-channel]');
+      const adsPlat = row.querySelector('[data-qa-ads-plat]');
+      const orgPlat = row.querySelector('[data-qa-org-plat]');
+      const fgId = row.querySelector('[data-qa-fg-id]');
+      const fgNew = row.querySelector('[data-qa-fg-new]');
+      const fgComm = row.querySelector('[data-qa-fg-comm]');
+      const campaign = row.querySelector('[data-qa-campaign]');
+      if (!chSelect) return;
+
+      const syncRow = () => {
+        const ch = chSelect.value;
+        const isAds = ch === 'ads';
+        const isOrg = ch === 'organic';
+        const isFg = ch === 'fg';
+        const hasCh = Boolean(ch);
+        if (adsPlat) { adsPlat.hidden = !isAds; adsPlat.disabled = !isAds; }
+        if (orgPlat) { orgPlat.hidden = !isOrg; orgPlat.disabled = !isOrg; }
+        if (fgId) { fgId.hidden = !isFg; fgId.disabled = !isFg; }
+        if (fgNew) { fgNew.hidden = !isFg; fgNew.disabled = !isFg; }
+        if (fgComm) { fgComm.hidden = !isFg; fgComm.disabled = !isFg; }
+        if (campaign) { campaign.hidden = !hasCh; campaign.disabled = !hasCh; }
+      };
+
+      chSelect.addEventListener('change', syncRow);
+      fgId?.addEventListener('change', () => {
+        if (fgId.value && fgNew) {
+          fgNew.value = '';
+          fgNew.setCustomValidity('');
+        }
+      });
+      fgNew?.addEventListener('input', () => {
+        if (fgNew.value.trim() && fgId) {
+          fgId.value = '';
+          fgNew.setCustomValidity('');
+        }
+      });
+      form?.addEventListener('submit', (e) => {
+        if (chSelect.value === 'fg' && !fgId?.value && !fgNew?.value.trim()) {
+          e.preventDefault();
+          fgNew?.setCustomValidity('Pilih FG dari daftar atau isi nama FG baru.');
+          fgNew?.reportValidity();
+        }
+      });
+      syncRow();
+    });
+  });
+</script>

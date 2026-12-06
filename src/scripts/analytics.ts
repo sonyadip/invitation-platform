@@ -16,7 +16,8 @@ export type EventType =
   | 'click_couple_instagram'
   | 'click_vendor_whatsapp'
   | 'click_vendor_instagram'
-  | 'click_vendor_site';
+  | 'click_vendor_site'
+  | 'click_fg_logo';
 
 interface TrackEventOptions {
   weddingId?: string;
@@ -258,6 +259,12 @@ export function initAutomaticInteractionTracking() {
 
     const fgLogoLink = target.closest('[data-track-fg-logo]');
     if (fgLogoLink) {
+      sendAnalyticsEvent('click_fg_logo', {
+        metadata: {
+          href: (fgLogoLink as HTMLAnchorElement).href,
+          title: fgLogoLink.getAttribute('title') || ''
+        }
+      });
       return;
     }
 

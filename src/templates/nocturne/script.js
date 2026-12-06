@@ -4,7 +4,8 @@ import {
   initGalleryLightbox, 
   initVideoPlayers, 
   initRevealAnimations,
-  initBackgroundAudioHandler
+  initBackgroundAudioHandler,
+  initBackgroundVideoHandler
 } from '../../scripts/template-modules';
 
 function initNocturne() {
@@ -18,6 +19,10 @@ function initNocturne() {
   const audioBtn = root.querySelector('[data-template-audio-toggle]');
   let isPlaying = false;
   let revealAnimationsInitialized = false;
+  const bgVideoHandler = initBackgroundVideoHandler(root, {
+    selector: '[data-template-bg-video]',
+    hasCover: cover instanceof HTMLElement && cover.style.display !== 'none'
+  });
 
   function triggerRevealAnimations() {
     if (revealAnimationsInitialized) return;
@@ -61,6 +66,8 @@ function initNocturne() {
       audioBtn?.classList.add('audio-toggle--playing');
       isPlaying = true;
     }
+
+    bgVideoHandler.play();
 
     setTimeout(() => {
       triggerRevealAnimations();

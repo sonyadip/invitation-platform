@@ -9,11 +9,14 @@ import {
   resetInvitationRsvps
 } from '../../../services/dashboard-crud';
 import { listTemplateKeys } from '../../../templates/registry';
+import { listFgPartners } from '../../../services/acquisition';
+import { formatFgHandleFromUrl } from '../../../utils/acquisition';
 import { getPlatformSettings, getTemplateHalfPrice } from '../../../services/platform-settings';
 import { generateSetupToken } from '../../../utils/token';
 import { toCdnUrl } from '../../../utils/cdn';
 import { getEventSessionLabels, getEventSessionQuotas } from '../../../utils/template-helpers';
 import { supabase } from '../../../lib/supabase';
+import AcquisitionFieldset from '../../../components/admin/AcquisitionFieldset.astro';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 
 export const prerender = false;
@@ -62,7 +65,7 @@ if (Astro.request.method === 'POST') {
     }
 
     if (action === 'permanent-delete') {
-      await permanentlyDeleteInvitation(detail.wedding.id);
+      await permanentlyDeleteInvitation(detail.wedding.id, Astro.locals.runtime?.env);
       return Astro.redirect('/dashboard?permanentlyDeleted=1');
     }
 
@@ -88,7 +91,7 @@ if (Astro.request.method === 'POST') {
 
     const parsed = parseInvitationForm(formData);
     const revisionNote = String(formData.get('revisionNote') || '').trim();
-    const updatedSlug = await updateInvitation(detail.wedding.id, parsed, revisionNote);
+    const updatedSlug = await updateInvitation(detail.wedding.id, parsed, revisionNote, Astro.locals.runtime?.env);
     return Astro.redirect(`/dashboard/${updatedSlug}/edit?saved=1`);
 
   } catch (error) {
@@ -163,8 +166,13 @@ if (!isClaimed) {
   setupUrl = `${Astro.url.origin}/setup?token=${token}`;
 }
 
-const platformSettings = await getPlatformSettings();
+const [platformSettings, fgPartnersResult] = await Promise.all([
+  getPlatformSettings(),
+  listFgPartners({ runtimeEnv: Astro.locals.runtime?.env })
+]);
 const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformSettings.home_template_cards);
+const fgHandlePreviewText = content.fgLogoLinkUrl ? formatFgHandleFromUrl(content.fgLogoLinkUrl) : '';
+const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
 ---
 
 <AdminLayout
@@ -296,6 +304,18 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
                       </span>
                     )}
                   </label>
+
+                  <AcquisitionFieldset
+                    partners={fgPartnersResult.partners}
+                    acquisitionChannel={detail.wedding.acquisitionChannel}
+                    acquisitionPlatform={detail.wedding.acquisitionPlatform}
+                    fgPartnerId={detail.wedding.fgPartnerId}
+                    fgCommission={detail.wedding.fgCommission}
+                    acquisitionCampaign={detail.wedding.acquisitionCampaign}
+                    applyFgInstagramCredit={detail.wedding.acquisitionChannel === 'fg' && detail.wedding.fgPartnerId ? Boolean(content.fgLogoLinkUrl) : true}
+                    applyFgPartnerLogo={Boolean(assets.fgLogoImage)}
+                    schemaMissing={fgPartnersResult.schemaMissing}
+                  />
                 </div>
               </div>
             </section>
@@ -483,9 +503,16 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
                   </label>
                   <input type="hidden" name="ogImageUrl" id="og-image-url-input" value={assets.ogImage || ''} />
                   <input type="file" name="ogImageFile" id="og-image-file-input" style="display: none;" />
+                  <div class="wide" style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border, #e5e7eb); border-radius: 8px; background: var(--surface-subtle, #fafafa);">
+                    <label style="display: flex; flex-direction: row; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin: 0;">
+                      <input type="checkbox" name="heroVideoEnabled" id="heroVideoEnabledToggle" checked={settings?.heroVideoEnabled ?? false} style="width: 16px; height: 16px; margin: 0; flex-shrink: 0;" />
+                      <span>Gunakan Background Video (Dengan Video)</span>
+                    </label>
+                    <span class="hint" style="margin: 0;">Default: <strong>Tanpa Video</strong> (memakai Background Photo Slider untuk template seperti Memoire, Lumiere, Atelier, Serenade, Editorial, Nocturne). Centang jika ingin memakai Hero Video URL sebagai latar.</span>
+                  </div>
                   <label class="wide">
                     Hero Video URL
-                    <input name="heroVideoUrl" value={assets.heroVideo || ''} placeholder="https://example.com/hero.mp4" />
+                    <input name="heroVideoUrl" id="heroVideoUrlInput" value={assets.heroVideo || ''} placeholder="https://example.com/hero.mp4" />
                   </label>
                   <div style="grid-column: 1 / -1; margin-top: 16px; margin-bottom: 4px; padding-top: 16px; border-top: 1px solid var(--border, #e5e7eb);">
                     <h3 style="font-size: 15px; font-weight: 600; margin-bottom: 4px;">Image Slider / Slideshow Photos</h3>
@@ -776,14 +803,16 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
                 <div class="collapsible-header__title">
                   <span class="section-icon">📷</span>
                   <div>
-                    <h2>Logo FG / Partner Fotografer (Opsional)</h2>
-                    <p class="section-sub">Kosong secara default. Isi hanya jika ingin menampilkan logo FG berdampingan dengan branding Senadda di footer.</p>
+                    <h2>Kredit &amp; Logo FG / Partner Fotografer (Opsional)</h2>
+                    <p class="section-sub">Default cukup tampil username Instagram (@handle). Isi Logo Gambar hanya jika ada request khusus dari FG.</p>
                   </div>
                 </div>
                 <div class="collapsible-header__right">
-                  {assets.fgLogoImage && (
-                    <span class="badge-active">Active</span>
-                  )}
+                  {assets.fgLogoImage ? (
+                    <span class="badge-active">Logo Aktif</span>
+                  ) : fgHandlePreviewText ? (
+                    <span class="badge-active">IG Aktif</span>
+                  ) : null}
                   <span class="chevron material-symbols-outlined">expand_more</span>
                 </div>
               </div>
@@ -835,7 +864,7 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
                       <option value="white" selected={content.fgLogoColorMode === 'white'}>Putih / Monokrom Otomatis (Cocok untuk logo hitam/gelap transparan)</option>
                     </select>
                   </label>
-                  <div class="wide" style="grid-column: 1 / -1;" data-fg-logo-preview hidden={!fgLogoPreviewSrc}>
+                  <div class="wide" style="grid-column: 1 / -1;" data-fg-logo-preview hidden={!hasFgPreviewContent}>
                     <span style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #334155;">Preview Tampilan Footer Gelap</span>
                     <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; border-radius: 10px; background: #141414; color: rgba(255, 255, 255, 0.78);">
                       <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
@@ -847,11 +876,19 @@ const defaultHalfPrice = getTemplateHalfPrice(detail.wedding.template, platformS
                             data-fg-logo-preview-img
                             src={fgLogoPreviewSrc || undefined}
                             alt="Preview Logo FG"
-                            style={`height: 14px; max-width: 112px; width: auto; object-fit: contain; display: block;${content.fgLogoColorMode === 'white' ? ' filter: brightness(0) invert(1);' : ''}`}
+                            hidden={!fgLogoPreviewSrc}
+                            style={`height: 14px; max-width: 112px; width: auto; object-fit: contain; display: ${fgLogoPreviewSrc ? 'block' : 'none'};${content.fgLogoColorMode === 'white' ? ' filter: brightness(0) invert(1);' : ''}`}
                           />
+                          <span
+                            data-fg-logo-preview-handle
+                            hidden={Boolean(fgLogoPreviewSrc || !fgHandlePreviewText)}
+                            style="font-size: 11px; font-weight: 500; letter-spacing: 0.01em; line-height: 1; text-decoration: underline; text-underline-offset: 3px;"
+                          >
+                            {fgHandlePreviewText}
+                          </span>
                         </span>
                       </div>
-                      <button type="button" class="secondary-action" data-fg-logo-clear style="color: #dc2626; border-color: #fecaca;">Hapus Logo FG</button>
+                      <button type="button" class="secondary-action" data-fg-logo-clear style="color: #dc2626; border-color: #fecaca;">Hapus Kredit / Logo FG</button>
                     </div>
                   </div>
                 </div>

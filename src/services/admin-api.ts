@@ -7,27 +7,32 @@ import { getSessionFromCookies } from '../utils/session';
 import { constantTimeEqual } from '../utils/token';
 import { formatSafeExternalUrl, hashPasswordSHA256 } from '../utils/security';
 import { isMissingColumnError } from '../utils/template-helpers';
+import { normalizeAcquisitionData } from '../utils/acquisition';
+import { findOrCreateFgPartner } from './acquisition';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
 import { logActivity } from './activity-log';
 import { captureRevisionSnapshot } from './revision';
-import { isR2StorageConfigured, uploadToR2 } from './r2-storage';
+import {
+  findSupabaseStorageUrl,
+  isSupabaseFallbackAllowed,
+  type RuntimeEnv
+} from './r2-storage';
 import {
   defaultThemeConfig,
-  ensureStorageBucket,
   formatInstagramUrl,
   prepareMediaPayload,
   replaceGalleryImages,
   replaceGiftAccounts,
   replaceWeddingEvents,
+  R2RequiredError,
   sanitizeCustomCss,
   sanitizeFileName,
   storageBucket,
+  storeMediaObject,
   toDashboardError,
   type InvitationEventInput,
   type InvitationGiftInput
 } from './dashboard-crud';
-
-type RuntimeEnv = Record<string, string | undefined>;
 
 export class AdminApiError extends Error {
   constructor(public readonly status: number, message: string) {
@@ -43,6 +48,14 @@ interface AdminApiAuthContext {
 }
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const RESERVED_ADMIN_SLUGS = new Set(['acquisition', 'activity', 'new', 'settings']);
+const ACQUISITION_WEDDING_COLUMNS = [
+  'acquisition_channel',
+  'acquisition_platform',
+  'fg_partner_id',
+  'fg_commission',
+  'acquisition_campaign'
+];
 const VALID_STATUSES: WeddingStatus[] = ['draft', 'published', 'archived'];
 
 const EXT_TO_MIME: Record<string, string> = {
@@ -92,6 +105,7 @@ const DEFAULT_SECTIONS: SectionToggles = {
   music: true,
   share: true,
   video: true,
+  heroVideoEnabled: false,
   livestream: true,
   introAnimation: true,
   hideGuestWithoutTo: false
@@ -183,7 +197,46 @@ function validateAdminSlug(rawSlug: unknown): string {
   if (!slug || slug.length > 120 || !SLUG_REGEX.test(slug)) {
     throw new AdminApiError(400, 'Slug must use lowercase letters, numbers, and hyphens only.');
   }
+  if (RESERVED_ADMIN_SLUGS.has(slug)) {
+    throw new AdminApiError(400, `Slug "${slug}" is reserved for platform dashboard routes.`);
+  }
   return slug;
+}
+
+async function resolveAdminAcquisitionColumns(
+  params: {
+    channel?: string | null;
+    platform?: string | null;
+    fgPartnerId?: string | null;
+    fgPartnerNewName?: string | null;
+    fgCommission?: string | number | null;
+    campaign?: string | null;
+    runtimeEnv?: RuntimeEnv;
+  }
+) {
+  let fgPartnerId = params.fgPartnerId ? String(params.fgPartnerId).trim() || null : null;
+  const fgNewName = params.fgPartnerNewName ? String(params.fgPartnerNewName).trim() : '';
+  if (params.channel === 'fg' && !fgPartnerId && fgNewName) {
+    const partner = await findOrCreateFgPartner({
+      name: fgNewName,
+      runtimeEnv: params.runtimeEnv
+    });
+    fgPartnerId = partner.id;
+  }
+  const normalized = normalizeAcquisitionData({
+    channel: params.channel,
+    platform: params.platform,
+    fgPartnerId,
+    fgCommission: params.fgCommission,
+    campaign: params.campaign
+  });
+  return {
+    acquisition_channel: normalized.acquisitionChannel,
+    acquisition_platform: normalized.acquisitionPlatform,
+    fg_partner_id: normalized.fgPartnerId,
+    fg_commission: normalized.fgCommission,
+    acquisition_campaign: normalized.acquisitionCampaign
+  };
 }
 
 function inferMediaContentType(filename: string, rawMimeType?: string): { contentType: string; ext: string } {
@@ -257,6 +310,9 @@ export async function resolveAdminApiAuth(
 
 export function handleAdminApiError(error: unknown, fallbackMessage: string): Response {
   if (error instanceof AdminApiError) {
+    return jsonResponse({ error: error.message }, error.status);
+  }
+  if (error instanceof R2RequiredError) {
     return jsonResponse({ error: error.message }, error.status);
   }
   console.error('[Admin API Error]', error);
@@ -481,11 +537,6 @@ export async function uploadAdminMedia(params: {
   const maxMb = Number(getEnvSetting('ADMIN_MAX_MEDIA_MB', params.runtimeEnv)) || 15;
   const maxBytes = maxMb * 1024 * 1024;
   const bucket = getEnvSetting('SUPABASE_STORAGE_BUCKET', params.runtimeEnv) || storageBucket;
-  const useR2 = isR2StorageConfigured(params.runtimeEnv);
-
-  if (!useR2) {
-    await ensureStorageBucket(params.adminSupabase);
-  }
 
   const uploaded = await Promise.all(
     params.files.map(async (file) => {
@@ -502,20 +553,16 @@ export async function uploadAdminMedia(params: {
       const key = `${slug}/${cleanScope}/${cleanName}`;
       const prepared = await prepareMediaPayload(file, contentType);
 
-      if (useR2) {
-        const url = await uploadToR2(key, prepared.buffer, prepared.contentType, params.runtimeEnv);
-        return { url, key, filename: cleanName, size: file.size, contentType: prepared.contentType };
-      }
-
-      const { error: uploadError } = await params.adminSupabase.storage.from(bucket).upload(key, prepared.blob, {
-        cacheControl: '31536000, immutable',
-        upsert: true,
-        contentType: prepared.contentType
+      const url = await storeMediaObject({
+        supabase: params.adminSupabase,
+        bucket,
+        key,
+        buffer: prepared.buffer,
+        blob: prepared.blob,
+        contentType: prepared.contentType,
+        runtimeEnv: params.runtimeEnv
       });
-      if (uploadError) throw toDashboardError(uploadError, `Failed to upload ${cleanName}.`);
-
-      const { data } = params.adminSupabase.storage.from(bucket).getPublicUrl(key);
-      return { url: data.publicUrl, key, filename: cleanName, size: file.size, contentType: prepared.contentType };
+      return { url, key, filename: cleanName, size: file.size, contentType: prepared.contentType };
     })
   );
 
@@ -588,7 +635,8 @@ export async function getAdminInvitationBySlug(adminSupabase: SupabaseClient<any
 export async function createAdminInvitation(
   adminSupabase: SupabaseClient<any>,
   body: Record<string, unknown>,
-  actorName: string
+  actorName: string,
+  runtimeEnv?: RuntimeEnv
 ) {
   const weddingSrc = asRecord(body.wedding);
   const settingsSrc = asRecord(body.settings);
@@ -675,6 +723,23 @@ export async function createAdminInvitation(
   const rawGallery = pick(body, 'galleryImageUrls', 'gallery_image_urls', 'gallery');
   const galleryUrls = Array.isArray(rawGallery) ? normalizeGalleryUrls(rawGallery) : [];
 
+  if (!isSupabaseFallbackAllowed(runtimeEnv)) {
+    const incomingThemeConfig = pickFrom([settingsSrc, body], 'themeConfig', 'theme_config');
+    const supaUrl = findSupabaseStorageUrl({
+      musicUrl,
+      incomingThemeConfig,
+      assets: pick(body, 'assets'),
+      galleryUrls,
+      gifts
+    });
+    if (supaUrl) {
+      throw new AdminApiError(
+        400,
+        `Media URLs for new invitations must use Cloudflare R2 (media.senadda.id), not Supabase Storage (${supaUrl}). Upload media via POST /api/admin/media first.`
+      );
+    }
+  }
+
   const { data: existing } = await adminSupabase
     .from('weddings')
     .select('id')
@@ -707,13 +772,48 @@ export async function createAdminInvitation(
     weddingInsert.client_password_hash = await hashPasswordSHA256(clientPassword);
   }
 
-  const { data: wedding, error: weddingError } = await adminSupabase
+  const acqChannel = pickFrom(sources, 'acquisitionChannel', 'acquisition_channel');
+  if (acqChannel !== undefined) {
+    Object.assign(
+      weddingInsert,
+      await resolveAdminAcquisitionColumns({
+        channel: acqChannel ? String(acqChannel) : null,
+        platform: pickFrom(sources, 'acquisitionPlatform', 'acquisition_platform') as any,
+        fgPartnerId: pickFrom(sources, 'fgPartnerId', 'fg_partner_id') as any,
+        fgPartnerNewName: pickFrom(sources, 'fgPartnerNewName', 'fg_partner_new_name') as any,
+        fgCommission: pickFrom(sources, 'fgCommission', 'fg_commission') as any,
+        campaign: pickFrom(sources, 'acquisitionCampaign', 'acquisition_campaign') as any,
+        runtimeEnv
+      })
+    );
+  }
+
+  let { data: wedding, error: weddingError } = await adminSupabase
     .from('weddings')
     .insert(weddingInsert)
     .select('id, slug')
     .single();
 
-  if (weddingError) throw toDashboardError(weddingError, 'Failed to create wedding.');
+  if (weddingError && isMissingColumnError(weddingError, ACQUISITION_WEDDING_COLUMNS)) {
+    if (weddingInsert.acquisition_channel) {
+      throw new AdminApiError(400, 'Kolom acquisition pada tabel weddings belum tersedia di Supabase.');
+    }
+    const {
+      acquisition_channel: _ac,
+      acquisition_platform: _ap,
+      fg_partner_id: _fp,
+      fg_commission: _fc,
+      acquisition_campaign: _camp,
+      ...legacyInsert
+    } = weddingInsert;
+    ({ data: wedding, error: weddingError } = await adminSupabase
+      .from('weddings')
+      .insert(legacyInsert)
+      .select('id, slug')
+      .single());
+  }
+
+  if (weddingError || !wedding) throw toDashboardError(weddingError, 'Failed to create wedding.');
 
   try {
     const settingsSources = [settingsSrc, body];
@@ -728,14 +828,6 @@ export async function createAdminInvitation(
       ? toIsoDate(rawExpiration, 'expirationDate')
       : defaultExpirationIso(weddingDate);
 
-    const incomingHideGuest = pickFrom(settingsSources, 'hideGuestWithoutTo', 'hide_guest_without_to');
-    const sections: SectionToggles = {
-      ...DEFAULT_SECTIONS,
-      ...(asRecord(body.sections) || {}),
-      ...(asRecord(settingsSrc?.sections) || {}),
-      ...(typeof incomingHideGuest === 'boolean' ? { hideGuestWithoutTo: incomingHideGuest } : {})
-    };
-
     const incomingThemeConfig = pickFrom([settingsSrc, body], 'themeConfig', 'theme_config');
     const themeConfig = mergeThemeConfig(defaultThemeConfig, incomingThemeConfig, {
       theme: asRecord(pick(body, 'theme')),
@@ -744,6 +836,28 @@ export async function createAdminInvitation(
       content: asRecord(pick(body, 'content')),
       customCss: pickFrom([body, settingsSrc], 'customCss', 'custom_css')
     });
+
+    const rawSectionsCreate = {
+      ...(asRecord(body.sections) || {}),
+      ...(asRecord(settingsSrc?.sections) || {})
+    };
+    const incomingHideGuest = pickFrom(settingsSources, 'hideGuestWithoutTo', 'hide_guest_without_to');
+    const incomingHeroVideoEnabled = pickFrom(settingsSources, 'heroVideoEnabled', 'hero_video_enabled');
+    const hasInitialHeroVideo = Boolean(
+      typeof (themeConfig as any)?.assets?.heroVideo === 'string' &&
+      (themeConfig as any).assets.heroVideo.trim()
+    );
+    const resolvedCreateHeroVideoEnabled = typeof incomingHeroVideoEnabled === 'boolean'
+      ? incomingHeroVideoEnabled
+      : (typeof rawSectionsCreate.heroVideoEnabled === 'boolean'
+          ? rawSectionsCreate.heroVideoEnabled
+          : hasInitialHeroVideo);
+    const sections: SectionToggles = {
+      ...DEFAULT_SECTIONS,
+      ...rawSectionsCreate,
+      heroVideoEnabled: resolvedCreateHeroVideoEnabled,
+      ...(typeof incomingHideGuest === 'boolean' ? { hideGuestWithoutTo: incomingHideGuest } : {})
+    };
 
     const waTemplates = asRecord(pickFrom([settingsSrc, body], 'waTemplates', 'wa_templates'));
 
@@ -806,12 +920,44 @@ export async function patchAdminInvitation(
   adminSupabase: SupabaseClient<any>,
   rawSlug: string,
   body: Record<string, unknown>,
-  actorName: string
+  actorName: string,
+  runtimeEnv?: RuntimeEnv
 ) {
   const currentSlug = validateAdminSlug(rawSlug);
   const current = await getAdminInvitationBySlug(adminSupabase, currentSlug);
   const wedding = current.wedding;
   const currentSettings = current.settings || {};
+
+  if (!isSupabaseFallbackAllowed(runtimeEnv)) {
+    const legacyUrls = new Set<string>();
+    const collectExisting = (val: unknown) => {
+      if (typeof val === 'string' && val.trim()) legacyUrls.add(val.trim());
+      else if (Array.isArray(val)) val.forEach(collectExisting);
+      else if (val && typeof val === 'object') Object.values(val).forEach(collectExisting);
+    };
+    collectExisting(wedding.music_url);
+    collectExisting(currentSettings.theme_config?.assets);
+    collectExisting((current.gallery || []).map((g: any) => g.image_url));
+    collectExisting((current.gifts || []).map((g: any) => g.qris_url));
+
+    const incomingThemeConfigCheck = pickFrom([asRecord(body.settings), body], 'themeConfig', 'theme_config');
+    const supaHit = findSupabaseStorageUrl(
+      {
+        musicUrl: pickFrom([asRecord(body.wedding), body], 'musicUrl', 'music_url'),
+        incomingThemeConfig: incomingThemeConfigCheck,
+        assets: pick(body, 'assets'),
+        gallery: pick(body, 'galleryImageUrls', 'gallery_image_urls', 'gallery'),
+        gifts: pick(body, 'gifts')
+      },
+      legacyUrls
+    );
+    if (supaHit) {
+      throw new AdminApiError(
+        400,
+        `New media URLs must use Cloudflare R2 (media.senadda.id), not Supabase Storage (${supaHit}). Upload media via POST /api/admin/media first.`
+      );
+    }
+  }
 
   const weddingSrc = asRecord(body.wedding);
   const settingsSrc = asRecord(body.settings);
@@ -903,6 +1049,34 @@ export async function patchAdminInvitation(
     weddingPatch.client_password_hash = await hashPasswordSHA256(nextClientPw);
   }
 
+  const nextAcqChannel = pickFrom(weddingSources, 'acquisitionChannel', 'acquisition_channel');
+  const nextAcqPlatform = pickFrom(weddingSources, 'acquisitionPlatform', 'acquisition_platform');
+  const nextFgPartnerId = pickFrom(weddingSources, 'fgPartnerId', 'fg_partner_id');
+  const nextFgPartnerNewName = pickFrom(weddingSources, 'fgPartnerNewName', 'fg_partner_new_name');
+  const nextFgCommission = pickFrom(weddingSources, 'fgCommission', 'fg_commission');
+  const nextAcqCampaign = pickFrom(weddingSources, 'acquisitionCampaign', 'acquisition_campaign');
+  if (
+    nextAcqChannel !== undefined ||
+    nextAcqPlatform !== undefined ||
+    nextFgPartnerId !== undefined ||
+    nextFgPartnerNewName !== undefined ||
+    nextFgCommission !== undefined ||
+    nextAcqCampaign !== undefined
+  ) {
+    Object.assign(
+      weddingPatch,
+      await resolveAdminAcquisitionColumns({
+        channel: (nextAcqChannel !== undefined ? nextAcqChannel : (wedding as any).acquisition_channel) as any,
+        platform: (nextAcqPlatform !== undefined ? nextAcqPlatform : (wedding as any).acquisition_platform) as any,
+        fgPartnerId: (nextFgPartnerId !== undefined ? nextFgPartnerId : (wedding as any).fg_partner_id) as any,
+        fgPartnerNewName: nextFgPartnerNewName as any,
+        fgCommission: (nextFgCommission !== undefined ? nextFgCommission : (wedding as any).fg_commission) as any,
+        campaign: (nextAcqCampaign !== undefined ? nextAcqCampaign : (wedding as any).acquisition_campaign) as any,
+        runtimeEnv
+      })
+    );
+  }
+
   const resultingStatus = (weddingPatch.status || wedding.status) as WeddingStatus;
   const isPublished = resultingStatus === 'published';
 
@@ -930,7 +1104,25 @@ export async function patchAdminInvitation(
   }
 
   if (Object.keys(weddingPatch).length > 0) {
-    const { error } = await adminSupabase.from('weddings').update(weddingPatch).eq('id', wedding.id);
+    let { error } = await adminSupabase.from('weddings').update(weddingPatch).eq('id', wedding.id);
+    if (error && isMissingColumnError(error, ACQUISITION_WEDDING_COLUMNS)) {
+      if (weddingPatch.acquisition_channel) {
+        throw new AdminApiError(400, 'Kolom acquisition pada tabel weddings belum tersedia di Supabase.');
+      }
+      const {
+        acquisition_channel: _ac,
+        acquisition_platform: _ap,
+        fg_partner_id: _fp,
+        fg_commission: _fc,
+        acquisition_campaign: _camp,
+        ...legacyPatch
+      } = weddingPatch;
+      if (Object.keys(legacyPatch).length > 0) {
+        ({ error } = await adminSupabase.from('weddings').update(legacyPatch).eq('id', wedding.id));
+      } else {
+        error = null;
+      }
+    }
     if (error) throw toDashboardError(error, 'Failed to update wedding.');
   }
 
@@ -956,11 +1148,13 @@ export async function patchAdminInvitation(
 
   const rawSections = asRecord(pick(body, 'sections') ?? pick(settingsSrc, 'sections'));
   const incomingHideGuest = pickFrom(settingsSources, 'hideGuestWithoutTo', 'hide_guest_without_to');
-  if (rawSections || typeof incomingHideGuest === 'boolean') {
+  const incomingHeroVideoEnabled = pickFrom(settingsSources, 'heroVideoEnabled', 'hero_video_enabled');
+  if (rawSections || typeof incomingHideGuest === 'boolean' || typeof incomingHeroVideoEnabled === 'boolean') {
     settingsPatch.sections = {
       ...(currentSettings.sections || DEFAULT_SECTIONS),
       ...(rawSections || {}),
-      ...(typeof incomingHideGuest === 'boolean' ? { hideGuestWithoutTo: incomingHideGuest } : {})
+      ...(typeof incomingHideGuest === 'boolean' ? { hideGuestWithoutTo: incomingHideGuest } : {}),
+      ...(typeof incomingHeroVideoEnabled === 'boolean' ? { heroVideoEnabled: incomingHeroVideoEnabled } : {})
     };
   }
 

@@ -36,6 +36,7 @@ html:not(.lenis) {
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -49,6 +50,7 @@ body {
   line-height: 1.7;
   overflow-x: clip;
   overflow-y: visible;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html.intro-scroll-lock,
@@ -1009,6 +1011,8 @@ h1 {
     background: var(--soft-parchment);
     transition: box-shadow 0.35s ease, transform 0.35s ease;
     will-change: transform;
+    user-select: none;
+    -webkit-touch-callout: none;
 
     img {
       display: block;
@@ -1022,8 +1026,8 @@ h1 {
   }
 
   &__body {
-    display: grid;
-    align-content: start;
+    display: flex;
+    flex-direction: column;
     gap: 8px;
     padding: 14px 2px 0;
 
@@ -1075,17 +1079,33 @@ h1 {
   }
 
   &__variants {
+    position: relative;
     display: grid;
     grid-template-columns: 1fr 1fr;
     border: 1px solid rgba(23, 22, 15, 0.14);
     padding: 3px;
     border-radius: 999px;
     gap: 3px;
-    margin-top: 0;
-    margin-bottom: 12px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+  }
+
+  &__variant-indicator {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    height: calc(100% - 6px);
+    width: calc(50% - 4.5px);
+    border-radius: 999px;
+    background: var(--black);
+    transition: left 0.4s var(--ease), width 0.4s var(--ease);
+    pointer-events: none;
+    z-index: 0;
   }
 
   &__variant-btn {
+    position: relative;
+    z-index: 1;
     border: none;
     background: transparent;
     font-family: var(--font-body);
@@ -1095,7 +1115,7 @@ h1 {
     padding: 6px 10px;
     border-radius: 999px;
     cursor: pointer;
-    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: color 0.35s var(--ease);
     white-space: nowrap;
     text-align: center;
     line-height: 1.25;
@@ -1105,11 +1125,9 @@ h1 {
 
     &:hover:not(.is-active) {
       color: var(--black);
-      background: rgba(255, 255, 255, 0.45);
     }
 
     &.is-active {
-      background: var(--black);
       color: var(--white);
       font-weight: 600;
     }
@@ -1117,9 +1135,9 @@ h1 {
 
   &__actions {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 6px;
-    align-self: end;
+    margin-top: auto;
     padding-top: 6px;
 
     a {
@@ -1134,6 +1152,8 @@ h1 {
       line-height: 1;
       letter-spacing: 0.16em;
       backdrop-filter: blur(10px);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
       transition:
         background 0.22s ease,
         border-color 0.22s ease,
@@ -2627,7 +2647,7 @@ h1 {
 
   .template-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    align-items: stretch;
     gap: 28px 10px;
     overflow: visible;
   }
@@ -2705,11 +2725,18 @@ h1 {
     }
 
     &__variants {
-      margin-top: 0;
-      margin-bottom: 8px;
+      margin-top: 4px;
+      margin-bottom: 2px;
       padding: 2.5px;
       gap: 2px;
       border: 1px solid rgba(23, 22, 15, 0.14);
+    }
+
+    &__variant-indicator {
+      top: 2.5px;
+      left: 2.5px;
+      height: calc(100% - 5px);
+      width: calc(50% - 3.5px);
     }
 
     &__variant-btn {
@@ -2723,7 +2750,7 @@ h1 {
     }
 
     &__actions {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 6px;
       padding-top: 4px;
 

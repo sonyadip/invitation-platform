@@ -15,6 +15,7 @@ import deauvilleClosing from "./assets/deauville-closing.jpg";
 import "@fancyapps/ui/dist/fancybox/fancybox.css";
 import styleUrl from "./style.scss?url";
 
+import { toCdnUrl } from "../../utils/cdn";
 import {
   formatChildPrefix,
   buildCoupleLines,
@@ -25,7 +26,8 @@ import {
   formatWishDate,
   getYouTubeId,
   generatePaginationItems,
-  shouldShowCoverGuestName
+  shouldShowCoverGuestName,
+  resolveEffectiveHeroVideo
 } from "../../utils/template-helpers";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import GiftGrid from "../../components/common/GiftGrid.astro";
@@ -114,10 +116,12 @@ const defaultFeatureSlides = isPreview ? [
 const featureSlides = (customFeatureSlides.length > 0 ? customFeatureSlides : defaultFeatureSlides).filter(
   (slide, index, slides) => Boolean(slide) && slides.indexOf(slide) === index,
 );
+const resolvedHeroVideo = resolveEffectiveHeroVideo(sections, themeAssets);
+const heroVideo = resolvedHeroVideo ? toCdnUrl(resolvedHeroVideo) : "";
 const videoUrl =
   themeAssets.videoUrl ||
   (isPreview ? "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm" : undefined);
-const youtubeId = getYouTubeId(themeAssets.heroVideo);
+const youtubeId = getYouTubeId(heroVideo);
 const videoPoster =
   themeAssets.videoPoster || themeAssets.posterImage || coverImage || countdownImage || (isPreview ? deauvilleCover.src : undefined);
 
@@ -408,7 +412,7 @@ const activeGifts =
         <section class="hero-section snap-section">
           <div class="template-slider" data-template-slider>
             {
-              themeAssets.heroVideo ? (
+              heroVideo ? (
                 <div class="template-slide is-active" style="overflow: hidden;">
                   {videoPoster && (
                     <SmartImage
@@ -424,7 +428,7 @@ const activeGifts =
                   ) : (
                     <video
                       preload="metadata"
-                      src={themeAssets.heroVideo}
+                      src={heroVideo}
                       poster={typeof videoPoster === 'string' ? videoPoster : (videoPoster as any)?.src}
                       loop
                       muted

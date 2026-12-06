@@ -1,0 +1,324 @@
+---
+import type { FgPartner } from '../../types';
+import {
+  ACQUISITION_CHANNEL_OPTIONS,
+  AD_PLATFORM_OPTIONS,
+  ORGANIC_PLATFORM_OPTIONS
+} from '../../utils/acquisition';
+
+interface Props {
+  partners: FgPartner[];
+  acquisitionChannel?: string | null;
+  acquisitionPlatform?: string | null;
+  fgPartnerId?: string | null;
+  fgPartnerNewName?: string | null;
+  fgCommission?: number | string | null;
+  acquisitionCampaign?: string | null;
+  applyFgInstagramCredit?: boolean;
+  applyFgPartnerLogo?: boolean;
+  schemaMissing?: boolean;
+}
+
+const {
+  partners = [],
+  acquisitionChannel = '',
+  acquisitionPlatform = '',
+  fgPartnerId = '',
+  fgPartnerNewName = '',
+  fgCommission = '',
+  acquisitionCampaign = '',
+  applyFgInstagramCredit = true,
+  applyFgPartnerLogo = false,
+  schemaMissing = false
+} = Astro.props;
+
+const activeChannel = acquisitionChannel || '';
+const isAds = activeChannel === 'ads';
+const isFg = activeChannel === 'fg';
+const isOrganic = activeChannel === 'organic';
+const showCampaign = Boolean(activeChannel);
+---
+
+<div class="acq-fieldset" data-acq-root>
+  <div class="acq-fieldset__header">
+    <div class="acq-fieldset__title">
+      <span>📣</span> Sumber Akuisisi Order (Ads / FG / Organic)
+    </div>
+    <a href="/dashboard/acquisition" class="acq-fieldset__link">
+      Kelola Biaya Iklan &amp; Partner FG →
+    </a>
+  </div>
+
+  {schemaMissing && (
+    <div class="acq-fieldset__alert">
+      Kolom <code>acquisition_*</code> / tabel <code>fg_partners</code> belum aktif di Supabase. Jalankan{' '}
+      <code>db/migrations/20261206_acquisition_tracking_and_ad_spends.sql</code> terlebih dahulu sebelum menyimpan sumber order.
+    </div>
+  )}
+
+  <div class="acq-grid">
+    <div class="acq-field">
+      <label for="acq-channel-select">Sumber Order Didapat Dari</label>
+      <select id="acq-channel-select" name="acquisitionChannel" data-acq-channel>
+        <option value="">-- Belum Diisi --</option>
+        {ACQUISITION_CHANNEL_OPTIONS.map((opt) => (
+          <option value={opt.value} selected={activeChannel === opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div class="acq-field" data-acq-group="ads" hidden={!isAds} style={isAds ? '' : 'display: none;'}>
+      <label for="acq-ads-platform">Platform Iklan</label>
+      <select
+        id="acq-ads-platform"
+        name="acquisitionPlatform"
+        data-acq-platform="ads"
+        disabled={!isAds}
+      >
+        {AD_PLATFORM_OPTIONS.map((opt) => (
+          <option value={opt.value} selected={(acquisitionPlatform || 'meta_ig') === opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div class="acq-field" data-acq-group="organic" hidden={!isOrganic} style={isOrganic ? '' : 'display: none;'}>
+      <label for="acq-organic-platform">Platform Organic</label>
+      <select
+        id="acq-organic-platform"
+        name="acquisitionPlatform"
+        data-acq-platform="organic"
+        disabled={!isOrganic}
+      >
+        {ORGANIC_PLATFORM_OPTIONS.map((opt) => (
+          <option value={opt.value} selected={(acquisitionPlatform || 'ig_organic') === opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div class="acq-field" data-acq-group="fg" hidden={!isFg} style={isFg ? '' : 'display: none;'}>
+      <label for="acq-fg-select">Pilih Partner FG (Fotografer)</label>
+      <select id="acq-fg-select" name="fgPartnerId" data-acq-fg-select disabled={!isFg}>
+        <option value="">-- Pilih FG Partner atau Ketik Baru --</option>
+        {partners.map((p) => (
+          <option
+            value={p.id}
+            selected={fgPartnerId === p.id}
+            data-logo={p.logo_url || ''}
+            data-label={p.default_label || ''}
+            data-ig={p.instagram_url || ''}
+            data-color={p.logo_color_mode || 'original'}
+          >
+            {p.name}{p.is_active ? '' : ' (Nonaktif)'}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div class="acq-field" data-acq-group="fg" hidden={!isFg} style={isFg ? '' : 'display: none;'}>
+      <label for="acq-fg-new">Atau Nama FG Baru (Auto-simpan ke Master FG)</label>
+      <input
+        id="acq-fg-new"
+        type="text"
+        name="fgPartnerNewName"
+        value={fgPartnerNewName || ''}
+        placeholder="Misal: Bali Visual Studio"
+        data-acq-fg-new
+        disabled={!isFg}
+      />
+      <span class="acq-hint">Isi hanya jika FG belum ada di dropdown di samping.</span>
+    </div>
+
+    <div class="acq-field" data-acq-group="fg" hidden={!isFg} style={isFg ? '' : 'display: none;'}>
+      <label for="acq-fg-commission">Komisi / Fee FG (Rp) — Opsional</label>
+      <input
+        id="acq-fg-commission"
+        type="number"
+        name="fgCommission"
+        min="0"
+        step="1"
+        value={fgCommission && Number(fgCommission) > 0 ? fgCommission : ''}
+        placeholder="0"
+        data-acq-fg-commission
+        disabled={!isFg}
+      />
+      <span class="acq-hint">Biarkan 0 / kosong jika menggunakan harga partner di Purchase Price.</span>
+    </div>
+
+    <div class="acq-field" data-acq-group="campaign" hidden={!showCampaign} style={showCampaign ? '' : 'display: none;'}>
+      <label for="acq-campaign-input">Campaign / Promo / Catatan Sumber (Opsional)</label>
+      <input
+        id="acq-campaign-input"
+        type="text"
+        name="acquisitionCampaign"
+        value={acquisitionCampaign || ''}
+        placeholder="Misal: special-deal / reel-lumiere / ref-budi"
+        data-acq-campaign
+        disabled={!showCampaign}
+      />
+    </div>
+  </div>
+
+  <div class="acq-fg-footer" data-acq-group="fg" hidden={!isFg} style={isFg ? '' : 'display: none;'}>
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <label class="acq-fg-checkbox">
+        <input
+          type="checkbox"
+          name="applyFgInstagramCredit"
+          checked={applyFgInstagramCredit}
+          data-acq-apply-ig
+          disabled={!isFg}
+        />
+        <span>Tampilkan username Instagram FG di footer (Default)</span>
+      </label>
+      <label class="acq-fg-checkbox">
+        <input
+          type="checkbox"
+          name="applyFgPartnerLogo"
+          checked={applyFgPartnerLogo}
+          data-acq-apply-logo
+          disabled={!isFg}
+        />
+        <span>Request khusus: Tampilkan Logo Gambar FG</span>
+      </label>
+    </div>
+    <button
+      type="button"
+      class="btn-shadcn btn-shadcn--outline btn-shadcn--sm"
+      data-acq-sync-logo-btn
+    >
+      Terapkan ke Footer Sekarang
+    </button>
+  </div>
+</div>
+
+<style>
+  .acq-fieldset {
+    grid-column: 1 / -1;
+    background: var(--admin-zinc-50, #fafafa);
+    border: 1px solid var(--admin-border, #e4e4e7);
+    border-radius: var(--admin-radius-md, 8px);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .acq-fieldset__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .acq-fieldset__title {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--admin-zinc-950, #09090b);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .acq-fieldset__link {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--admin-zinc-600, #52525b);
+    text-decoration: underline;
+  }
+
+  .acq-fieldset__alert {
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .acq-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  .acq-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .acq-field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--admin-zinc-700, #3f3f46);
+    margin: 0;
+  }
+
+  .acq-field input,
+  .acq-field select {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 11px;
+    border: 1px solid var(--admin-zinc-300, #d4d4d8);
+    border-radius: var(--admin-radius-sm, 6px);
+    font: inherit;
+    font-size: 13px;
+    color: var(--admin-zinc-900, #18181b);
+    background: #ffffff;
+  }
+
+  .acq-field input:focus,
+  .acq-field select:focus {
+    outline: none;
+    border-color: var(--admin-zinc-900, #18181b);
+  }
+
+  .acq-hint {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--admin-text-muted, #71717a);
+  }
+
+  .acq-fg-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px dashed var(--admin-border, #e4e4e7);
+  }
+
+  .acq-fg-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--admin-zinc-800, #27272a);
+    margin: 0;
+  }
+
+  .acq-fg-checkbox input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 720px) {
+    .acq-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -6,6 +6,7 @@ import {
   softDeleteInvitation
 } from '../services/dashboard-crud';
 import { getDashboardReport } from '../services/dashboard-report';
+import { formatAcquisitionBadge } from '../utils/acquisition';
 import AdminLayout from '../layouts/AdminLayout.astro';
 
 export const prerender = false;
@@ -68,7 +69,7 @@ if (isUnlocked && postAction === 'permanent-delete') {
   try {
     const weddingId = String(postFormData?.get('weddingId') || '');
     if (!weddingId) throw new Error('Wedding ID is required.');
-    await permanentlyDeleteInvitation(weddingId);
+    await permanentlyDeleteInvitation(weddingId, Astro.locals.runtime?.env);
     return Astro.redirect('/dashboard?permanentlyDeleted=1');
   } catch (error) {
     console.error('Permanent delete invitation error:', error);
@@ -211,6 +212,22 @@ if (isUnlocked) {
     </div>
   )}
 
+  {report && report.schemaMissingAcquisition && (
+    <div class="shadcn-alert shadcn-alert--warning" role="alert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <div>
+        <strong>Ads &amp; Acquisition Migration Required</strong>
+        <p>
+          Tabel <code>fg_partners</code> / <code>ad_spends</code> atau kolom akuisisi pada <code>weddings</code> belum ada di Supabase. Jalankan <code>db/migrations/20261206_acquisition_tracking_and_ad_spends.sql</code> di Supabase SQL Editor untuk mengaktifkan pelacakan biaya iklan &amp; sumber order.
+        </p>
+      </div>
+    </div>
+  )}
+
   {report && (
     <>
       <section class="metric-grid" aria-label="Key platform metrics">
@@ -269,7 +286,12 @@ if (isUnlocked) {
           </div>
           <div class="metric-card__value">{formatCurrency(report.totals.revenue)}</div>
           <p class="metric-card__note">
-            {formatNumber(report.totals.paidInvitations)} of {formatNumber(report.totals.invitations)} active invitations
+            {formatNumber(report.totals.paidInvitations)} of {formatNumber(report.totals.invitations)} active · Net {formatCurrency(report.totals.netRevenue)}
+            {(report.totals.totalAdSpend > 0 || report.totals.totalFgCommission > 0) && (
+              <> (Ads {formatCurrency(report.totals.totalAdSpend)})</>
+            )}
+            {' · '}
+            <a href="/dashboard/acquisition" style="text-decoration: underline; color: inherit;">Detail →</a>
           </p>
         </div>
 
@@ -356,6 +378,9 @@ if (isUnlocked) {
               <button type="button" class="filter-pill" data-filter="archived">Archived</button>
               <button type="button" class="filter-pill" data-filter="double_event">Double Event</button>
               <button type="button" class="filter-pill" data-filter="private">Private</button>
+              <button type="button" class="filter-pill" data-filter="ads">Ads</button>
+              <button type="button" class="filter-pill" data-filter="fg">FG</button>
+              <button type="button" class="filter-pill" data-filter="unassigned">Belum Diisi</button>
             </div>
           </div>
         </div>
@@ -399,7 +424,9 @@ if (isUnlocked) {
               </tr>
             </thead>
             <tbody id="invitations-tbody">
-              {report.reports.map((item: any, index: number) => (
+              {report.reports.map((item: any, index: number) => {
+                const acqBadge = formatAcquisitionBadge(item);
+                return (
                 <tr
                   class="invitation-row"
                   data-index={index}
@@ -409,6 +436,8 @@ if (isUnlocked) {
                   data-status={(item.status || '').toLowerCase()}
                   data-double-event={item.doubleEventEnabled ? 'true' : 'false'}
                   data-private-guest={item.privateGuestOnly ? 'true' : 'false'}
+                  data-acquisition={(item.acquisitionChannel || 'unassigned').toLowerCase()}
+                  data-acquisition-text={`${acqBadge.label} ${acqBadge.sublabel || ''}`.toLowerCase()}
                   data-template={(item.template || 'noir').toLowerCase()}
                   data-wedding-date={item.weddingDate ? String(item.weddingDate) : ''}
                   data-purchase-price={item.purchasePrice !== null && item.purchasePrice !== undefined ? String(item.purchasePrice) : ''}
@@ -428,12 +457,13 @@ if (isUnlocked) {
                           {item.customDomain}
                         </span>
                       )}
-                      {(item.doubleEventEnabled || item.privateGuestOnly) && (
-                        <div class="slug-badge__modes">
-                          {item.doubleEventEnabled && <span class="mode-badge mode-badge--event">Double Event</span>}
-                          {item.privateGuestOnly && <span class="mode-badge mode-badge--private">Private</span>}
-                        </div>
-                      )}
+                      <div class="slug-badge__modes">
+                        <span class={`mode-badge mode-badge--${acqBadge.tone}`} title={acqBadge.sublabel || acqBadge.label}>
+                          {acqBadge.label}
+                        </span>
+                        {item.doubleEventEnabled && <span class="mode-badge mode-badge--event">Double Event</span>}
+                        {item.privateGuestOnly && <span class="mode-badge mode-badge--private">Private</span>}
+                      </div>
                     </div>
                   </td>
                   <td class="col-template">
@@ -558,7 +588,8 @@ if (isUnlocked) {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
 
@@ -826,6 +857,8 @@ if (isUnlocked) {
         const status = row.getAttribute('data-status') || '';
         const isDoubleEvent = row.getAttribute('data-double-event') === 'true';
         const isPrivateGuest = row.getAttribute('data-private-guest') === 'true';
+        const acquisition = row.getAttribute('data-acquisition') || 'unassigned';
+        const acquisitionText = row.getAttribute('data-acquisition-text') || '';
         const template = row.getAttribute('data-template') || '';
         const templateLabel = template.replace(/-/g, ' ');
 
@@ -833,6 +866,7 @@ if (isUnlocked) {
           slug.includes(currentSearch) ||
           couple.includes(currentSearch) ||
           domain.includes(currentSearch) ||
+          acquisitionText.includes(currentSearch) ||
           template.includes(currentSearch) ||
           templateLabel.includes(currentSearch);
         const matchesStatus =
@@ -841,7 +875,9 @@ if (isUnlocked) {
             ? isDoubleEvent
             : currentFilter === 'private'
               ? isPrivateGuest
-              : status === currentFilter);
+              : (currentFilter === 'ads' || currentFilter === 'fg' || currentFilter === 'unassigned')
+                ? acquisition === currentFilter
+                : status === currentFilter);
 
         if (matchesSearch && matchesStatus) {
           row.style.display = '';

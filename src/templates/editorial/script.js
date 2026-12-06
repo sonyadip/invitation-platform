@@ -5,7 +5,8 @@ import {
   initGalleryLightbox, 
   initVideoPlayers, 
   initRevealAnimations,
-  initBackgroundAudioHandler
+  initBackgroundAudioHandler,
+  initBackgroundVideoHandler
 } from '../../scripts/template-modules';
 
 const root = document.querySelector('body.template-editorial [data-template-root]');
@@ -14,6 +15,10 @@ const layout = root?.querySelector('[data-template-layout]');
 const openBtn = root?.querySelector('[data-template-open]');
 const song = root?.querySelector('[data-template-audio]');
 const audioBtn = root?.querySelector('[data-template-audio-toggle]');
+const bgVideoHandler = root ? initBackgroundVideoHandler(root, {
+  selector: 'video[data-template-autoplay]',
+  hasCover: cover instanceof HTMLElement && cover.style.display !== 'none'
+}) : { play: () => {}, pause: () => {} };
 let isPlaying = false;
 
 let ytPlayer = null;
@@ -122,12 +127,7 @@ openBtn?.addEventListener('click', () => {
 initBackgroundAudioHandler(song, audioBtn);
 
 function playAutoplayVideos() {
-  const videos = Array.from(root?.querySelectorAll('video') || []);
-  videos.forEach(video => {
-    if (video instanceof HTMLVideoElement) {
-      video.play().catch(() => {});
-    }
-  });
+  bgVideoHandler.play();
 
   if (document.querySelector('[data-yt-bg]')) {
     if (ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {

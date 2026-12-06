@@ -8,6 +8,7 @@ if (!session || (session.role === 'client' && session.slug !== slug)) {
 
 import ClientLayout from "../../../layouts/ClientLayout.astro";
 import { getSlugReportDetail } from "../../../services/dashboard-report";
+import { toCdnUrl } from "../../../utils/cdn";
 import { getSupabaseAdmin } from "../../../lib/supabase-admin";
 import { hashPasswordSHA256 } from "../../../utils/security";
 import { logActivity } from "../../../services/activity-log";
@@ -89,7 +90,8 @@ const defaultCoverKey = Object.keys(coverModules).find(key => key.includes(`/${t
 const defaultWeddingCover = defaultCoverKey ? coverModules[defaultCoverKey].default.src : 'https://images.unsplash.com/photo-1519741497674-611481863552?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80';
 const defaultMetatahCover = '/images/metatah-bg.jpg';
 
-const coverImage = report.settings?.assets?.heroImage || report.settings?.assets?.coverImage || (isMetatah ? defaultMetatahCover : defaultWeddingCover);
+const rawCoverImage = report.settings?.assets?.heroImage || report.settings?.assets?.coverImage || (isMetatah ? defaultMetatahCover : defaultWeddingCover);
+const coverImage = toCdnUrl(rawCoverImage);
 
 const profileData = {
   name: report.summary.coupleName,

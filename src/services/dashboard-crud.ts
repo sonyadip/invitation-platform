@@ -2,9 +2,19 @@ import { getSupabaseAdmin } from '../lib/supabase-admin';
 import type { LoveStoryItem, SectionToggles, ThemeConfig } from '../types';
 import { formatSafeExternalUrl, sanitizeSvgMarkup } from '../utils/security';
 import { isMissingColumnError } from '../utils/template-helpers';
+import { normalizeAcquisitionData } from '../utils/acquisition';
+import { findOrCreateFgPartner, getFgPartnerById } from './acquisition';
 import { logActivity } from './activity-log';
 import { captureRevisionSnapshot } from './revision';
-import { uploadToR2, isR2StorageConfigured } from './r2-storage';
+import {
+  deleteFromR2,
+  extractR2Key,
+  findSupabaseStorageUrl,
+  isR2StorageConfigured,
+  isSupabaseFallbackAllowed,
+  uploadToR2,
+  type RuntimeEnv
+} from './r2-storage';
 
 export interface InvitationFormInput {
   slug: string;
@@ -20,6 +30,14 @@ export interface InvitationFormInput {
   template: string;
   status: string;
   purchasePrice: number | null;
+  acquisitionChannel?: string | null;
+  acquisitionPlatform?: string | null;
+  fgPartnerId?: string | null;
+  fgPartnerNewName?: string | null;
+  fgCommission?: number | null;
+  acquisitionCampaign?: string | null;
+  applyFgInstagramCredit?: boolean;
+  applyFgPartnerLogo?: boolean;
   rsvpEnabled: boolean;
   musicEnabled: boolean;
   countdownEnabled: boolean;
@@ -29,6 +47,7 @@ export interface InvitationFormInput {
   storyEnabled: boolean;
   viewCounterEnabled: boolean;
   videoEnabled: boolean;
+  heroVideoEnabled: boolean;
   introAnimationEnabled: boolean;
   maintenanceMode: boolean;
   passwordProtectionEnabled: boolean;
@@ -274,6 +293,8 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
 
   const rawPurchasePrice = value('purchasePrice');
   const purchasePrice = rawPurchasePrice === '' ? null : Number(rawPurchasePrice);
+  const rawFgCommission = value('fgCommission');
+  const fgCommission = rawFgCommission === '' ? null : Number(rawFgCommission);
 
   return {
     slug: value('slug'),
@@ -289,6 +310,14 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     template: value('template') || 'noir',
     status: value('status') || 'draft',
     purchasePrice,
+    acquisitionChannel: nullableValue('acquisitionChannel'),
+    acquisitionPlatform: nullableValue('acquisitionPlatform'),
+    fgPartnerId: nullableValue('fgPartnerId'),
+    fgPartnerNewName: nullableValue('fgPartnerNewName'),
+    fgCommission,
+    acquisitionCampaign: nullableValue('acquisitionCampaign'),
+    applyFgInstagramCredit: formData.has('applyFgInstagramCredit') ? checked('applyFgInstagramCredit') : true,
+    applyFgPartnerLogo: checked('applyFgPartnerLogo'),
     rsvpEnabled: checked('rsvpEnabled'),
     musicEnabled: checked('musicEnabled'),
     countdownEnabled: checked('countdownEnabled'),
@@ -298,6 +327,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     storyEnabled: checked('storyEnabled'),
     viewCounterEnabled: checked('viewCounterEnabled'),
     videoEnabled: checked('videoEnabled'),
+    heroVideoEnabled: checked('heroVideoEnabled'),
     introAnimationEnabled: checked('introAnimationEnabled'),
     maintenanceMode: checked('maintenanceMode'),
     passwordProtectionEnabled: checked('passwordProtectionEnabled'),
@@ -398,6 +428,10 @@ export function validateInvitationForm(input: InvitationFormInput) {
     throw new Error('Purchase price must be a non-negative number.');
   }
 
+  if (input.fgCommission !== undefined && input.fgCommission !== null && (!Number.isFinite(input.fgCommission) || input.fgCommission < 0)) {
+    throw new Error('FG commission must be a non-negative number.');
+  }
+
   if (!input.events.length) {
     throw new Error('At least one event is required.');
   }
@@ -431,7 +465,7 @@ export function validateInvitationForm(input: InvitationFormInput) {
   });
 }
 
-function isUploadFile(value: FormDataEntryValue): value is File {
+export function isUploadFile(value: FormDataEntryValue): value is File {
   return typeof value === 'object' &&
     value !== null &&
     'name' in value &&
@@ -544,11 +578,55 @@ export function sanitizeFileName(fileName: string, fallbackExt = '') {
   return cleanExt ? `${cleanBase}.${cleanExt}` : cleanBase;
 }
 
-async function uploadImageFile(
+export class R2RequiredError extends Error {
+  readonly status = 503;
+  constructor(message = 'Cloudflare R2 storage is not configured on this runtime. Refusing fallback to Supabase Storage.') {
+    super(message);
+    this.name = 'R2RequiredError';
+  }
+}
+
+export async function storeMediaObject(params: {
+  supabase: Awaited<ReturnType<typeof getSupabaseAdmin>>;
+  bucket?: string;
+  key: string;
+  buffer: ArrayBuffer;
+  blob: File | Blob;
+  contentType: string;
+  runtimeEnv?: RuntimeEnv;
+}): Promise<string> {
+  if (isR2StorageConfigured(params.runtimeEnv)) {
+    return await uploadToR2(params.key, params.buffer, params.contentType, params.runtimeEnv);
+  }
+
+  if (!isSupabaseFallbackAllowed(params.runtimeEnv)) {
+    throw new R2RequiredError();
+  }
+
+  const bucket = params.bucket || storageBucket;
+  await ensureStorageBucket(params.supabase);
+
+  const { error: uploadError } = await params.supabase
+    .storage
+    .from(bucket)
+    .upload(params.key, params.blob, {
+      cacheControl: '31536000, immutable',
+      upsert: true,
+      contentType: params.contentType
+    });
+
+  if (uploadError) throw toDashboardError(uploadError, `Failed to upload ${params.key}.`);
+
+  const { data } = params.supabase.storage.from(bucket).getPublicUrl(params.key);
+  return data.publicUrl;
+}
+
+export async function uploadImageFile(
   supabase: Awaited<ReturnType<typeof getSupabaseAdmin>>,
   slug: string,
   scope: string,
-  file: File
+  file: File,
+  runtimeEnv?: RuntimeEnv
 ) {
   validateImageFile(file);
 
@@ -556,63 +634,43 @@ async function uploadImageFile(
   const path = [slug, scope, cleanName].join('/');
   const prepared = await prepareMediaPayload(file, file.type || (isSvgUpload(file) ? 'image/svg+xml' : 'image/webp'));
 
-  if (isR2StorageConfigured()) {
-    return await uploadToR2(path, prepared.buffer, prepared.contentType);
-  }
-
-  await ensureStorageBucket(supabase);
-
-  const { error: uploadError } = await supabase
-    .storage
-    .from(storageBucket)
-    .upload(path, prepared.blob, {
-      cacheControl: '31536000, immutable',
-      upsert: true,
-      contentType: prepared.contentType
-    });
-
-  if (uploadError) throw toDashboardError(uploadError, `Failed to upload ${file.name}.`);
-
-  const { data } = supabase.storage.from(storageBucket).getPublicUrl(path);
-  return data.publicUrl;
+  return storeMediaObject({
+    supabase,
+    key: path,
+    buffer: prepared.buffer,
+    blob: prepared.blob,
+    contentType: prepared.contentType,
+    runtimeEnv
+  });
 }
 
 async function uploadAudioFile(
   supabase: Awaited<ReturnType<typeof getSupabaseAdmin>>,
   slug: string,
-  file: File
+  file: File,
+  runtimeEnv?: RuntimeEnv
 ) {
   validateAudioFile(file);
 
   const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3';
   const cleanName = sanitizeFileName(file.name, ext);
   const path = [slug, 'music', cleanName].join('/');
+  const arrayBuffer = await file.arrayBuffer();
 
-  if (isR2StorageConfigured()) {
-    const arrayBuffer = await file.arrayBuffer();
-    return await uploadToR2(path, arrayBuffer, file.type || 'audio/mpeg');
-  }
-
-  await ensureStorageBucket(supabase);
-
-  const { error: uploadError } = await supabase
-    .storage
-    .from(storageBucket)
-    .upload(path, file, {
-      cacheControl: '31536000, immutable',
-      upsert: true,
-      contentType: file.type || 'audio/mpeg'
-    });
-
-  if (uploadError) throw toDashboardError(uploadError, `Failed to upload ${file.name}.`);
-
-  const { data } = supabase.storage.from(storageBucket).getPublicUrl(path);
-  return data.publicUrl;
+  return storeMediaObject({
+    supabase,
+    key: path,
+    buffer: arrayBuffer,
+    blob: file,
+    contentType: file.type || 'audio/mpeg',
+    runtimeEnv
+  });
 }
 
 async function resolveUploadedImages(
   supabase: Awaited<ReturnType<typeof getSupabaseAdmin>>,
-  input: InvitationFormInput
+  input: InvitationFormInput,
+  runtimeEnv?: RuntimeEnv
 ): Promise<InvitationFormInput> {
   const [
     heroImageUrl,
@@ -630,39 +688,39 @@ async function resolveUploadedImages(
     musicUrl
   ] = await Promise.all([
     input.heroImageFile
-      ? uploadImageFile(supabase, input.slug, 'hero', input.heroImageFile)
+      ? uploadImageFile(supabase, input.slug, 'hero', input.heroImageFile, runtimeEnv)
       : Promise.resolve(input.heroImageUrl),
     input.ogImageFile
-      ? uploadImageFile(supabase, input.slug, 'og', input.ogImageFile)
+      ? uploadImageFile(supabase, input.slug, 'og', input.ogImageFile, runtimeEnv)
       : Promise.resolve(input.ogImageUrl),
     input.brideImageFile
-      ? uploadImageFile(supabase, input.slug, 'couple', input.brideImageFile)
+      ? uploadImageFile(supabase, input.slug, 'couple', input.brideImageFile, runtimeEnv)
       : Promise.resolve(input.brideImageUrl),
     input.groomImageFile
-      ? uploadImageFile(supabase, input.slug, 'couple', input.groomImageFile)
+      ? uploadImageFile(supabase, input.slug, 'couple', input.groomImageFile, runtimeEnv)
       : Promise.resolve(input.groomImageUrl),
     input.logoImageFile
-      ? uploadImageFile(supabase, input.slug, 'logo', input.logoImageFile)
+      ? uploadImageFile(supabase, input.slug, 'logo', input.logoImageFile, runtimeEnv)
       : Promise.resolve(input.logoImageUrl),
     input.fgLogoImageFile
-      ? uploadImageFile(supabase, input.slug, 'fg-logo', input.fgLogoImageFile)
+      ? uploadImageFile(supabase, input.slug, 'fg-logo', input.fgLogoImageFile, runtimeEnv)
       : Promise.resolve(input.fgLogoImageUrl),
     input.closingImageFile
-      ? uploadImageFile(supabase, input.slug, 'closing', input.closingImageFile)
+      ? uploadImageFile(supabase, input.slug, 'closing', input.closingImageFile, runtimeEnv)
       : Promise.resolve(input.closingImageUrl),
     input.eventImageFile
-      ? uploadImageFile(supabase, input.slug, 'event', input.eventImageFile)
+      ? uploadImageFile(supabase, input.slug, 'event', input.eventImageFile, runtimeEnv)
       : Promise.resolve(input.eventImageUrl),
     input.rsvpImageFile
-      ? uploadImageFile(supabase, input.slug, 'rsvp', input.rsvpImageFile)
+      ? uploadImageFile(supabase, input.slug, 'rsvp', input.rsvpImageFile, runtimeEnv)
       : Promise.resolve(input.rsvpImageUrl),
     input.countdownImageFile
-      ? uploadImageFile(supabase, input.slug, 'countdown', input.countdownImageFile)
+      ? uploadImageFile(supabase, input.slug, 'countdown', input.countdownImageFile, runtimeEnv)
       : Promise.resolve(input.countdownImageUrl),
-    Promise.all((input.sliderImageFiles || []).map((file) => uploadImageFile(supabase, input.slug, 'slider', file))),
-    Promise.all((input.galleryImageFiles || []).map((file) => uploadImageFile(supabase, input.slug, 'gallery', file))),
+    Promise.all((input.sliderImageFiles || []).map((file) => uploadImageFile(supabase, input.slug, 'slider', file, runtimeEnv))),
+    Promise.all((input.galleryImageFiles || []).map((file) => uploadImageFile(supabase, input.slug, 'gallery', file, runtimeEnv))),
     input.musicFile
-      ? uploadAudioFile(supabase, input.slug, input.musicFile)
+      ? uploadAudioFile(supabase, input.slug, input.musicFile, runtimeEnv)
       : Promise.resolve(input.musicUrl)
   ]);
 
@@ -746,8 +804,8 @@ export function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInpu
     heroEyebrow: input.heroEyebrow || undefined,
     verse: input.introVerse || undefined,
     verseSource: input.introVerseSource || undefined,
-    fgLogoLabel: input.fgLogoImageUrl ? (input.fgLogoLabel || undefined) : undefined,
-    fgLogoLinkUrl: input.fgLogoImageUrl ? (input.fgLogoLinkUrl || undefined) : undefined,
+    fgLogoLabel: (input.fgLogoImageUrl || input.fgLogoLinkUrl) ? (input.fgLogoLabel || undefined) : undefined,
+    fgLogoLinkUrl: (input.fgLogoImageUrl || input.fgLogoLinkUrl) ? (input.fgLogoLinkUrl || undefined) : undefined,
     fgLogoColorMode: input.fgLogoImageUrl ? input.fgLogoColorMode : undefined,
     eventALabel: (input.eventSessionLabels?.[0] || input.eventALabel || '').trim() || undefined,
     eventBLabel: (input.eventSessionLabels?.[1] || input.eventBLabel || '').trim() || undefined,
@@ -789,6 +847,7 @@ function buildSections(baseSections: any, input: InvitationFormInput): SectionTo
     music: true,
     share: true,
     video: true,
+    heroVideoEnabled: false,
     livestream: true,
     introAnimation: true,
     hideGuestWithoutTo: false
@@ -805,6 +864,7 @@ function buildSections(baseSections: any, input: InvitationFormInput): SectionTo
     gift: input.giftEnabled,
     music: input.musicEnabled,
     video: input.videoEnabled,
+    heroVideoEnabled: input.heroVideoEnabled,
     introAnimation: input.introAnimationEnabled,
     hideGuestWithoutTo: input.hideGuestWithoutTo
   };
@@ -913,32 +973,37 @@ function extractStoragePath(url: string | null | undefined) {
   }
 }
 
-function collectAssetPaths(themeConfig: any) {
+function collectThemeConfigMediaUrls(themeConfig: any): string[] {
   const assets = themeConfig?.assets || {};
-  const sliderPaths = Array.isArray(assets.sliderImages)
-    ? assets.sliderImages.map(extractStoragePath)
-    : [];
+  const sliderUrls = Array.isArray(assets.sliderImages) ? assets.sliderImages : [];
   return [
-    extractStoragePath(assets.coverImage),
-    extractStoragePath(assets.heroImage),
-    extractStoragePath(assets.ogImage),
-    extractStoragePath(assets.brideImage),
-    extractStoragePath(assets.groomImage),
-    extractStoragePath(assets.logoImage),
-    extractStoragePath(assets.fgLogoImage),
-    extractStoragePath(assets.closingImage),
-    extractStoragePath(assets.eventImage),
-    extractStoragePath(assets.rsvpImage),
-    extractStoragePath(assets.countdownImage),
-    ...sliderPaths
-  ].filter(Boolean) as string[];
+    assets.coverImage,
+    assets.heroImage,
+    assets.ogImage,
+    assets.brideImage,
+    assets.groomImage,
+    assets.logoImage,
+    assets.fgLogoImage,
+    assets.closingImage,
+    assets.eventImage,
+    assets.rsvpImage,
+    assets.countdownImage,
+    assets.heroVideo,
+    ...sliderUrls
+  ].filter((url): url is string => typeof url === 'string' && url.trim() !== '');
 }
 
-async function collectWeddingStoragePaths(
+async function collectWeddingMediaRefs(
   supabase: Awaited<ReturnType<typeof getSupabaseAdmin>>,
-  weddingId: string
+  weddingId: string,
+  runtimeEnv?: RuntimeEnv
 ) {
-  const [settingsRes, galleryRes, giftsRes] = await Promise.all([
+  const [weddingRes, settingsRes, galleryRes, giftsRes] = await Promise.all([
+    supabase
+      .from('weddings')
+      .select('music_url')
+      .eq('id', weddingId)
+      .maybeSingle(),
     supabase
       .from('invitation_settings')
       .select('theme_config')
@@ -954,24 +1019,44 @@ async function collectWeddingStoragePaths(
       .eq('wedding_id', weddingId)
   ]);
 
+  if (weddingRes.error) throw toDashboardError(weddingRes.error, 'Failed to load wedding media for deletion.');
   if (settingsRes.error) throw toDashboardError(settingsRes.error, 'Failed to load image settings for deletion.');
   if (galleryRes.error) throw toDashboardError(galleryRes.error, 'Failed to load gallery images for deletion.');
   if (giftsRes.error) throw toDashboardError(giftsRes.error, 'Failed to load gift images for deletion.');
 
-  const paths = [
-    ...collectAssetPaths((settingsRes.data as any)?.theme_config),
-    ...((galleryRes.data || []) as any[]).map((image) => extractStoragePath(image.image_url)),
-    ...((giftsRes.data || []) as any[]).map((gift) => extractStoragePath(gift.qris_url))
-  ].filter(Boolean) as string[];
+  const musicUrl = (weddingRes.data as any)?.music_url as string | null | undefined;
+  const themeConfig = (settingsRes.data as any)?.theme_config;
+  const galleryUrls = ((galleryRes.data || []) as any[]).map((image) => image.image_url);
+  const giftUrls = ((giftsRes.data || []) as any[]).map((gift) => gift.qris_url);
 
-  return Array.from(new Set(paths));
+  const rawUrls = [
+    ...(musicUrl ? [musicUrl] : []),
+    ...collectThemeConfigMediaUrls(themeConfig),
+    ...galleryUrls,
+    ...giftUrls
+  ].filter((url): url is string => typeof url === 'string' && url.trim() !== '');
+
+  const supabasePaths = Array.from(
+    new Set(rawUrls.map(extractStoragePath).filter(Boolean) as string[])
+  );
+  const r2Keys = Array.from(
+    new Set(rawUrls.map((url) => extractR2Key(url, runtimeEnv)).filter(Boolean) as string[])
+  );
+
+  return { rawUrls: new Set(rawUrls.map((u) => u.trim())), supabasePaths, r2Keys };
 }
 
 async function collectReferencedStoragePaths(
   supabase: Awaited<ReturnType<typeof getSupabaseAdmin>>,
-  excludeWeddingId: string
+  excludeWeddingId: string,
+  runtimeEnv?: RuntimeEnv
 ) {
-  const [settingsRes, galleryRes, giftsRes] = await Promise.all([
+  const [weddingsRes, settingsRes, galleryRes, giftsRes] = await Promise.all([
+    supabase
+      .from('weddings')
+      .select('id, music_url')
+      .neq('id', excludeWeddingId)
+      .not('music_url', 'is', null),
     supabase
       .from('invitation_settings')
       .select('wedding_id, theme_config')
@@ -987,36 +1072,58 @@ async function collectReferencedStoragePaths(
       .not('qris_url', 'is', null)
   ]);
 
+  if (weddingsRes.error) throw toDashboardError(weddingsRes.error, 'Failed to check shared music media.');
   if (settingsRes.error) throw toDashboardError(settingsRes.error, 'Failed to check shared image settings.');
   if (galleryRes.error) throw toDashboardError(galleryRes.error, 'Failed to check shared gallery images.');
   if (giftsRes.error) throw toDashboardError(giftsRes.error, 'Failed to check shared gift images.');
 
-  const paths = [
-    ...((settingsRes.data || []) as any[]).flatMap((settings) => collectAssetPaths(settings.theme_config)),
-    ...((galleryRes.data || []) as any[]).map((image) => extractStoragePath(image.image_url)),
-    ...((giftsRes.data || []) as any[]).map((gift) => extractStoragePath(gift.qris_url))
-  ].filter(Boolean) as string[];
+  const allUrls = [
+    ...((weddingsRes.data || []) as any[]).map((w) => w.music_url),
+    ...((settingsRes.data || []) as any[]).flatMap((settings) => collectThemeConfigMediaUrls(settings.theme_config)),
+    ...((galleryRes.data || []) as any[]).map((image) => image.image_url),
+    ...((giftsRes.data || []) as any[]).map((gift) => gift.qris_url)
+  ].filter((url): url is string => typeof url === 'string' && url.trim() !== '');
 
-  return new Set(paths);
+  return {
+    supabasePaths: new Set(allUrls.map(extractStoragePath).filter(Boolean) as string[]),
+    r2Keys: new Set(allUrls.map((url) => extractR2Key(url, runtimeEnv)).filter(Boolean) as string[])
+  };
 }
 
 async function deleteUnsharedStorageImages(
   supabase: Awaited<ReturnType<typeof getSupabaseAdmin>>,
-  weddingId: string
+  weddingId: string,
+  runtimeEnv?: RuntimeEnv
 ) {
-  const sourcePaths = await collectWeddingStoragePaths(supabase, weddingId);
-  if (!sourcePaths.length) return;
+  const source = await collectWeddingMediaRefs(supabase, weddingId, runtimeEnv);
+  if (!source.supabasePaths.length && !source.r2Keys.length) return;
 
-  const referencedPaths = await collectReferencedStoragePaths(supabase, weddingId);
-  const removablePaths = sourcePaths.filter((path) => !referencedPaths.has(path));
-  if (!removablePaths.length) return;
+  const referenced = await collectReferencedStoragePaths(supabase, weddingId, runtimeEnv);
+  const removableSupa = source.supabasePaths.filter(
+    (path) => !path.startsWith('fg-partners/') && !referenced.supabasePaths.has(path)
+  );
+  if (removableSupa.length) {
+    const { error } = await supabase
+      .storage
+      .from(storageBucket)
+      .remove(removableSupa);
 
-  const { error } = await supabase
-    .storage
-    .from(storageBucket)
-    .remove(removablePaths);
+    if (error) throw toDashboardError(error, 'Failed to delete invitation images from storage.');
+  }
 
-  if (error) throw toDashboardError(error, 'Failed to delete invitation images from storage.');
+  const removableR2 = source.r2Keys.filter(
+    (key) => !key.startsWith('fg-partners/') && !key.startsWith('common/') && !referenced.r2Keys.has(key)
+  );
+  if (removableR2.length && isR2StorageConfigured(runtimeEnv)) {
+    const results = await Promise.allSettled(
+      removableR2.map((key) => deleteFromR2(key, runtimeEnv))
+    );
+    results.forEach((res, idx) => {
+      if (res.status === 'rejected') {
+        console.warn(`[R2 Delete] Non-fatal cleanup error for ${removableR2[idx]}:`, res.reason);
+      }
+    });
+  }
 }
 
 async function saveInvitationSettingsSafe(
@@ -1043,10 +1150,107 @@ async function saveInvitationSettingsSafe(
   return error;
 }
 
-export async function createInvitation(input: InvitationFormInput) {
+const ACQUISITION_WEDDING_COLUMNS = [
+  'acquisition_channel',
+  'acquisition_platform',
+  'fg_partner_id',
+  'fg_commission',
+  'acquisition_campaign'
+];
+
+async function resolveAcquisitionForSave(
+  input: InvitationFormInput,
+  runtimeEnv?: RuntimeEnv
+): Promise<InvitationFormInput> {
+  let fgPartnerId = input.fgPartnerId || null;
+
+  if (input.acquisitionChannel === 'fg' && !fgPartnerId && input.fgPartnerNewName?.trim()) {
+    const partner = await findOrCreateFgPartner({
+      name: input.fgPartnerNewName,
+      instagramUrl: input.fgLogoLinkUrl || null,
+      logoUrl: input.fgLogoImageUrl || null,
+      logoColorMode: input.fgLogoColorMode,
+      defaultLabel: input.fgLogoLabel || null,
+      runtimeEnv
+    });
+    fgPartnerId = partner.id;
+  }
+
+  const normalized = normalizeAcquisitionData({
+    channel: input.acquisitionChannel,
+    platform: input.acquisitionPlatform,
+    fgPartnerId,
+    fgCommission: input.fgCommission,
+    campaign: input.acquisitionCampaign
+  });
+
+  let nextInput: InvitationFormInput = {
+    ...input,
+    acquisitionChannel: normalized.acquisitionChannel,
+    acquisitionPlatform: normalized.acquisitionPlatform,
+    fgPartnerId: normalized.fgPartnerId,
+    fgCommission: normalized.fgCommission,
+    acquisitionCampaign: normalized.acquisitionCampaign
+  };
+
+  if (normalized.acquisitionChannel === 'fg' && normalized.fgPartnerId) {
+    const partner = await getFgPartnerById(normalized.fgPartnerId, runtimeEnv);
+    if (partner) {
+      const wantIg = input.applyFgInstagramCredit !== false;
+      const wantLogo = Boolean(input.applyFgPartnerLogo);
+      const hadCustomLogoUrl = Boolean(nextInput.fgLogoImageUrl);
+      nextInput = {
+        ...nextInput,
+        fgLogoLinkUrl: wantIg ? (nextInput.fgLogoLinkUrl || partner.instagram_url || null) : nextInput.fgLogoLinkUrl,
+        fgLogoLabel: (wantIg || wantLogo) ? (nextInput.fgLogoLabel || partner.default_label || null) : nextInput.fgLogoLabel,
+        fgLogoImageUrl: wantLogo ? (nextInput.fgLogoImageUrl || partner.logo_url || null) : nextInput.fgLogoImageUrl,
+        fgLogoColorMode: wantLogo && !hadCustomLogoUrl && partner.logo_color_mode === 'white'
+          ? 'white'
+          : nextInput.fgLogoColorMode
+      };
+    }
+  }
+
+  return nextInput;
+}
+
+function buildAcquisitionWeddingColumns(input: InvitationFormInput) {
+  return {
+    acquisition_channel: input.acquisitionChannel ?? null,
+    acquisition_platform: input.acquisitionPlatform ?? null,
+    fg_partner_id: input.fgPartnerId ?? null,
+    fg_commission: input.fgCommission ?? 0,
+    acquisition_campaign: input.acquisitionCampaign ?? null
+  };
+}
+
+export async function createInvitation(input: InvitationFormInput, runtimeEnv?: RuntimeEnv) {
   validateInvitationForm(input);
-  const supabase = await getSupabaseAdmin();
-  const resolvedInput = await resolveUploadedImages(supabase, input);
+  const supabase = await getSupabaseAdmin(runtimeEnv);
+  const uploadedInput = await resolveUploadedImages(supabase, input, runtimeEnv);
+  const resolvedInput = await resolveAcquisitionForSave(uploadedInput, runtimeEnv);
+
+  if (!isSupabaseFallbackAllowed(runtimeEnv)) {
+    const supaUrl = findSupabaseStorageUrl({
+      musicUrl: resolvedInput.musicUrl,
+      heroImageUrl: resolvedInput.heroImageUrl,
+      ogImageUrl: resolvedInput.ogImageUrl,
+      brideImageUrl: resolvedInput.brideImageUrl,
+      groomImageUrl: resolvedInput.groomImageUrl,
+      logoImageUrl: resolvedInput.logoImageUrl,
+      fgLogoImageUrl: resolvedInput.fgLogoImageUrl,
+      closingImageUrl: resolvedInput.closingImageUrl,
+      eventImageUrl: resolvedInput.eventImageUrl,
+      rsvpImageUrl: resolvedInput.rsvpImageUrl,
+      countdownImageUrl: resolvedInput.countdownImageUrl,
+      sliderImageUrls: resolvedInput.sliderImageUrls,
+      galleryImageUrls: resolvedInput.galleryImageUrls,
+      gifts: resolvedInput.gifts
+    });
+    if (supaUrl) {
+      throw new Error(`Supabase Storage URLs are disallowed for new invitations (${supaUrl}). Upload media to Cloudflare R2 (media.senadda.id).`);
+    }
+  }
 
   const weddingInsertData: any = {
     slug: resolvedInput.slug,
@@ -1062,7 +1266,8 @@ export async function createInvitation(input: InvitationFormInput) {
     music_url: resolvedInput.musicUrl,
     template: resolvedInput.template,
     status: resolvedInput.status,
-    purchase_price: resolvedInput.purchasePrice !== null ? Math.round(resolvedInput.purchasePrice) : null
+    purchase_price: resolvedInput.purchasePrice !== null ? Math.round(resolvedInput.purchasePrice) : null,
+    ...buildAcquisitionWeddingColumns(resolvedInput)
   };
 
   if (resolvedInput.clientPassword && resolvedInput.clientPassword.trim() !== '') {
@@ -1070,13 +1275,34 @@ export async function createInvitation(input: InvitationFormInput) {
     weddingInsertData.client_password_hash = await hashPasswordSHA256(resolvedInput.clientPassword);
   }
 
-  const { data: wedding, error: weddingError } = await supabase
+  let { data: wedding, error: weddingError } = await supabase
     .from('weddings')
     .insert(weddingInsertData)
     .select('id, slug')
     .single();
 
-  if (weddingError) throw toDashboardError(weddingError, 'Failed to create wedding.');
+  if (weddingError && isMissingColumnError(weddingError, ACQUISITION_WEDDING_COLUMNS)) {
+    if (resolvedInput.acquisitionChannel) {
+      throw new Error(
+        'Kolom acquisition pada tabel weddings belum ada di Supabase. Jalankan db/migrations/20261206_acquisition_tracking_and_ad_spends.sql di Supabase SQL Editor terlebih dahulu.'
+      );
+    }
+    const {
+      acquisition_channel: _ac,
+      acquisition_platform: _ap,
+      fg_partner_id: _fp,
+      fg_commission: _fc,
+      acquisition_campaign: _camp,
+      ...legacyInsertData
+    } = weddingInsertData;
+    ({ data: wedding, error: weddingError } = await supabase
+      .from('weddings')
+      .insert(legacyInsertData)
+      .select('id, slug')
+      .single());
+  }
+
+  if (weddingError || !wedding) throw toDashboardError(weddingError, 'Failed to create wedding.');
 
   const settingsError = await saveInvitationSettingsSafe(supabase, 'insert', wedding.id, {
     rsvp_enabled: resolvedInput.rsvpEnabled,
@@ -1118,10 +1344,40 @@ export async function createInvitation(input: InvitationFormInput) {
   return wedding.slug as string;
 }
 
-export async function updateInvitation(weddingId: string, input: InvitationFormInput, revisionNote?: string) {
+export async function updateInvitation(weddingId: string, input: InvitationFormInput, revisionNote?: string, runtimeEnv?: RuntimeEnv) {
   validateInvitationForm(input);
-  const supabase = await getSupabaseAdmin();
-  const resolvedInput = await resolveUploadedImages(supabase, input);
+  const supabase = await getSupabaseAdmin(runtimeEnv);
+  const existingMedia = !isSupabaseFallbackAllowed(runtimeEnv)
+    ? await collectWeddingMediaRefs(supabase, weddingId, runtimeEnv)
+    : null;
+  const uploadedInput = await resolveUploadedImages(supabase, input, runtimeEnv);
+  const resolvedInput = await resolveAcquisitionForSave(uploadedInput, runtimeEnv);
+
+  if (existingMedia) {
+    const supaUrl = findSupabaseStorageUrl(
+      {
+        musicUrl: resolvedInput.musicUrl,
+        heroVideoUrl: resolvedInput.heroVideoUrl,
+        heroImageUrl: resolvedInput.heroImageUrl,
+        ogImageUrl: resolvedInput.ogImageUrl,
+        brideImageUrl: resolvedInput.brideImageUrl,
+        groomImageUrl: resolvedInput.groomImageUrl,
+        logoImageUrl: resolvedInput.logoImageUrl,
+        fgLogoImageUrl: resolvedInput.fgLogoImageUrl,
+        closingImageUrl: resolvedInput.closingImageUrl,
+        eventImageUrl: resolvedInput.eventImageUrl,
+        rsvpImageUrl: resolvedInput.rsvpImageUrl,
+        countdownImageUrl: resolvedInput.countdownImageUrl,
+        sliderImageUrls: resolvedInput.sliderImageUrls,
+        galleryImageUrls: resolvedInput.galleryImageUrls,
+        gifts: resolvedInput.gifts
+      },
+      existingMedia.rawUrls
+    );
+    if (supaUrl) {
+      throw new Error(`New Supabase Storage URLs are disallowed (${supaUrl}). Upload media to Cloudflare R2 (media.senadda.id).`);
+    }
+  }
 
   const weddingUpdateData: any = {
     slug: resolvedInput.slug,
@@ -1137,7 +1393,8 @@ export async function updateInvitation(weddingId: string, input: InvitationFormI
     music_url: resolvedInput.musicUrl,
     template: resolvedInput.template,
     status: resolvedInput.status,
-    purchase_price: resolvedInput.purchasePrice !== null ? Math.round(resolvedInput.purchasePrice) : null
+    purchase_price: resolvedInput.purchasePrice !== null ? Math.round(resolvedInput.purchasePrice) : null,
+    ...buildAcquisitionWeddingColumns(resolvedInput)
   };
 
   if (resolvedInput.clientPassword && resolvedInput.clientPassword.trim() !== '') {
@@ -1145,10 +1402,30 @@ export async function updateInvitation(weddingId: string, input: InvitationFormI
     weddingUpdateData.client_password_hash = await hashPasswordSHA256(resolvedInput.clientPassword);
   }
 
-  const { error: weddingError } = await supabase
+  let { error: weddingError } = await supabase
     .from('weddings')
     .update(weddingUpdateData)
     .eq('id', weddingId);
+
+  if (weddingError && isMissingColumnError(weddingError, ACQUISITION_WEDDING_COLUMNS)) {
+    if (resolvedInput.acquisitionChannel) {
+      throw new Error(
+        'Kolom acquisition pada tabel weddings belum ada di Supabase. Jalankan db/migrations/20261206_acquisition_tracking_and_ad_spends.sql di Supabase SQL Editor terlebih dahulu.'
+      );
+    }
+    const {
+      acquisition_channel: _ac,
+      acquisition_platform: _ap,
+      fg_partner_id: _fp,
+      fg_commission: _fc,
+      acquisition_campaign: _camp,
+      ...legacyUpdateData
+    } = weddingUpdateData;
+    ({ error: weddingError } = await supabase
+      .from('weddings')
+      .update(legacyUpdateData)
+      .eq('id', weddingId));
+  }
 
   if (weddingError) throw toDashboardError(weddingError, 'Failed to update wedding.');
 
@@ -1249,13 +1526,13 @@ export async function restoreInvitation(weddingId: string) {
   });
 }
 
-export async function permanentlyDeleteInvitation(weddingId: string) {
-  const supabase = await getSupabaseAdmin();
+export async function permanentlyDeleteInvitation(weddingId: string, runtimeEnv?: RuntimeEnv) {
+  const supabase = await getSupabaseAdmin(runtimeEnv);
 
   const { data: wedding } = await supabase.from('weddings').select('slug').eq('id', weddingId).maybeSingle();
   const slug = wedding?.slug || weddingId;
 
-  await deleteUnsharedStorageImages(supabase, weddingId);
+  await deleteUnsharedStorageImages(supabase, weddingId, runtimeEnv);
 
   const { error } = await supabase
     .from('weddings')
@@ -1306,7 +1583,7 @@ export async function duplicateInvitation(weddingId: string) {
 
   const newSlug = await buildDuplicateSlug(supabase, wedding.slug);
 
-  const { data: duplicatedWedding, error: insertWeddingError } = await supabase
+  let { data: duplicatedWedding, error: insertWeddingError } = await supabase
     .from('weddings')
     .insert({
       slug: newSlug,
@@ -1322,12 +1599,42 @@ export async function duplicateInvitation(weddingId: string) {
       music_url: wedding.music_url,
       template: wedding.template,
       status: 'draft',
-      purchase_price: null
+      purchase_price: null,
+      acquisition_channel: null,
+      acquisition_platform: null,
+      fg_partner_id: null,
+      fg_commission: 0,
+      acquisition_campaign: null
     })
     .select('id, slug')
     .single();
 
-  if (insertWeddingError) throw toDashboardError(insertWeddingError, 'Failed to insert duplicated wedding.');
+  if (insertWeddingError && isMissingColumnError(insertWeddingError, ACQUISITION_WEDDING_COLUMNS)) {
+    ({ data: duplicatedWedding, error: insertWeddingError } = await supabase
+      .from('weddings')
+      .insert({
+        slug: newSlug,
+        bride_name: wedding.bride_name,
+        groom_name: wedding.groom_name,
+        bride_full_name: wedding.bride_full_name,
+        groom_full_name: wedding.groom_full_name,
+        wedding_date: wedding.wedding_date,
+        venue_name: wedding.venue_name,
+        venue_address: wedding.venue_address,
+        maps_url: wedding.maps_url,
+        story: wedding.story || [],
+        music_url: wedding.music_url,
+        template: wedding.template,
+        status: 'draft',
+        purchase_price: null
+      })
+      .select('id, slug')
+      .single());
+  }
+
+  if (insertWeddingError || !duplicatedWedding) {
+    throw toDashboardError(insertWeddingError, 'Failed to insert duplicated wedding.');
+  }
 
   const [settingsRes, eventsRes, galleryRes, giftsRes] = await Promise.all([
     supabase

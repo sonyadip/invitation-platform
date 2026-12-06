@@ -244,7 +244,8 @@ export function sanitizeInvitationForAds(clientData: FullInvitationData): FullIn
   const rawAssets = clientData.settings.theme_config?.assets || {};
   const rawContent = clientData.settings.theme_config?.content || {};
   const videoSectionEnabled = clientData.settings.sections?.video !== false;
-  const hasHeroVideo = Boolean(typeof rawAssets.heroVideo === 'string' && rawAssets.heroVideo.trim());
+  const heroVideoEnabled = clientData.settings.sections?.heroVideoEnabled !== false;
+  const hasHeroVideo = heroVideoEnabled && Boolean(typeof rawAssets.heroVideo === 'string' && rawAssets.heroVideo.trim());
   const hasVideoUrl = Boolean(typeof rawAssets.videoUrl === 'string' && rawAssets.videoUrl.trim());
   const hasGalleryVideos =
     Array.isArray(rawContent.galleryVideoUrls) &&

@@ -4,7 +4,8 @@ import {
   initGalleryLightbox, 
   initVideoPlayers, 
   initRevealAnimations,
-  initBackgroundAudioHandler
+  initBackgroundAudioHandler,
+  initBackgroundVideoHandler
 } from '../../scripts/template-modules';
 
 function initSerenade() {
@@ -17,6 +18,10 @@ function initSerenade() {
   const song = root.querySelector('[data-template-audio]');
   const audioBtn = root.querySelector('[data-template-audio-toggle]');
   let revealAnimationsInitialized = false;
+  const bgVideoHandler = initBackgroundVideoHandler(root, {
+    selector: '[data-template-bg-video]',
+    hasCover: cover instanceof HTMLElement && cover.style.display !== 'none'
+  });
 
   function triggerRevealAnimations() {
     if (revealAnimationsInitialized) return;
@@ -79,15 +84,7 @@ function initSerenade() {
       audioBtn?.classList.add('audio-toggle--playing');
     }
 
-    const bgVideo = root.querySelector('[data-template-bg-video]');
-    if (bgVideo instanceof HTMLVideoElement) {
-      bgVideo.muted = true;
-      if (reduceMotion) {
-        bgVideo.pause();
-      } else {
-        bgVideo.play().catch(() => {});
-      }
-    }
+    bgVideoHandler.play();
 
     setTimeout(() => {
       triggerRevealAnimations();
@@ -374,12 +371,6 @@ function initSerenade() {
   }
 
   initMainBgSlider();
-
-  const bgVideoEl = root.querySelector('[data-template-bg-video]');
-  if (bgVideoEl instanceof HTMLVideoElement && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    bgVideoEl.removeAttribute('autoplay');
-    bgVideoEl.pause();
-  }
 
   initVideoPlayers(root);
   initGalleryLightbox(root);

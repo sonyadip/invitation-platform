@@ -24,7 +24,8 @@ const ALLOWED_EVENTS = new Set([
   'click_couple_instagram',
   'click_vendor_whatsapp',
   'click_vendor_instagram',
-  'click_vendor_site'
+  'click_vendor_site',
+  'click_fg_logo'
 ]);
 
 export const POST: APIRoute = async ({ request, url, cookies, locals }) => {

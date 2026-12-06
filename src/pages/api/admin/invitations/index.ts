@@ -35,7 +35,7 @@ export const POST: APIRoute = async ({ request, locals, cookies }) => {
     if (auth instanceof Response) return auth;
 
     const body = await parseAdminJsonBody(request);
-    const result = await createAdminInvitation(auth.adminSupabase, body, auth.actorName);
+    const result = await createAdminInvitation(auth.adminSupabase, body, auth.actorName, auth.runtimeEnv);
     return jsonResponse({ success: true, ...result }, 201);
   } catch (error) {
     return handleAdminApiError(error, 'Failed to create invitation.');

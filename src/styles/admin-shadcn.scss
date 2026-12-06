@@ -905,6 +905,31 @@ th[aria-sort="descending"] .sort-arrow-up {
     background-color: #eef2ff;
     color: #3730a3;
   }
+
+  &--ads {
+    background-color: #ffedd5;
+    color: #c2410c;
+  }
+
+  &--fg {
+    background-color: #f3e8ff;
+    color: #6b21a8;
+  }
+
+  &--organic {
+    background-color: #dcfce7;
+    color: #15803d;
+  }
+
+  &--referral {
+    background-color: #e0f2fe;
+    color: #0369a1;
+  }
+
+  &--unassigned {
+    background-color: #f4f4f5;
+    color: #71717a;
+  }
 }
 
 .couple-cell {

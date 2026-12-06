@@ -73,6 +73,16 @@ function getActionBadge(action: string): { label: string; bg: string; color: str
       return { label: 'Logout', bg: '#f4f4f5', color: '#71717a', border: '#e4e4e7', icon: '🚪' };
     case 'auth.setup':
       return { label: 'Client Setup', bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe', icon: '🎉' };
+    case 'ad_spend.create':
+    case 'ad_spend.update':
+    case 'ad_spend.delete':
+      return { label: 'Ad Spend', bg: '#fff7ed', color: '#c2410c', border: '#fed7aa', icon: '💸' };
+    case 'fg_partner.create':
+    case 'fg_partner.update':
+    case 'fg_partner.delete':
+      return { label: 'FG Partner', bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe', icon: '📷' };
+    case 'acquisition.assign':
+      return { label: 'Assign Source', bg: '#ecfeff', color: '#0e7490', border: '#a5f3fc', icon: '📣' };
     default:
       return { label: action, bg: '#f4f4f5', color: '#52525b', border: '#e4e4e7', icon: '📌' };
   }

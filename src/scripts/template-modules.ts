@@ -522,3 +522,63 @@ export function initBackgroundAudioHandler(
   document.addEventListener('visibilitychange', handleVisibilityChange);
   window.addEventListener('pagehide', handlePageHide);
 }
+
+/**
+ * Coordinates background hero video playback across cover state, reduced-motion,
+ * Save-Data hints, and tab visibility changes so offscreen/locked views avoid wasting bandwidth.
+ */
+export function initBackgroundVideoHandler(
+  root: Element | Document = document,
+  options?: { selector?: string; hasCover?: boolean }
+) {
+  const selector = options?.selector || '[data-template-bg-video], .main-bg-layer__video, video[data-template-autoplay]';
+  const videos = Array.from(root.querySelectorAll(selector)).filter(
+    (el): el is HTMLVideoElement => el instanceof HTMLVideoElement
+  );
+
+  if (!videos.length || typeof window === 'undefined') {
+    return { play: () => {}, pause: () => {} };
+  }
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  const saveData = Boolean(connection?.saveData);
+  const blocked = reduceMotion || saveData;
+
+  let playbackAllowed = !options?.hasCover && !blocked;
+
+  const pauseAll = () => {
+    videos.forEach((video) => {
+      video.removeAttribute('autoplay');
+      video.pause();
+    });
+  };
+
+  const playAll = () => {
+    if (blocked) {
+      pauseAll();
+      return;
+    }
+    playbackAllowed = true;
+    videos.forEach((video) => {
+      video.muted = true;
+      video.play().catch(() => {});
+    });
+  };
+
+  if (options?.hasCover || blocked) {
+    pauseAll();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      pauseAll();
+    } else if (playbackAllowed) {
+      playAll();
+    }
+  });
+
+  window.addEventListener('pagehide', pauseAll);
+
+  return { play: playAll, pause: pauseAll };
+}

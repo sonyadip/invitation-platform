@@ -35,6 +35,11 @@ CREATE TABLE weddings (
     template VARCHAR(50) NOT NULL DEFAULT 'noir', -- folder key in src/templates, e.g. noir or allure
     status wedding_status NOT NULL DEFAULT 'draft',
     purchase_price BIGINT NULL,
+    acquisition_channel VARCHAR(32) NULL,
+    acquisition_platform VARCHAR(32) NULL,
+    fg_partner_id UUID NULL,
+    fg_commission BIGINT NULL DEFAULT 0,
+    acquisition_campaign VARCHAR(120) NULL,
     client_password_hash VARCHAR(255) NULL,
     deleted_at TIMESTAMPTZ NULL,
     deleted_by VARCHAR(255) NULL,
@@ -362,6 +367,59 @@ DROP POLICY IF EXISTS "Allow public insert invitation_events" ON invitation_even
 CREATE POLICY "Allow public insert invitation_events" ON invitation_events FOR INSERT TO public WITH CHECK (true);
 DROP POLICY IF EXISTS "Allow service role all on invitation_events" ON invitation_events;
 CREATE POLICY "Allow service role all on invitation_events" ON invitation_events FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- 19b. Create FG PARTNERS & AD SPENDS Tables (Admin-only financial & partner tracking)
+CREATE TABLE IF NOT EXISTS fg_partners (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(255) NOT NULL,
+    name_key VARCHAR(255) NOT NULL,
+    instagram_url TEXT NULL,
+    whatsapp VARCHAR(50) NULL,
+    logo_url TEXT NULL,
+    logo_color_mode VARCHAR(16) NOT NULL DEFAULT 'original',
+    default_label VARCHAR(100) NULL,
+    notes TEXT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_fg_partners_name_key ON fg_partners(name_key);
+
+CREATE TABLE IF NOT EXISTS ad_spends (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    platform VARCHAR(32) NOT NULL,
+    spend_date DATE NOT NULL,
+    period_end DATE NULL,
+    campaign_name VARCHAR(120) NULL,
+    landing_target VARCHAR(80) NULL,
+    amount BIGINT NOT NULL CHECK (amount >= 0),
+    tax_amount BIGINT NOT NULL DEFAULT 0 CHECK (tax_amount >= 0),
+    leads_count INT NULL CHECK (leads_count IS NULL OR leads_count >= 0),
+    notes TEXT NULL,
+    created_by VARCHAR(100) NOT NULL DEFAULT 'admin',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ad_spends_spend_date ON ad_spends(spend_date DESC);
+CREATE INDEX IF NOT EXISTS idx_ad_spends_platform_date ON ad_spends(platform, spend_date DESC);
+
+ALTER TABLE fg_partners ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow service role all on fg_partners" ON fg_partners;
+CREATE POLICY "Allow service role all on fg_partners" ON fg_partners FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+ALTER TABLE ad_spends ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow service role all on ad_spends" ON ad_spends;
+CREATE POLICY "Allow service role all on ad_spends" ON ad_spends FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+CREATE TRIGGER trigger_update_fg_partners_updated_at
+    BEFORE UPDATE ON fg_partners
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER trigger_update_ad_spends_updated_at
+    BEFORE UPDATE ON ad_spends
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- =========================================================================
 -- 20. EXPLICIT POSTGRESQL DATA API GRANTS (Supabase PostgREST & supabase-js)

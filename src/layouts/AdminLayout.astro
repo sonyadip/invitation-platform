@@ -4,7 +4,7 @@ import '../styles/admin-shadcn.scss';
 
 interface Props {
   title?: string;
-  activeNav?: 'overview' | 'activity' | 'settings' | 'new';
+  activeNav?: 'overview' | 'acquisition' | 'activity' | 'settings' | 'new';
   subtitle?: string;
   breadcrumbs?: Array<{ label: string; href?: string }>;
   updatedAt?: string | null;
@@ -61,6 +61,14 @@ const session = Astro.locals.session;
               <rect width="7" height="5" x="3" y="16" rx="1"></rect>
             </svg>
             Overview
+          </a>
+
+          <a href="/dashboard/acquisition" class={`admin-sidebar__link ${activeNav === 'acquisition' ? 'admin-sidebar__link--active' : ''}`}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"></path>
+              <path d="m19 9-5 5-4-4-3 3"></path>
+            </svg>
+            Ads &amp; Acquisition
           </a>
 
           <a href="/dashboard/activity" class={`admin-sidebar__link ${activeNav === 'activity' ? 'admin-sidebar__link--active' : ''}`}>
