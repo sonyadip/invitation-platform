@@ -1,0 +1,338 @@
+---
+import { getPlatformSettings } from '../services/platform-settings';
+
+export const prerender = false;
+
+const session = Astro.locals.session;
+if (session?.role === 'admin') {
+  return Astro.redirect('/dashboard');
+}
+if (session?.role === 'client' && session.slug) {
+  return Astro.redirect(`/dashboard/${session.slug}`);
+}
+
+const siteSettings = await getPlatformSettings();
+const siteName = siteSettings.site_name || 'Senadda';
+
+const loginType = Astro.url.searchParams.get('login');
+const usernameParam = String(Astro.url.searchParams.get('username') || '').trim().toLowerCase();
+const initialUsername = usernameParam || (loginType === 'admin' ? 'admin' : '');
+
+const errParam = Astro.url.searchParams.get('error');
+const errorMessage =
+  errParam === 'link_used'
+    ? 'Akun sudah diklaim. Silakan login dengan password Anda.'
+    : errParam
+      ? 'Username atau Password salah.'
+      : '';
+
+const pageTitle = `Login - ${siteName}`;
+const pageDescription = `Masuk ke dashboard akun ${siteName} untuk mengelola undangan digital, daftar tamu, dan RSVP.`;
+const ogImageUrl = new URL('/logo.jpg', Astro.url).toString();
+---
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{pageTitle}</title>
+  <meta name="title" content={pageTitle} />
+  <meta name="description" content={pageDescription} />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="canonical" href={Astro.url.href} />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={Astro.url.href} />
+  <meta property="og:site_name" content={siteName} />
+  <meta property="og:title" content={pageTitle} />
+  <meta property="og:description" content={pageDescription} />
+  <meta property="og:image" content={ogImageUrl} />
+  <meta name="theme-color" content="#17160f" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/fonts/SaolDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin />
+
+  <style>
+    @font-face {
+      font-family: "SaolDisplay-Regular";
+      src: url("/fonts/SaolDisplay-Regular.woff2") format("woff2");
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: light;
+
+      --ink-charcoal: #17160f;
+      --deep-charcoal: #2f2e25;
+      --ivory-paper: #f7f5ea;
+      --soft-parchment: #efeddf;
+      --warm-taupe: #b8aa92;
+      --muted-clay: #a9785f;
+
+      --accent: var(--muted-clay);
+      --black: var(--ink-charcoal);
+      --white: var(--ivory-paper);
+      --grey: var(--warm-taupe);
+      --dark-grey: var(--deep-charcoal);
+      --line: var(--warm-taupe);
+
+      --font-heading: "SaolDisplay-Regular", serif;
+      --font-body: "Montserrat", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background: var(--white);
+      color: var(--black);
+      font-family: var(--font-body);
+      font-weight: 400;
+      line-height: 1.7;
+    }
+
+    p,
+    h1,
+    h2 {
+      margin: 0;
+    }
+
+    svg {
+      width: 1em;
+      height: 1em;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 2;
+    }
+
+    .hero-nav {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px 12px;
+      background: linear-gradient(
+        180deg,
+        rgba(247, 245, 234, 0.9),
+        rgba(247, 245, 234, 0)
+      );
+      backdrop-filter: blur(14px);
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 20px;
+      margin-top: 5px;
+      text-decoration: none;
+    }
+
+    .brand-logo__image {
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .login-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5rem 1rem 2rem;
+    }
+
+    .login-modal__content {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      background: var(--white);
+      padding: 2.5rem;
+      border-radius: 1.5rem;
+      border: 1px solid rgba(47, 46, 37, 0.08);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      transform: translateY(20px);
+      opacity: 0;
+      animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+    }
+
+    .login-modal__close-btn {
+      position: absolute;
+      top: 1.5rem;
+      right: 1.5rem;
+      width: 48px;
+      height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: var(--grey);
+      transition: color 0.2s ease, background-color 0.2s ease;
+      padding: 0.25rem;
+      border-radius: 50%;
+      text-decoration: none;
+    }
+
+    .login-modal__close-btn:hover {
+      color: var(--black);
+      background: var(--soft-parchment);
+    }
+
+    .login-modal__header h1 {
+      font-family: var(--font-heading);
+      font-size: 2rem;
+      line-height: 1.1;
+      margin-bottom: 0.5rem;
+      color: var(--black);
+    }
+
+    .login-modal__header p {
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+    }
+
+    .login-modal__error {
+      color: #b91c1c;
+      font-size: 13px;
+      margin-top: -0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: var(--deep-charcoal);
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--deep-charcoal);
+      border-radius: 0.75rem;
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      background: var(--white);
+      color: var(--black);
+      transition: all 0.2s ease;
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: var(--black);
+      box-shadow: 0 0 0 3px rgba(169, 120, 95, 0.1);
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 1rem;
+      background: var(--black);
+      color: var(--white);
+      border: none;
+      border-radius: 0.75rem;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+
+    .submit-btn:hover {
+      background: var(--deep-charcoal);
+    }
+
+    .submit-btn:active {
+      transform: scale(0.98);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="hero-nav" aria-label="Navigasi utama">
+    <a class="brand-logo" href="/" aria-label="Beranda">
+      <img
+        src={siteSettings.logo_url || "/images/senadda-logo.png"}
+        alt={`${siteName} Logo`}
+        class="brand-logo__image"
+      />
+    </a>
+  </nav>
+
+  <main class="login-page">
+    <div class="login-modal__content">
+      <a href="/" class="login-modal__close-btn" aria-label="Tutup">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </a>
+      <div class="login-modal__header">
+        <h1>Login</h1>
+        <p>Masuk ke dashboard akun Anda.</p>
+      </div>
+
+      <form id="login-form-page" class="login-modal__form" method="POST" action="/api/auth/login">
+        <input type="hidden" name="source" value="login" />
+
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            required
+            placeholder="Masukkan username"
+            autocomplete="username"
+            value={initialUsername}
+            autofocus={!initialUsername}
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            placeholder="••••••••"
+            autocomplete="current-password"
+            autofocus={Boolean(initialUsername)}
+          />
+        </div>
+
+        {errorMessage && (
+          <p class="login-modal__error" id="login-error" role="alert">{errorMessage}</p>
+        )}
+
+        <button type="submit" class="submit-btn">Login</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

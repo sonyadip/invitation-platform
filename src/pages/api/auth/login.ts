@@ -10,10 +10,22 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
   const formData = await request.formData();
   const username = String(formData.get('username') || '').trim().toLowerCase();
   const password = String(formData.get('password') || '');
+  const source = String(formData.get('source') || '').trim().toLowerCase();
+  const isFromLoginPage = source === 'login';
   const isSecure = import.meta.env.PROD;
+
+  const failRedirect = (type: 'admin' | 'client') => {
+    if (isFromLoginPage) {
+      const params = new URLSearchParams({ error: '1' });
+      if (username) params.set('username', username);
+      else if (type === 'admin') params.set('login', 'admin');
+      return redirect(`/login?${params.toString()}`);
+    }
+    return redirect(`/?login=${type}&error=1`);
+  };
   
   if (!username || !password) {
-    return redirect('/?login=admin&error=1');
+    return failRedirect('admin');
   }
 
   if (username === 'admin') {
@@ -50,7 +62,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
       description: 'Failed admin login attempt (invalid password).'
     });
     
-    return redirect('/?login=admin&error=1');
+    return failRedirect('admin');
   }
 
   const { data: wedding, error } = await supabase
@@ -69,7 +81,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
       description: `Failed login attempt for account '${username}' (account not found or not initialized).`
     });
 
-    return redirect('/?login=client&error=1');
+    return failRedirect('client');
   }
 
   const enteredHash = await hashPasswordSHA256(password);
@@ -104,5 +116,5 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     description: `Failed login attempt for client '${wedding.slug}' (invalid password).`
   });
 
-  return redirect('/?login=client&error=1');
+  return failRedirect('client');
 };
