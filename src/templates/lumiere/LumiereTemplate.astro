@@ -84,6 +84,7 @@ const defaultText = {
   attireMessage: 'Kami dengan hormat menganjurkan para tamu kami untuk mengenakan warna-warna ini untuk hari istimewa kami.',
   photoBooth: 'Bagikan kebahagiaan Anda dengan berfoto menggunakan bingkai eksklusif acara ini.',
   galleryQuote: '"I was created in time to fill your time, and I use all the time in my life to love you."',
+  heroEyebrow: 'The Wedding Of',
   instagramUrl: '#',
   groomInstagramUrl: '',
   brideInstagramUrl: '',
@@ -91,6 +92,7 @@ const defaultText = {
   brideIg: ''
 };
 const text = { ...defaultText, ...themeContent };
+const heroEyebrow = (typeof text.heroEyebrow === 'string' && text.heroEyebrow.trim()) || 'The Wedding Of';
 const closingTitle = text.thankYouTitle || 'Terima Kasih';
 const closingMessage = text.thankYouMessage || text.closingMessage || defaultText.closingMessage;
 
@@ -211,7 +213,7 @@ const activeStory = wedding.story && wedding.story.length > 0
       <ClassicIntro
         groomName={wedding.groom_name}
         brideName={wedding.bride_name}
-        subtitle="The Wedding Of"
+        subtitle={heroEyebrow}
       />
     )}
 
@@ -274,7 +276,7 @@ const activeStory = wedding.story && wedding.story.length > 0
       <div class="cover-section__overlay"></div>
       <div class="cover-section__body">
         <div class="cover-section__title-block">
-          <span class="cover-section__eyebrow">The Wedding Of</span>
+          <span class="cover-section__eyebrow">{heroEyebrow}</span>
           <h1 class="cover-section__title">
             <span class="cover-section__groom">{wedding.groom_name}</span>
             <span class="cover-section__bride">&amp; {wedding.bride_name}</span>
@@ -300,7 +302,7 @@ const activeStory = wedding.story && wedding.story.length > 0
         <aside class="sidebar-section">
           <SmartImage class="section-bg section-bg--sidebar" src={coverImage} alt="" aria-hidden="true" />
           <div class="sidebar-section__inner" data-animate>
-            <p class="sidebar-section__eyebrow">The Wedding Of</p>
+            <p class="sidebar-section__eyebrow">{heroEyebrow}</p>
             <h2 class="sidebar-section__groom">{wedding.groom_name}</h2>
             <div class="sidebar-section__sep">&amp;</div>
             <h2 class="sidebar-section__bride">{wedding.bride_name}</h2>
@@ -315,7 +317,7 @@ const activeStory = wedding.story && wedding.story.length > 0
 
         <section class="intro-section" id="awal-undangan">
           <div class="intro-section__inner" data-animate>
-            <span class="intro-section__eyebrow">The Wedding Of</span>
+            <span class="intro-section__eyebrow">{heroEyebrow}</span>
             <h1 class="intro-section__title">
               <span class="intro-section__groom">{wedding.groom_name}</span>
               <span class="intro-section__bride">&amp; {wedding.bride_name}</span>
