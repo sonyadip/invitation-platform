@@ -491,8 +491,8 @@ body.template-lumiere {
       color: var(--lm-white, #ffffff);
       font-weight: 400;
       letter-spacing: 0.5px;
-      margin: 0 0 12px;
-      line-height: 1.2;
+      margin: 0 0 14px;
+      line-height: 1;
     }
 
     &__parents-label {
@@ -722,9 +722,10 @@ body.template-lumiere {
     &__title {
       font-family: 'Belleza', serif;
       font-size: 2.2rem;
+      line-height: 1;
       color: var(--lm-white);
       text-transform: none;
-      margin: 0 0 4px;
+      margin: 0 0 6px;
       letter-spacing: 0;
       font-weight: 400;
     }
@@ -752,8 +753,9 @@ body.template-lumiere {
       font-family: 'Inter', sans-serif;
       font-size: 0.9rem;
       color: var(--lm-white);
-      margin: 4px 0 0;
+      margin: 0px 0 6px;
       font-weight: 500;
+      line-height: 1;
     }
 
     &__address {
