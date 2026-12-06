@@ -1,4 +1,5 @@
 import { initRSVPForm, initWishesLoadMore } from '../../scripts/rsvp';
+import { canElementScroll } from '../../scripts/lenis-smooth-scroll';
 import {
   initCountdown,
   initGiftInteractions,
@@ -47,7 +48,7 @@ const easeSlide = cubicBezierEase(0.38, 0.04, 0.16, 1);
 function canScrollInternally(target, boundary, deltaY) {
   let el = target instanceof Element ? target : null;
   while (el && el !== boundary) {
-    if (el instanceof HTMLElement && el.scrollHeight > el.clientHeight + 4) {
+    if (el instanceof HTMLElement) {
       const overflowY = window.getComputedStyle(el).overflowY;
       const isScrollable =
         overflowY === 'auto' ||
@@ -55,12 +56,8 @@ function canScrollInternally(target, boundary, deltaY) {
         el.tagName === 'TEXTAREA' ||
         el.hasAttribute('data-wishes-list') ||
         el.hasAttribute('data-gift-grid');
-      if (isScrollable) {
-        const atTop = el.scrollTop <= 2;
-        const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
-        if ((deltaY < 0 && !atTop) || (deltaY > 0 && !atBottom)) {
-          return true;
-        }
+      if (isScrollable && canElementScroll(el, deltaY, 'y')) {
+        return true;
       }
     }
     el = el.parentElement;

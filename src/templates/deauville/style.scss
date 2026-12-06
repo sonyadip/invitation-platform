@@ -122,9 +122,7 @@ body.template-deauville {
     inset: 0;
     content: "";
     background: rgba(49, 49, 49, 0.42);
-  }
-
-  .event-section::before {
+    z-index: -1;
   }
 
   .cover-section__bg {

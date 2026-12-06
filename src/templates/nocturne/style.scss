@@ -148,25 +148,10 @@ body.template-nocturne {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 25%;
+      object-position: center;
       filter: brightness(0.6);
       z-index: 1;
     }
-
-    // &__overlay {
-    //   position: absolute;
-    //   inset: 0;
-    //   background: linear-gradient(
-    //     180deg,
-    //     rgba(0, 0, 0, 0.65) 0%,
-    //     rgba(0, 0, 0, 0.28) 20%,
-    //     rgba(0, 0, 0, 0.1) 40%,
-    //     rgba(0, 0, 0, 0.2) 62%,
-    //     rgba(0, 0, 0, 0.75) 82%,
-    //     rgba(0, 0, 0, 0.94) 100%
-    //   );
-    //   z-index: 2;
-    // }
 
     &__inner {
       position: relative;
@@ -790,6 +775,7 @@ body.template-nocturne {
 
   .couple-section,
   .events-section,
+  .story-section,
   .gallery-section,
   .rsvp-row,
   .gift-section,
@@ -977,11 +963,11 @@ body.template-nocturne {
       font-family: var(--nocturne-font-infant);
       font-size: 24px;
       font-weight: 400;
-      letter-spacing: 1px;
+      letter-spacing: 0.4px;
       line-height: 1.25;
       color: #121212;
       margin: 0 0 12px 0;
-      text-transform: uppercase;
+      text-transform: none;
 
       @media (min-width: 400px) {
         font-size: 28px;
@@ -1302,7 +1288,8 @@ body.template-nocturne {
     }
   }
 
-  .events-list {
+  .events-list,
+  .story-list {
     display: flex;
     flex-direction: column;
     gap: 80px;
@@ -1311,7 +1298,12 @@ body.template-nocturne {
     box-sizing: border-box;
   }
 
-  .event-card {
+  .story-list {
+    gap: 64px;
+  }
+
+  .event-card,
+  .story-card {
     display: flex;
     flex-direction: row;
     align-items: stretch;
@@ -1331,7 +1323,8 @@ body.template-nocturne {
     &--left {
       align-self: flex-start;
 
-      .event-card__strip {
+      .event-card__strip,
+      .story-card__strip {
         border-right: none;
         border-left: none;
         justify-content: flex-start;
@@ -1347,7 +1340,8 @@ body.template-nocturne {
       align-self: flex-end;
       flex-direction: row-reverse;
 
-      .event-card__strip {
+      .event-card__strip,
+      .story-card__strip {
         border-right: none;
         border-left: none;
 
@@ -1357,7 +1351,8 @@ body.template-nocturne {
         }
       }
 
-      .event-card__body {
+      .event-card__body,
+      .story-card__body {
         text-align: left;
       }
 
@@ -1371,7 +1366,8 @@ body.template-nocturne {
         text-align: left;
       }
 
-      .event-card__details {
+      .event-card__details,
+      .story-card__details {
         align-items: flex-start;
         text-align: left;
       }
@@ -1499,12 +1495,14 @@ body.template-nocturne {
 
     &.is-animated,
     &.is-visible {
-      .event-card__strip-border {
+      .event-card__strip-border,
+      .story-card__strip-border {
         transform: scaleY(1) !important;
         opacity: 1 !important;
       }
 
-      .event-card__divider-h {
+      .event-card__divider-h,
+      .story-card__divider-h {
         transform: scaleX(1) !important;
         opacity: 1 !important;
       }
@@ -1571,6 +1569,112 @@ body.template-nocturne {
         border-bottom-color: #ffffff;
         opacity: 0.85;
       }
+    }
+  }
+
+  .story-section {
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    width: 100%;
+    padding-top: 32px;
+    background-color: transparent;
+    color: var(--nocturne-white);
+
+    &__inner {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+
+    &__header {
+      width: 100%;
+      text-align: left;
+      margin-bottom: 58px;
+    }
+
+    &__title {
+      font-family: var(--nocturne-font-display);
+      font-size: clamp(50px, 14vw, 65px);
+      font-weight: 400;
+      line-height: 0.85;
+      letter-spacing: 0.5px;
+      text-align: left;
+      color: var(--nocturne-gold);
+      margin: 0 0 16px 0;
+      text-transform: uppercase;
+      width: 100%;
+      padding: 0 20px;
+      box-sizing: border-box;
+    }
+
+    &__desc {
+      font-family: var(--nocturne-font-infant), 'Cormorant Garamond', Georgia, serif;
+      font-size: 16px;
+      font-style: italic;
+      line-height: 1.45;
+      letter-spacing: 0.5px;
+      color: var(--nocturne-muted);
+      margin: 0;
+      padding: 0 20px;
+      max-width: 360px;
+      box-sizing: border-box;
+    }
+  }
+
+  .story-card {
+    min-height: 132px;
+
+    &__strip-title {
+      font-size: 20px;
+    }
+
+    &__head {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+
+    &__year {
+      font-family: var(--nocturne-font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.78);
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    &__title {
+      font-family: var(--nocturne-font-infant), 'Cormorant Garamond', Georgia, serif;
+      font-size: 26px;
+      font-weight: 400;
+      line-height: 1.18;
+      letter-spacing: 0.4px;
+      color: #ffffff;
+      margin: 0;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+      overflow-wrap: break-word;
+    }
+
+    &__details {
+      margin-top: 0;
+    }
+
+    &__text {
+      font-family: var(--nocturne-font-sans);
+      font-size: 13.5px;
+      font-weight: 400;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.85);
+      margin: 0;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+      overflow-wrap: break-word;
     }
   }
 
@@ -1688,8 +1792,8 @@ body.template-nocturne {
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 8px;
       background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018)),
-        rgba(0, 0, 0, 0.32);
+        linear-gradient(180deg, #ffffff0e, #ffffff05),
+        #00000091;
       color: #ffffff;
       text-align: left;
       box-shadow: none;
@@ -1721,7 +1825,7 @@ body.template-nocturne {
         height: 24px;
         width: auto;
         object-fit: contain;
-        filter: brightness(0) invert(1) opacity(0.85);
+        filter: unset;
       }
 
       &__number {
@@ -2784,6 +2888,7 @@ body.template-nocturne {
   [data-animate='line-h'],
   .hero__rule,
   .event-card__divider-h,
+  .story-card__divider-h,
   .rsvp-header__rule-bottom {
     transform: scaleX(0) !important;
     opacity: 0 !important;
@@ -2808,6 +2913,7 @@ body.template-nocturne {
   [data-animate='line-v'],
   .hero__v-line,
   .event-card__strip-border,
+  .story-card__strip-border,
   .gift-section__v-line {
     transform: scaleY(0) !important;
     opacity: 0 !important;

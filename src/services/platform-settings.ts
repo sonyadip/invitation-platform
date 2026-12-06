@@ -73,8 +73,8 @@ const defaults: PlatformSettings = {
   home_template_cards: [
     { key: "memoire", name: "Memoire", category: "pernikahan", price: "Rp 450.000", promoPrice: "Rp 300.000" },
     { key: "lumiere", name: "Lumiere", category: "pernikahan", price: "Rp 450.000", promoPrice: "Rp 300.000" },
-    { key: "lumiere-metatah", name: "Lumiere", category: "metatah", price: "Rp 450.000", promoPrice: "Rp 300.000" },
-    { key: "lumiere-metatah-v2", name: "Lumiere v2", category: "metatah", price: "Rp 450.000", promoPrice: "Rp 300.000" },
+    { key: "lumiere-metatah", name: "Lumiere", category: "metatah", price: "Rp 300.000", promoPrice: "Rp 200.000" },
+    { key: "lumiere-metatah-v2", name: "Lumiere v2", category: "metatah", price: "Rp 300.000", promoPrice: "Rp 200.000" },
     { key: "nocturne", name: "Nocturne", category: "pernikahan", price: "Rp 450.000", promoPrice: "Rp 300.000" },
     { key: "atelier", name: "Atelier", category: "pernikahan", price: "Rp 450.000", promoPrice: "Rp 300.000" },
     { key: "serenade", name: "Serenade", category: "pernikahan", price: "Rp 450.000", promoPrice: "Rp 300.000" },

@@ -1,4 +1,5 @@
 import { initRSVPForm, initWishesLoadMore } from '../../scripts/rsvp';
+import { canElementScroll } from '../../scripts/lenis-smooth-scroll';
 import {
   initGiftInteractions,
   initGalleryLightbox,
@@ -611,15 +612,15 @@ function initMemoire() {
       const isHorizontalWheel = Math.abs(e.deltaX) > Math.abs(e.deltaY);
       const primaryDelta = isHorizontalWheel ? e.deltaX : e.deltaY;
 
-      // Allow internal vertical scroll inside .h-slide--scrollable while not at boundary
+      // Allow textarea and .h-slide--scrollable to finish scrolling before hijacking wheel for slide navigation
+      const targetEl = e.target instanceof Element ? e.target : null;
+      if (targetEl instanceof HTMLTextAreaElement && canElementScroll(targetEl, primaryDelta, isHorizontalWheel ? 'x' : 'y')) {
+        return;
+      }
       if (!isHorizontalWheel) {
-        const scrollable = e.target instanceof Element ? e.target.closest('.h-slide--scrollable') : null;
-        if (scrollable instanceof HTMLElement && scrollable.scrollHeight > scrollable.clientHeight + 4) {
-          const atTop = scrollable.scrollTop <= 2;
-          const atBottom = scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 2;
-          if ((primaryDelta < 0 && !atTop) || (primaryDelta > 0 && !atBottom)) {
-            return;
-          }
+        const scrollable = targetEl ? targetEl.closest('.h-slide--scrollable') : null;
+        if (scrollable instanceof HTMLElement && canElementScroll(scrollable, primaryDelta, 'y')) {
+          return;
         }
       }
 

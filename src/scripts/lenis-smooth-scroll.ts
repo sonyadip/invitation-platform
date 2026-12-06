@@ -34,6 +34,26 @@ function isDocumentScrollLocked(): boolean {
 }
 
 /**
+ * Check whether an element can still scroll along the given axis in the delta direction.
+ */
+export function canElementScroll(
+  el: HTMLElement,
+  delta: number,
+  axis: 'y' | 'x' = 'y',
+  overflowMargin: number = el.tagName === 'TEXTAREA' ? 1 : 4,
+  edgeThreshold: number = el.tagName === 'TEXTAREA' ? 0.5 : 2
+): boolean {
+  if (delta === 0) return false;
+  const scrollSize = axis === 'x' ? el.scrollWidth : el.scrollHeight;
+  const clientSize = axis === 'x' ? el.clientWidth : el.clientHeight;
+  if (scrollSize <= clientSize + overflowMargin) return false;
+  const scrollPos = axis === 'x' ? el.scrollLeft : el.scrollTop;
+  return delta < 0
+    ? scrollPos > edgeThreshold
+    : scrollPos + clientSize < scrollSize - Math.max(1, edgeThreshold);
+}
+
+/**
  * Automatically mark modals, dialogs, and lightboxes with data-lenis-prevent
  * so scrolling inside them is isolated from the smooth window scroll.
  */
@@ -47,7 +67,6 @@ function protectScrollContainers() {
     '.fancybox__container',
     '.fancybox__slide',
     '#login-modal',
-    'textarea',
   ];
 
   modalSelectors.forEach((selector) => {
@@ -97,7 +116,20 @@ export function initLenis(config: LenisOptionsConfig = {}): Lenis | null {
     autoRaf: true,
     anchors: config.anchors ?? false,
     respectReducedMotion: true,
-    prevent: (node: HTMLElement) => node.tagName === 'TEXTAREA',
+    // Yield wheel scrolling to a textarea only while it has room to scroll in that direction;
+    // otherwise chain seamlessly to smooth page scroll.
+    virtualScroll: ({ deltaX, deltaY, event }) => {
+      if (event.type === 'wheel') {
+        const target = event.composedPath?.()[0] ?? event.target;
+        if (target instanceof HTMLTextAreaElement) {
+          const isHorizontal = Math.abs(deltaX) > Math.abs(deltaY);
+          if (isHorizontal ? canElementScroll(target, deltaX, 'x') : canElementScroll(target, deltaY, 'y')) {
+            return false;
+          }
+        }
+      }
+      return true;
+    },
   });
 
   window.__lenis = lenis;

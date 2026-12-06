@@ -52,8 +52,8 @@ export interface DashboardTab {
 const DEFAULT_TEMPLATE_ENTRIES: Array<Omit<TemplateCard, 'image' | 'hasVariants' | 'variants'>> = [
   { key: 'memoire', name: 'Memoire', category: 'pernikahan', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
   { key: 'lumiere', name: 'Lumiere', category: 'pernikahan', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
-  { key: 'lumiere-metatah', name: 'Lumiere', category: 'metatah', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
-  { key: 'lumiere-metatah-v2', name: 'Lumiere v2', category: 'metatah', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
+  { key: 'lumiere-metatah', name: 'Lumiere', category: 'metatah', price: 'Rp 300.000', promoPrice: 'Rp 200.000' },
+  { key: 'lumiere-metatah-v2', name: 'Lumiere v2', category: 'metatah', price: 'Rp 300.000', promoPrice: 'Rp 200.000' },
   { key: 'nocturne', name: 'Nocturne', category: 'pernikahan', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
   { key: 'atelier', name: 'Atelier', category: 'pernikahan', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
   { key: 'serenade', name: 'Serenade', category: 'pernikahan', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
@@ -65,9 +65,14 @@ const DEFAULT_TEMPLATE_ENTRIES: Array<Omit<TemplateCard, 'image' | 'hasVariants'
   { key: 'noir', name: 'Noir', category: 'pernikahan', price: 'Rp 200.000', promoPrice: 'Rp 150.000' }
 ];
 
-const TIERED_TEMPLATE_PRICING: Record<string, { promoPrice: string; withVideoPromoPrice?: string }> = {
+const TIERED_TEMPLATE_PRICING: Record<
+  string,
+  { price?: string; promoPrice: string; withVideoPromoPrice?: string; tanpaFotoPromoPrice?: string }
+> = {
   memoire: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
   lumiere: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
+  'lumiere-metatah': { price: 'Rp 300.000', promoPrice: 'Rp 200.000', tanpaFotoPromoPrice: 'Rp 180.000' },
+  'lumiere-metatah-v2': { price: 'Rp 300.000', promoPrice: 'Rp 200.000', tanpaFotoPromoPrice: 'Rp 180.000' },
   nocturne: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
   atelier: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
   serenade: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
@@ -289,8 +294,10 @@ function normalizeCatalogCard(
         ? rawCard.promoPrice
         : null;
   const tieredPricing = useTieredPricing ? TIERED_TEMPLATE_PRICING[normalizedKey] : undefined;
+  const effectivePrice = tieredPricing?.price ?? cardPrice;
   const effectivePromoPrice = tieredPricing?.promoPrice ?? cardPromoPrice;
   const withVideoPromoPrice = tieredPricing?.withVideoPromoPrice ?? (effectivePromoPrice || '');
+  const tanpaFotoPromoPrice = tieredPricing?.tanpaFotoPromoPrice ?? 'Rp 180.000';
 
   const variants: TemplateVariant[] | null = isMetatahCard
     ? [
@@ -298,15 +305,15 @@ function normalizeCatalogCard(
           label: 'Dengan Foto',
           previewUrl: defaultPreview,
           waTheme: `${name} (Dengan Foto)`,
-          price: 'Rp 450.000',
-          promoPrice: 'Rp 300.000'
+          price: effectivePrice || 'Rp 300.000',
+          promoPrice: effectivePromoPrice || 'Rp 200.000'
         },
         {
           label: 'Tanpa Foto',
           previewUrl: '/preview/lumiere-metatah-tanpa-foto',
           waTheme: `${name} (Tanpa Foto)`,
-          price: 'Rp 350.000',
-          promoPrice: 'Rp 250.000'
+          price: effectivePrice || 'Rp 300.000',
+          promoPrice: tanpaFotoPromoPrice
         }
       ]
     : isBgVideoCard
@@ -315,7 +322,7 @@ function normalizeCatalogCard(
             label: 'Tanpa Video',
             previewUrl: `/preview/${normalizedKey}`,
             waTheme: `${name} (Tanpa Video)`,
-            price: cardPrice,
+            price: effectivePrice,
             promoPrice: effectivePromoPrice || '',
             ctaLabel: 'Lihat Demo'
           },
@@ -323,7 +330,7 @@ function normalizeCatalogCard(
             label: 'Dengan Video',
             previewUrl: `/preview/${normalizedKey}-with-video`,
             waTheme: `${name} (Dengan Video)`,
-            price: cardPrice,
+            price: effectivePrice,
             promoPrice: withVideoPromoPrice,
             ctaLabel: 'Lihat Demo + Video'
           }
@@ -337,7 +344,7 @@ function normalizeCatalogCard(
       category: typeof rawCard.category === 'string' ? rawCard.category : null,
       key
     }),
-    price: cardPrice,
+    price: effectivePrice,
     promoPrice: effectivePromoPrice,
     image: (typeof rawCard.image === 'string' && rawCard.image) || imageMap[key] || imageMap[normalizedKey] || fallbackImage,
     hasVariants: Boolean(variants && variants.length > 0),

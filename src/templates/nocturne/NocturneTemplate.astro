@@ -280,6 +280,33 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
+const defaultStory = [
+  {
+    year: '2020',
+    title: 'Pertama Bertemu',
+    description:
+      'Semua berawal dari pertemuan sederhana yang tak pernah direncanakan. Dari sapaan singkat yang terasa biasa, perlahan tumbuh rasa nyaman yang sulit dijelaskan.'
+  },
+  {
+    year: '2023',
+    title: 'Menjalin Hubungan',
+    description:
+      'Hari demi hari, kami belajar mengenal satu sama lain, tentang mimpi, kebiasaan kecil, dan cara kami saling melengkapi.'
+  },
+  {
+    year: '2026',
+    title: 'Hari Pernikahan',
+    description:
+      'Kini, perjalanan itu membawa kami pada langkah baru yang lebih berarti. Dengan hati yang penuh syukur, kami siap menapaki babak berikutnya.'
+  }
+];
+
+const rawStory = Array.isArray(wedding.story)
+  ? wedding.story.filter((item) => item && (item.title?.trim() || item.description?.trim() || item.year?.trim()))
+  : [];
+const activeStory = rawStory.length > 0 ? rawStory : (isPreview ? defaultStory : []);
+const showStory = sections.story !== false && activeStory.length > 0;
+
 const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ? 'https://media.senadda.id/audio/banda-neira-sampai-jadi-debu.mp3' : undefined);
 ---
 
@@ -585,6 +612,74 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
                 </div>
               )}
 
+            </div>
+          </section>
+        )}
+
+        {showStory && (
+          <section class="story-section" id="story">
+            <div class="story-section__inner">
+              <div class="story-section__header" data-animate="fade-up">
+                <h2 class="story-section__title" data-animate="fade-up">Our Love<br />Story</h2>
+                {themeContent.storyDescription && (
+                  <p class="story-section__desc" data-animate="fade-up" style="--animate-delay: 160ms;">
+                    {themeContent.storyDescription}
+                  </p>
+                )}
+              </div>
+
+              <div class="story-list">
+                {activeStory.map((item, idx) => {
+                  const isRight = idx % 2 === 1;
+                  const chapterNum = String(idx + 1).padStart(2, '0');
+                  const yearText = item.year?.trim();
+                  const titleText = item.title?.trim();
+                  const descText = item.description?.trim();
+
+                  return (
+                    <article
+                      class={`story-card ${isRight ? 'story-card--right' : 'story-card--left'}`}
+                      data-animate="fade-up"
+                      style={`--animate-delay: ${idx * 220}ms;`}
+                    >
+                      <div class="story-card__strip" data-animate="fade-up" style="--animate-delay: 80ms;">
+                        <span class="story-card__strip-title">Chapter {chapterNum}</span>
+                      </div>
+
+                      <div
+                        class="story-card__strip-border"
+                        aria-hidden="true"
+                        data-animate="expand-y"
+                        data-animate-origin="top"
+                        style="--animate-delay: 180ms;"
+                      ></div>
+
+                      <div class="story-card__body">
+                        <div class="story-card__head" data-animate="fade-up" style="--animate-delay: 160ms;">
+                          {yearText && <span class="story-card__year">{yearText}</span>}
+                          {titleText && <h3 class="story-card__title">{titleText}</h3>}
+                        </div>
+
+                        {descText && (
+                          <>
+                            <div
+                              class="story-card__divider-h"
+                              aria-hidden="true"
+                              data-animate="expand-x"
+                              data-animate-origin="left"
+                              style="--animate-delay: 240ms;"
+                            ></div>
+
+                            <div class="story-card__details" data-animate="fade-up" style="--animate-delay: 320ms;">
+                              <p class="story-card__text">{descText}</p>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             </div>
           </section>
         )}
