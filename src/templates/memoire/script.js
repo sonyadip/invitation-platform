@@ -800,14 +800,16 @@ function initMemoire() {
       void sliderTrack.offsetHeight;
     }
 
-    function goToDomIndex(index, smooth = true, isAuto = false) {
-      if (allSlides.length === 0) return;
-
+    function normalizeClonedPosition() {
       if (currentDomIndex >= realCount + cloneCount) {
         snapToDomIndex(currentDomIndex - realCount);
       } else if (currentDomIndex < cloneCount) {
         snapToDomIndex(currentDomIndex + realCount);
       }
+    }
+
+    function goToDomIndex(index, smooth = true, isAuto = false) {
+      if (allSlides.length === 0) return;
 
       currentDomIndex = index;
       syncActiveClasses(currentDomIndex);
@@ -824,18 +826,16 @@ function initMemoire() {
 
     sliderTrack.addEventListener('transitionend', (e) => {
       if (e.target !== sliderTrack) return;
-      if (currentDomIndex >= realCount + cloneCount) {
-        snapToDomIndex(currentDomIndex - realCount);
-      } else if (currentDomIndex < cloneCount) {
-        snapToDomIndex(currentDomIndex + realCount);
-      }
+      normalizeClonedPosition();
     });
 
     function next(isAuto = false) {
+      normalizeClonedPosition();
       goToDomIndex(currentDomIndex + 1, true, isAuto);
     }
 
     function prev() {
+      normalizeClonedPosition();
       goToDomIndex(currentDomIndex - 1, true, false);
     }
 
@@ -996,7 +996,7 @@ function initMemoire() {
       bgSlides[idx]?.classList.remove('is-active');
       idx = (idx + 1) % bgSlides.length;
       bgSlides[idx]?.classList.add('is-active');
-    }, 6000);
+    }, 4000);
   }
 
   const gallerySliderInstance = initGallerySlider();

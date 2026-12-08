@@ -42,6 +42,7 @@ body.template-burgundy {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  overflow-x: clip;
 
   &.template-no-scroll {
     overflow: hidden !important;

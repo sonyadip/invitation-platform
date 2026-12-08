@@ -29,6 +29,18 @@ body {
   // Inherited: kills the blue tap flash on every button/link in all templates.
   -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
+  overflow-x: clip;
+}
+
+// On Android mobile browsers, the top URL bar hides/shows during scroll, shifting `top: 0`
+// while the bottom edge stays fixed. Anchoring full-screen fixed backgrounds to `bottom: 0`
+// prevents the background image/video from jumping vertically on Android scroll.
+@media (max-width: 1023px) {
+  html.is-android-browser body[class] .page-bg,
+  html.is-android-browser body[class]:not(.template-memoire) .main-bg-slider {
+    top: auto;
+    bottom: 0;
+  }
 }
 
 img {

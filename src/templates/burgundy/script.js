@@ -71,14 +71,16 @@ function initGallerySlider(root) {
     void track.offsetHeight;
   }
 
-  function goToDomIndex(index, smooth = true, isAuto = false) {
-    if (allSlides.length === 0) return;
-
+  function normalizeClonedPosition() {
     if (currentDomIndex >= realCount + cloneCount) {
       snapToDomIndex(currentDomIndex - realCount);
     } else if (currentDomIndex < cloneCount) {
       snapToDomIndex(currentDomIndex + realCount);
     }
+  }
+
+  function goToDomIndex(index, smooth = true, isAuto = false) {
+    if (allSlides.length === 0) return;
 
     currentDomIndex = index;
     syncActiveClasses(currentDomIndex);
@@ -95,18 +97,16 @@ function initGallerySlider(root) {
 
   track.addEventListener('transitionend', (e) => {
     if (e.target !== track) return;
-    if (currentDomIndex >= realCount + cloneCount) {
-      snapToDomIndex(currentDomIndex - realCount);
-    } else if (currentDomIndex < cloneCount) {
-      snapToDomIndex(currentDomIndex + realCount);
-    }
+    normalizeClonedPosition();
   });
 
   function next(isAuto = false) {
+    normalizeClonedPosition();
     goToDomIndex(currentDomIndex + 1, true, isAuto);
   }
 
   function prev() {
+    normalizeClonedPosition();
     goToDomIndex(currentDomIndex - 1, true, false);
   }
 

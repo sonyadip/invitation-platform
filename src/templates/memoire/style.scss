@@ -372,9 +372,15 @@ body.template-memoire {
     }
   }
 
+  // Lock background layer to large viewport height inside overflow-hidden stage-shell
+  // so mobile toolbar/keyboard transitions never resize or zoom background video/slides.
   .main-bg-layer {
     position: absolute;
-    inset: 0;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;
     z-index: 0;
     pointer-events: none;
     overflow: hidden;

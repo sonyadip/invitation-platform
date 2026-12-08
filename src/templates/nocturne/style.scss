@@ -60,6 +60,7 @@ body.template-nocturne {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  overflow-x: clip;
 
   &.template-no-scroll {
     overflow: hidden !important;
@@ -382,19 +383,18 @@ body.template-nocturne {
     }
   }
 
+  // Lock fixed background to large viewport height so mobile browser toolbars
+  // showing/hiding on scroll never resize the container or zoom object-fit: cover.
   .main-bg-slider {
     position: fixed;
     top: 0;
     left: 0;
-    right: 0;
-    bottom: 0;
     width: 100%;
-    height: 100%;
+    height: 100vh;
+    height: 100lvh;
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
-    transform: translateZ(0);
-    -webkit-transform: translateZ(0);
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
 

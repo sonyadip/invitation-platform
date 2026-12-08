@@ -38,6 +38,7 @@ export const ORGANIC_PLATFORM_OPTIONS: ReadonlyArray<{
 
 export const LANDING_TARGET_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
   { value: 'special-deal', label: '/special-deal (Promo)' },
+  { value: 'flash-sale', label: '/flash-sale (Promo 99rb)' },
   { value: 'home', label: 'Homepage (senadda.id)' },
   { value: 'wa_direct', label: 'Click-to-WhatsApp Langsung' },
   { value: 'template_preview', label: 'Preview Template' },

@@ -31,16 +31,17 @@ import {
 import "../../styles/landing-home.scss";
 
 interface Props {
-  variant?: "home" | "special-deal";
+  variant?: "home" | "special-deal" | "flash-sale";
 }
 
 const { variant = "home" } = Astro.props;
-const isSpecialDeal = variant === "special-deal";
+const isFlashSale = variant === "flash-sale";
+const isSpecialDeal = variant !== "home";
 
 const siteSettings = await getPlatformSettings();
 const getWaUrl = (templateName?: string, promoPrice?: string | null) =>
   isSpecialDeal
-    ? buildWhatsAppBookingUrl(siteSettings.whatsapp_url, templateName, promoPrice, "special-deal")
+    ? buildWhatsAppBookingUrl(siteSettings.whatsapp_url, templateName, promoPrice, variant)
     : buildWhatsAppBookingUrl(siteSettings.whatsapp_url, templateName);
 const defaultBookingUrl = getWaUrl();
 
@@ -72,7 +73,7 @@ const templateCards = buildHomeCatalog(
   imageMap,
   {
     fallbackImage: isSpecialDeal ? lumiereCover.src : "",
-    halfPricePromo: isSpecialDeal
+    promoMode: isFlashSale ? "flash-sale" : isSpecialDeal ? "half-price" : undefined
   }
 );
 const heroMotionCards = [

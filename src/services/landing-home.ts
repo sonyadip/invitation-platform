@@ -237,12 +237,13 @@ export function buildWhatsAppBookingUrl(
   baseUrl?: string | null,
   templateName?: string,
   promoPrice?: string | null,
-  variant: 'default' | 'special-deal' = 'default'
+  variant: 'default' | 'home' | 'special-deal' | 'flash-sale' = 'default'
 ): string {
-  const defaultBase = variant === 'special-deal' ? 'https://wa.me/6288236262247' : 'https://wa.me/6281234567890';
+  const isPromo = variant === 'special-deal' || variant === 'flash-sale';
+  const defaultBase = isPromo ? 'https://wa.me/6288236262247' : 'https://wa.me/6281234567890';
   const base = baseUrl || defaultBase;
   const message =
-    variant === 'special-deal'
+    isPromo
       ? templateName
         ? `Halo Admin Senadda, saya tertarik untuk membuat undangan digital dengan tema *${templateName}* seharga promo *${promoPrice || ''}*. Boleh minta informasi mengenai cara pemesanannya?`
         : 'Halo Admin Senadda, saya tertarik untuk membuat undangan digital dengan harga promo. Boleh minta informasi mengenai cara pemesanannya?'
@@ -357,6 +358,37 @@ function normalizeCatalogCard(
   };
 }
 
+const FLASH_SALE_TIERS: Record<number, number> = {
+  150000: 99000,
+  180000: 129000,
+  200000: 149000,
+  250000: 199000,
+  280000: 229000,
+  300000: 249000
+};
+
+/** Fixed price tiers for /flash-sale; unknown prices fall back to ~34% off. */
+function flashSalePrice(basePrice: string): string {
+  const base = parsePrice(basePrice);
+  const tier = FLASH_SALE_TIERS[base] ?? Math.round((base * 0.66) / 1000) * 1000;
+  return formatRupiah(tier);
+}
+
+function applyFlashSalePromo(card: TemplateCard): TemplateCard {
+  const basePrice = card.promoPrice || card.price;
+  return {
+    ...card,
+    price: basePrice,
+    promoPrice: flashSalePrice(basePrice),
+    variants: card.variants
+      ? card.variants.map((variant) => {
+          const variantBasePrice = variant.promoPrice || variant.price;
+          return { ...variant, price: variantBasePrice, promoPrice: flashSalePrice(variantBasePrice) };
+        })
+      : null
+  };
+}
+
 function applyHalfPricePromo(card: TemplateCard): TemplateCard {
   const basePrice = card.promoPrice || card.price;
   const halfPromo = formatRupiah(Math.round(parsePrice(basePrice) / 2));
@@ -385,7 +417,7 @@ function applyHalfPricePromo(card: TemplateCard): TemplateCard {
 export function buildHomeCatalog(
   settingsCards: Array<Record<string, unknown>> | undefined | null,
   imageMap: Record<string, string>,
-  options?: { fallbackImage?: string; halfPricePromo?: boolean; useLocalPricing?: boolean }
+  options?: { fallbackImage?: string; promoMode?: 'half-price' | 'flash-sale'; useLocalPricing?: boolean }
 ): TemplateCard[] {
   const fallbackImage = options?.fallbackImage || '';
   const useTieredPricing = options?.useLocalPricing !== false;
@@ -410,7 +442,9 @@ export function buildHomeCatalog(
     }
   }
 
-  if (options?.halfPricePromo) {
+  if (options?.promoMode === 'flash-sale') {
+    cards = cards.map(applyFlashSalePromo);
+  } else if (options?.promoMode === 'half-price') {
     cards = cards.map(applyHalfPricePromo);
   }
 

@@ -61,6 +61,11 @@ const customCss = settings.theme_config?.customCss?.replace(/<\/?style[^>]*>?/gi
     <GoogleAnalytics />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script is:inline>
+      if (/Android/i.test(navigator.userAgent)) {
+        document.documentElement.classList.add("is-android-browser");
+      }
+    </script>
     <meta name="theme-color" id="meta-theme-color" content={initialThemeColor} />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
@@ -164,25 +169,96 @@ const customCss = settings.theme_config?.customCss?.replace(/<\/?style[^>]*>?/gi
       initAutomaticInteractionTracking();
       initLenis();
 
+      // Toggle local-only fullscreen when recording content; keep false for normal usage and live guests.
+      const ENABLE_LOCAL_FULLSCREEN = false;
       const isLocal = Boolean(import.meta.env.DEV) || isLocalHost(window.location.hostname);
-      if (!isLocal) {
-        const openBtns = document.querySelectorAll("[data-template-open]");
-        openBtns.forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const docEl = document.documentElement as HTMLElement & {
-              webkitRequestFullscreen?: () => Promise<void>;
-              msRequestFullscreen?: () => Promise<void>;
-            };
+
+      if (ENABLE_LOCAL_FULLSCREEN && isLocal) {
+        type FullscreenDoc = Document & {
+          webkitFullscreenElement?: Element | null;
+          msFullscreenElement?: Element | null;
+        };
+        type FullscreenEl = HTMLElement & {
+          webkitRequestFullscreen?: () => Promise<void> | void;
+          msRequestFullscreen?: () => Promise<void> | void;
+        };
+
+        const getFullscreenElement = () => {
+          const doc = document as FullscreenDoc;
+          return doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement || null;
+        };
+
+        let fullscreenPending = false;
+        const enterFullscreen = async (): Promise<boolean> => {
+          if (getFullscreenElement()) return true;
+          if (fullscreenPending) return false;
+          const docEl = document.documentElement as FullscreenEl;
+          fullscreenPending = true;
+          try {
             if (docEl.requestFullscreen) {
-              docEl.requestFullscreen().catch((err) => {
-                console.warn("Fullscreen error:", err.message);
-              });
-            } else if (docEl.webkitRequestFullscreen) {
-              docEl.webkitRequestFullscreen();
-            } else if (docEl.msRequestFullscreen) {
-              docEl.msRequestFullscreen();
+              await docEl.requestFullscreen();
+              return true;
+            }
+            if (docEl.webkitRequestFullscreen) {
+              await docEl.webkitRequestFullscreen();
+              return true;
+            }
+            if (docEl.msRequestFullscreen) {
+              await docEl.msRequestFullscreen();
+              return true;
+            }
+          } catch {
+            // Browsers block requestFullscreen() without user activation; gesture fallback handles it.
+          } finally {
+            fullscreenPending = false;
+          }
+          return false;
+        };
+
+        let hasAutoFullscreened = false;
+        const gestureEvents = ["click", "touchend", "keydown"] as const;
+
+        const cleanupGestureFallback = () => {
+          gestureEvents.forEach((evt) => {
+            document.removeEventListener(evt, handleFirstGesture, true);
+          });
+        };
+
+        const handleFirstGesture = (event: Event) => {
+          if (event instanceof KeyboardEvent && event.key === "Escape") return;
+          if (hasAutoFullscreened || getFullscreenElement()) {
+            cleanupGestureFallback();
+            return;
+          }
+          void enterFullscreen().then((entered) => {
+            if (entered || getFullscreenElement()) {
+              hasAutoFullscreened = true;
+              cleanupGestureFallback();
             }
           });
+        };
+
+        document.querySelectorAll("[data-template-open]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            void enterFullscreen();
+          });
+        });
+
+        document.addEventListener("fullscreenchange", () => {
+          if (getFullscreenElement()) {
+            hasAutoFullscreened = true;
+            cleanupGestureFallback();
+          }
+        });
+
+        void enterFullscreen().then((entered) => {
+          if (entered || getFullscreenElement()) {
+            hasAutoFullscreened = true;
+          } else {
+            gestureEvents.forEach((evt) => {
+              document.addEventListener(evt, handleFirstGesture, { capture: true, passive: true });
+            });
+          }
         });
       }
     </script>

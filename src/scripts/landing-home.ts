@@ -1015,7 +1015,7 @@ function initWhatsAppAttribution() {
         writeStoredAttribution(source, campaign);
       }
 
-      const pathTag = window.location.pathname.includes('special-deal') ? 'special-deal' : '';
+      const pathTag = ['special-deal', 'flash-sale'].find((tag) => window.location.pathname.includes(tag)) || '';
       const parts = [source, campaign || pathTag].filter(Boolean);
       if (campaign && pathTag && campaign !== pathTag) {
         parts.push(pathTag);

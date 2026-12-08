@@ -94,7 +94,7 @@ function initAllure() {
       slides[activeIndex]?.classList.add('is-active');
     };
 
-    setInterval(advanceSlide, 6000);
+    setInterval(advanceSlide, 4000);
   }
 
   initCountdown(root);

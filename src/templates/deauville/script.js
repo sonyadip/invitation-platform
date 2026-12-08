@@ -493,31 +493,94 @@ function initDeauville() {
     const sliders = Array.from(root.querySelectorAll('[data-gallery-slider]') || []);
     sliders.forEach((slider) => {
       const gTrack = slider.querySelector('.gallery-slider__track');
-      const gSlides = Array.from(slider.querySelectorAll('.gallery-slider__slide'));
+      const rawSlides = Array.from(slider.querySelectorAll('.gallery-slider__slide'));
       const dots = Array.from(slider.querySelectorAll('.gallery-slider__dot'));
       const prevBtn = slider.querySelector('[data-slider-prev]');
       const nextBtn = slider.querySelector('[data-slider-next]');
 
-      if (!(gTrack instanceof HTMLElement) || gSlides.length <= 1) return;
+      if (!(gTrack instanceof HTMLElement) || rawSlides.length <= 1) return;
 
-      let currentIndex = 0;
+      const realCount = rawSlides.length;
+      const makeClone = (slide, originIdx) => {
+        const clone = slide.cloneNode(true);
+        clone.setAttribute('data-slider-clone', 'true');
+        clone.setAttribute('data-clone-origin', String(originIdx));
+        clone.classList.remove('is-active');
+        clone.removeAttribute('data-fancybox');
+        clone.querySelectorAll('[data-fancybox]').forEach((el) => el.removeAttribute('data-fancybox'));
+        return clone;
+      };
+
+      const startClone = makeClone(rawSlides[realCount - 1], realCount - 1);
+      const endClone = makeClone(rawSlides[0], 0);
+      gTrack.insertBefore(startClone, gTrack.firstChild);
+      gTrack.appendChild(endClone);
+
+      const allSlides = Array.from(gTrack.querySelectorAll('.gallery-slider__slide'));
+      let domIndex = 1;
       let timer = null;
 
-      const update = () => {
-        gTrack.style.transform = `translateX(-${currentIndex * 100}%)`;
-        gSlides.forEach((slide, idx) => slide.classList.toggle('is-active', idx === currentIndex));
-        dots.forEach((dot, idx) => dot.classList.toggle('is-active', idx === currentIndex));
+      const getRealIndex = (idx) => ((idx - 1) % realCount + realCount) % realCount;
+
+      const syncClasses = (idx) => {
+        const realIdx = getRealIndex(idx);
+        allSlides.forEach((slide, i) => slide.classList.toggle('is-active', i === idx));
+        dots.forEach((dot, i) => dot.classList.toggle('is-active', i === realIdx));
+      };
+
+      const snapToDomIndex = (idx) => {
+        domIndex = idx;
+        gTrack.style.transition = 'none';
+        gTrack.style.transform = `translateX(-${domIndex * 100}%)`;
+        syncClasses(domIndex);
+        void gTrack.offsetHeight;
+      };
+
+      const normalizeBoundary = () => {
+        if (domIndex >= realCount + 1) {
+          snapToDomIndex(1 + ((domIndex - (realCount + 1)) % realCount));
+        } else if (domIndex <= 0) {
+          snapToDomIndex(realCount + (domIndex % realCount));
+        }
+      };
+
+      const goToDomIndex = (targetIdx, animate = true) => {
+        if (!animate || reduceMotion) {
+          snapToDomIndex(1 + getRealIndex(targetIdx));
+          return;
+        }
+        domIndex = targetIdx;
+        gTrack.style.transition = '';
+        gTrack.style.transform = `translateX(-${domIndex * 100}%)`;
+        syncClasses(domIndex);
       };
 
       const next = () => {
-        currentIndex = (currentIndex + 1) % gSlides.length;
-        update();
+        normalizeBoundary();
+        goToDomIndex(domIndex + 1, true);
       };
 
       const prev = () => {
-        currentIndex = (currentIndex - 1 + gSlides.length) % gSlides.length;
-        update();
+        normalizeBoundary();
+        goToDomIndex(domIndex - 1, true);
       };
+
+      gTrack.addEventListener('transitionend', (e) => {
+        if (e.target === gTrack) normalizeBoundary();
+      });
+
+      allSlides.forEach((slide) => {
+        if (slide.getAttribute('data-slider-clone') === 'true') {
+          slide.addEventListener('click', (e) => {
+            const originIdx = parseInt(slide.getAttribute('data-clone-origin') || '0', 10);
+            const realSlide = rawSlides[originIdx];
+            if (realSlide instanceof HTMLElement) {
+              e.preventDefault();
+              realSlide.click();
+            }
+          });
+        }
+      });
 
       const stopTimer = () => {
         if (timer) {
@@ -550,8 +613,8 @@ function initDeauville() {
         dot.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          currentIndex = idx;
-          update();
+          normalizeBoundary();
+          goToDomIndex(idx + 1, true);
           startTimer();
         });
       });
@@ -604,7 +667,7 @@ function initDeauville() {
         }
       }, true);
 
-      update();
+      snapToDomIndex(1);
 
       if (hasIO) {
         const io = new IntersectionObserver((entries) => {

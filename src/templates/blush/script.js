@@ -87,7 +87,7 @@ function startHeroSlideshow() {
 
   setTimeout(() => {
     advanceSlide();
-    setInterval(advanceSlide, 8000);
+    setInterval(advanceSlide, 4000);
   }, 4000);
 }
 
