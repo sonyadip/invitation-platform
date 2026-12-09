@@ -7,6 +7,12 @@ import { findOrCreateFgPartner, getFgPartnerById } from './acquisition';
 import { logActivity } from './activity-log';
 import { captureRevisionSnapshot } from './revision';
 import {
+  buildDefaultWaTemplates,
+  hasCustomWaTemplates,
+  normalizeWaTemplateReligion,
+  resolveWaTemplates
+} from '../utils/wa-templates';
+import {
   deleteFromR2,
   extractR2Key,
   findSupabaseStorageUrl,
@@ -95,6 +101,10 @@ export interface InvitationFormInput {
   heroEyebrow: string | null;
   introVerse: string | null;
   introVerseSource: string | null;
+  introVerseSecondary: string | null;
+  introVerseSecondarySource: string | null;
+  waTemplateReligion: string;
+  applyWaTemplatePreset: boolean;
   customCss: string | null;
   events: InvitationEventInput[];
   gifts: InvitationGiftInput[];
@@ -383,6 +393,10 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     heroEyebrow: nullableValue('heroEyebrow'),
     introVerse: nullableValue('introVerse'),
     introVerseSource: nullableValue('introVerseSource'),
+    introVerseSecondary: nullableValue('introVerseSecondary'),
+    introVerseSecondarySource: nullableValue('introVerseSecondarySource'),
+    waTemplateReligion: normalizeWaTemplateReligion(nullableValue('waTemplateReligion')),
+    applyWaTemplatePreset: checked('applyWaTemplatePreset'),
     customCss: sanitizeCustomCss(nullableValue('customCss')),
     events,
     gifts,
@@ -804,6 +818,12 @@ export function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInpu
     heroEyebrow: input.heroEyebrow || undefined,
     verse: input.introVerse || undefined,
     verseSource: input.introVerseSource || undefined,
+    secondVerse: input.introVerseSecondary || undefined,
+    secondVerseSource: input.introVerseSecondarySource || undefined,
+    waTemplateReligion:
+      input.waTemplateReligion && input.waTemplateReligion !== 'auto'
+        ? input.waTemplateReligion
+        : undefined,
     fgLogoLabel: (input.fgLogoImageUrl || input.fgLogoLinkUrl) ? (input.fgLogoLabel || undefined) : undefined,
     fgLogoLinkUrl: (input.fgLogoImageUrl || input.fgLogoLinkUrl) ? (input.fgLogoLinkUrl || undefined) : undefined,
     fgLogoColorMode: input.fgLogoImageUrl ? input.fgLogoColorMode : undefined,
@@ -1304,6 +1324,16 @@ export async function createInvitation(input: InvitationFormInput, runtimeEnv?: 
 
   if (weddingError || !wedding) throw toDashboardError(weddingError, 'Failed to create wedding.');
 
+  const defaultWaTemplates = buildDefaultWaTemplates({
+    religion: resolvedInput.waTemplateReligion,
+    template: resolvedInput.template,
+    verse: resolvedInput.introVerse,
+    verseSource: resolvedInput.introVerseSource,
+    secondVerse: resolvedInput.introVerseSecondary,
+    secondVerseSource: resolvedInput.introVerseSecondarySource,
+    events: resolvedInput.events
+  });
+
   const settingsError = await saveInvitationSettingsSafe(supabase, 'insert', wedding.id, {
     rsvp_enabled: resolvedInput.rsvpEnabled,
     music_enabled: resolvedInput.musicEnabled,
@@ -1319,7 +1349,8 @@ export async function createInvitation(input: InvitationFormInput, runtimeEnv?: 
     private_guest_only: resolvedInput.privateGuestOnly,
     expiration_date: resolvedInput.expirationDate,
     sections: buildSections(null, resolvedInput),
-    theme_config: buildThemeConfig(null, resolvedInput)
+    theme_config: buildThemeConfig(null, resolvedInput),
+    wa_templates: defaultWaTemplates
   });
 
   if (settingsError) throw toDashboardError(settingsError, 'Failed to create invitation settings.');
@@ -1431,13 +1462,29 @@ export async function updateInvitation(weddingId: string, input: InvitationFormI
 
   const { data: currentSettings, error: currentSettingsError } = await supabase
     .from('invitation_settings')
-    .select('theme_config, sections')
+    .select('theme_config, sections, wa_templates')
     .eq('wedding_id', weddingId)
     .maybeSingle();
 
   if (currentSettingsError) {
     throw toDashboardError(currentSettingsError, 'Failed to load current invitation settings.');
   }
+
+  const existingWaTemplates = (currentSettings as any)?.wa_templates;
+  const waPresetContext = {
+    religion: resolvedInput.waTemplateReligion,
+    template: resolvedInput.template,
+    verse: resolvedInput.introVerse,
+    verseSource: resolvedInput.introVerseSource,
+    secondVerse: resolvedInput.introVerseSecondary,
+    secondVerseSource: resolvedInput.introVerseSecondarySource,
+    events: resolvedInput.events
+  };
+  const nextWaTemplates = resolvedInput.applyWaTemplatePreset
+    ? buildDefaultWaTemplates(waPresetContext)
+    : (!hasCustomWaTemplates(existingWaTemplates)
+        ? resolveWaTemplates(existingWaTemplates, waPresetContext)
+        : undefined);
 
   const settingsError = await saveInvitationSettingsSafe(supabase, 'update', weddingId, {
     rsvp_enabled: resolvedInput.rsvpEnabled,
@@ -1454,7 +1501,8 @@ export async function updateInvitation(weddingId: string, input: InvitationFormI
     private_guest_only: resolvedInput.privateGuestOnly,
     expiration_date: resolvedInput.expirationDate,
     sections: buildSections((currentSettings as any)?.sections, resolvedInput),
-    theme_config: buildThemeConfig((currentSettings as any)?.theme_config, resolvedInput)
+    theme_config: buildThemeConfig((currentSettings as any)?.theme_config, resolvedInput),
+    ...(nextWaTemplates ? { wa_templates: nextWaTemplates } : {})
   });
 
   if (settingsError) throw toDashboardError(settingsError, 'Failed to update invitation settings.');

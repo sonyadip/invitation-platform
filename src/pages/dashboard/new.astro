@@ -98,6 +98,9 @@ const defaults = {
   heroEyebrow: '',
   introVerse: '',
   introVerseSource: '',
+  introVerseSecondary: '',
+  introVerseSecondarySource: '',
+  waTemplateReligion: 'auto',
   customCss: '',
   events: [
     {
@@ -174,6 +177,9 @@ if (Astro.request.method === 'POST') {
     heroEyebrow: parsed.heroEyebrow || '',
     introVerse: parsed.introVerse || '',
     introVerseSource: parsed.introVerseSource || '',
+    introVerseSecondary: parsed.introVerseSecondary || '',
+    introVerseSecondarySource: parsed.introVerseSecondarySource || '',
+    waTemplateReligion: parsed.waTemplateReligion || 'auto',
     customCss: parsed.customCss || '',
     events: parsed.events.length > 0 ? parsed.events : defaults.events,
     gifts: (parsed.gifts || []).map((gift) => ({ ...gift, qrisUrl: gift.qrisUrl || '' })),
@@ -462,6 +468,46 @@ if (Astro.request.method === 'POST') {
         <div class="field-group wide">
           <label>Intro Verse Source</label>
           <input name="introVerseSource" value={values.introVerseSource} placeholder="(e.g. Rgveda : X.85.42 or 1 Corinthians 13:4)" />
+        </div>
+        <div class="field-group wide">
+          <button
+            type="button"
+            id="add_secondary_quote_btn"
+            class="btn-shadcn btn-shadcn--outline btn-shadcn--sm"
+            style="width: fit-content;"
+            hidden={Boolean(values.introVerseSecondary || values.introVerseSecondarySource)}
+          >
+            + Tambah Quote Lagi
+          </button>
+        </div>
+        <div
+          id="secondary_quote_group"
+          class="field-group wide secondary-quote-group"
+          hidden={!(values.introVerseSecondary || values.introVerseSecondarySource)}
+        >
+          <div class="field-group wide">
+            <label>Quote Tambahan (Di Bawah Quote Utama — Tema Deauville)</label>
+            <textarea name="introVerseSecondary" rows="3" placeholder="Masukkan quote atau ayat tambahan...">{values.introVerseSecondary}</textarea>
+          </div>
+          <div class="field-group wide">
+            <label>Sumber Quote Tambahan</label>
+            <input name="introVerseSecondarySource" value={values.introVerseSecondarySource} placeholder="(contoh: Matius 19:6)" />
+          </div>
+          <button type="button" id="remove_secondary_quote_btn" class="btn-shadcn btn-shadcn--destructive-outline btn-shadcn--sm" style="width: fit-content;">
+            Hapus Quote Tambahan
+          </button>
+        </div>
+
+        <div class="field-group full-width" style="margin-top: 8px;">
+          <label for="wa_template_religion">Preset Salam WhatsApp (Kirim Undangan)</label>
+          <select id="wa_template_religion" name="waTemplateReligion">
+            <option value="auto" selected={(values.waTemplateReligion || 'auto') === 'auto'}>Auto-deteksi (dari tema, kutipan, atau acara)</option>
+            <option value="hindu" selected={values.waTemplateReligion === 'hindu'}>Hindu (Om Swastyastu / Pawiwahan / Metatah)</option>
+            <option value="kristen" selected={values.waTemplateReligion === 'kristen'}>Kristen / Katolik (Shalom / Pemberkatan)</option>
+            <option value="islam" selected={values.waTemplateReligion === 'islam'}>Islam (Assalamu'alaikum / Akad Nikah)</option>
+            <option value="umum" selected={values.waTemplateReligion === 'umum'}>Umum / Netral (Salam Sejahtera)</option>
+          </select>
+          <p class="hint">Otomatis mengisi template Formal, Teman, dan Keluarga di halaman Kirim Undangan saat undangan dibuat, tanpa perlu ubah manual.</p>
         </div>
       </div>
     </div>
@@ -1032,6 +1078,14 @@ if (Astro.request.method === 'POST') {
 </AdminLayout>
 
 <style lang="scss">
+  #add_secondary_quote_btn[hidden] {
+    display: none !important;
+  }
+  .secondary-quote-group {
+    display: grid;
+    gap: 12px;
+    &[hidden] { display: none !important; }
+  }
   .toggle-card {
     display: flex;
     align-items: center;

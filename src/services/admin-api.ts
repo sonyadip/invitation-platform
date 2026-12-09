@@ -12,6 +12,7 @@ import { findOrCreateFgPartner } from './acquisition';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
 import { logActivity } from './activity-log';
 import { captureRevisionSnapshot } from './revision';
+import { resolveWaTemplates } from '../utils/wa-templates';
 import {
   findSupabaseStorageUrl,
   isSupabaseFallbackAllowed,
@@ -859,7 +860,18 @@ export async function createAdminInvitation(
       ...(typeof incomingHideGuest === 'boolean' ? { hideGuestWithoutTo: incomingHideGuest } : {})
     };
 
-    const waTemplates = asRecord(pickFrom([settingsSrc, body], 'waTemplates', 'wa_templates'));
+    const waTemplates = resolveWaTemplates(
+      asRecord(pickFrom([settingsSrc, body], 'waTemplates', 'wa_templates')),
+      {
+        religion: themeConfig.content?.waTemplateReligion,
+        template: String(template || ''),
+        verse: themeConfig.content?.verse,
+        verseSource: themeConfig.content?.verseSource,
+        secondVerse: themeConfig.content?.secondVerse,
+        secondVerseSource: themeConfig.content?.secondVerseSource,
+        events
+      }
+    );
 
     const settingsInsert: Record<string, unknown> = {
       wedding_id: wedding.id,
@@ -867,11 +879,9 @@ export async function createAdminInvitation(
       access_password: asNonEmptyString(pickFrom(settingsSources, 'accessPassword', 'access_password')),
       expiration_date: expirationDate,
       sections,
-      theme_config: themeConfig
+      theme_config: themeConfig,
+      wa_templates: waTemplates
     };
-    if (waTemplates) {
-      settingsInsert.wa_templates = waTemplates;
-    }
 
     let { error: settingsError } = await adminSupabase.from('invitation_settings').insert(settingsInsert);
     if (settingsError && isMissingColumnError(settingsError, ['double_event_enabled', 'private_guest_only'])) {

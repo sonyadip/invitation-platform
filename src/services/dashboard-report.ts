@@ -151,6 +151,9 @@ export interface SlugReportDetail {
       heroEyebrow?: string;
       introVerse: string;
       introVerseSource: string;
+      introVerseSecondary?: string;
+      introVerseSecondarySource?: string;
+      waTemplateReligion?: string;
       groomChildNumber?: string;
       brideChildNumber?: string;
       [key: string]: any;
@@ -1060,6 +1063,9 @@ export async function getSlugReportDetail(
         heroEyebrow: content.heroEyebrow || '',
         introVerse: content.verse || '',
         introVerseSource: content.verseSource || '',
+        introVerseSecondary: content.secondVerse || '',
+        introVerseSecondarySource: content.secondVerseSource || '',
+        waTemplateReligion: content.waTemplateReligion || 'auto',
         fgLogoLabel: content.fgLogoLabel || '',
         fgLogoLinkUrl: content.fgLogoLinkUrl || '',
         fgLogoColorMode: content.fgLogoColorMode === 'white' ? 'white' : 'original'

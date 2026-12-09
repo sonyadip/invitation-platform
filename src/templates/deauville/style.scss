@@ -516,6 +516,14 @@ body.template-deauville {
     letter-spacing: 2px;
   }
 
+  .hero-section__quotes {
+    display: grid;
+    gap: 14px;
+    width: 100%;
+    justify-items: center;
+    z-index: 2;
+  }
+
   .hero-section blockquote {
     width: min(100%, 380px);
     margin: 0 auto;
@@ -531,6 +539,26 @@ body.template-deauville {
     margin-top: 14px;
     color: var(--dea-ink);
     font-style: normal;
+  }
+
+  .hero-section__quotes--multi blockquote {
+    font-size: 0.84em;
+    line-height: 1.45;
+  }
+
+  .hero-section__quotes--multi cite {
+    margin-top: 6px;
+  }
+
+  @media (max-height: 700px) {
+    .hero-section__quotes--multi {
+      gap: 10px;
+    }
+
+    .hero-section__quotes--multi blockquote {
+      font-size: 0.78em;
+      line-height: 1.38;
+    }
   }
 
   .couple-section {

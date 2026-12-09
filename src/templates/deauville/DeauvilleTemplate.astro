@@ -143,6 +143,13 @@ const defaultText = {
   brideInstagramUrl: "",
 };
 const text = { ...defaultText, ...themeContent };
+const normalizeVerseText = (value: unknown) =>
+  String(value || "").trim().replace(/^["“]|["”]$/g, "").trim();
+const primaryVerse = normalizeVerseText(text.verse);
+const primaryVerseSource = String(text.verseSource || "").trim();
+const secondVerse = normalizeVerseText(themeContent.secondVerse || themeContent.secondaryVerse);
+const secondVerseSource = String(themeContent.secondVerseSource || themeContent.secondaryVerseSource || "").trim();
+const hasSecondQuote = Boolean(secondVerse || secondVerseSource);
 const platformSettings = await getPlatformSettings();
 const instagramUrl =
   text.instagramUrl && text.instagramUrl !== "#"
@@ -459,10 +466,18 @@ const activeGifts =
             <h2 class="deauville-name--letterx">{wedding.bride_name}</h2>
             <time>{compactDate}</time>
           </div>
-          <blockquote data-opening-animate>
-            "{text.verse}"
-            <cite>{text.verseSource}</cite>
-          </blockquote>
+          <div class={`hero-section__quotes${hasSecondQuote ? " hero-section__quotes--multi" : ""}`}>
+            <blockquote data-opening-animate>
+              "{primaryVerse}"
+              {primaryVerseSource && <cite>{primaryVerseSource}</cite>}
+            </blockquote>
+            {hasSecondQuote && (
+              <blockquote class="hero-section__quote--secondary" data-opening-animate>
+                {secondVerse && <>"{secondVerse}"</>}
+                {secondVerseSource && <cite>{secondVerseSource}</cite>}
+              </blockquote>
+            )}
+          </div>
         </section>
 
         {

@@ -135,7 +135,8 @@ const content = settings?.content || {
   giftDescription: '',
   rsvpDescription: '',
   thankYouMessage: '',
-  heroEyebrow: ''
+  heroEyebrow: '',
+  waTemplateReligion: 'auto'
 };
 const galleryImageUrls = detail.galleryImages.map((image) => image.imageUrl);
 const sliderImageUrls = assets.sliderImages || [];
@@ -543,6 +544,49 @@ const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
                   <label class="wide">
                     Intro Verse Source / Citation
                     <input name="introVerseSource" value={content.introVerseSource || ''} placeholder="(e.g., Rgveda : X.85.42 or 1 Corinthians 13:4)" />
+                  </label>
+                  <div style="grid-column: 1 / -1;">
+                    <button
+                      type="button"
+                      id="add_secondary_quote_btn"
+                      class="secondary-action"
+                      style="width: fit-content;"
+                      hidden={Boolean(content.introVerseSecondary || content.introVerseSecondarySource)}
+                    >
+                      + Tambah Quote Lagi
+                    </button>
+                  </div>
+                  <div
+                    id="secondary_quote_group"
+                    class="secondary-quote-group"
+                    hidden={!(content.introVerseSecondary || content.introVerseSecondarySource)}
+                  >
+                    <label class="wide">
+                      Quote Tambahan (Di Bawah Quote Utama — Tema Deauville)
+                      <textarea name="introVerseSecondary" rows="3" placeholder="Masukkan quote atau ayat tambahan...">{content.introVerseSecondary || ''}</textarea>
+                    </label>
+                    <label class="wide">
+                      Sumber Quote Tambahan
+                      <input name="introVerseSecondarySource" value={content.introVerseSecondarySource || ''} placeholder="(contoh: Matius 19:6)" />
+                    </label>
+                    <button type="button" id="remove_secondary_quote_btn" class="secondary-action" style="width: fit-content;">
+                      Hapus Quote Tambahan
+                    </button>
+                  </div>
+                  <label class="wide">
+                    Preset Salam WhatsApp (Kirim Undangan)
+                    <select name="waTemplateReligion" id="wa_template_religion">
+                      <option value="auto" selected={(content.waTemplateReligion || 'auto') === 'auto'}>Auto-deteksi (dari tema, kutipan, atau nama acara)</option>
+                      <option value="hindu" selected={content.waTemplateReligion === 'hindu'}>Hindu (Om Swastyastu / Pawiwahan / Metatah)</option>
+                      <option value="kristen" selected={content.waTemplateReligion === 'kristen'}>Kristen / Katolik (Shalom / Pemberkatan)</option>
+                      <option value="islam" selected={content.waTemplateReligion === 'islam'}>Islam (Assalamu'alaikum / Akad Nikah)</option>
+                      <option value="umum" selected={content.waTemplateReligion === 'umum'}>Umum / Netral (Salam Sejahtera)</option>
+                    </select>
+                    <small style="color: #64748b; font-weight: 400; font-size: 12px; margin-top: 4px;">Jika template WhatsApp di Kirim Undangan masih kosong, preset ini otomatis diterapkan saat disimpan.</small>
+                  </label>
+                  <label class="wide" style="display: flex; flex-direction: row; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;">
+                    <input type="checkbox" name="applyWaTemplatePreset" value="on" style="width: auto; margin: 0;" />
+                    <span>Terapkan / reset template WhatsApp (Formal, Teman, Keluarga) sesuai preset di atas</span>
                   </label>
                 </div>
               </div>
@@ -1162,6 +1206,9 @@ const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
   }
 
   .shell { width: 100%; margin: 0; padding: 0; }
+  #add_secondary_quote_btn[hidden] { display: none !important; }
+  .secondary-quote-group { grid-column: 1 / -1; display: grid; gap: 12px; }
+  .secondary-quote-group[hidden] { display: none !important; }
 
   .header {
     display: flex;

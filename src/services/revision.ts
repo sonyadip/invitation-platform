@@ -494,6 +494,8 @@ export function computeSnapshotDiff(
       { key: 'eventBLabel', label: 'Event B Label', cat: 'couple' },
       { key: 'introVerse', label: 'Opening Verse / Quote', cat: 'theme' },
       { key: 'introVerseSource', label: 'Verse Source', cat: 'theme' },
+      { key: 'introVerseSecondary', label: 'Additional Quote', cat: 'theme' },
+      { key: 'introVerseSecondarySource', label: 'Additional Quote Source', cat: 'theme' },
       { key: 'giftDescription', label: 'Gift Instructions', cat: 'gifts' },
       { key: 'thankYouMessage', label: 'Thank You Message', cat: 'theme' },
       { key: 'fgLogoLabel', label: 'FG Logo Label', cat: 'theme' },

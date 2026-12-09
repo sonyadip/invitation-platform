@@ -432,6 +432,29 @@ function initAcquisitionFields() {
   syncVisibility();
 }
 
+function initSecondaryQuoteToggle() {
+  const addBtn = document.getElementById('add_secondary_quote_btn') as HTMLButtonElement | null;
+  const removeBtn = document.getElementById('remove_secondary_quote_btn') as HTMLButtonElement | null;
+  const group = document.getElementById('secondary_quote_group') as HTMLElement | null;
+  if (!addBtn || !group) return;
+
+  const verseInput = group.querySelector<HTMLTextAreaElement>('textarea[name="introVerseSecondary"]');
+  const sourceInput = group.querySelector<HTMLInputElement>('input[name="introVerseSecondarySource"]');
+
+  addBtn.addEventListener('click', () => {
+    group.hidden = false;
+    addBtn.hidden = true;
+    verseInput?.focus();
+  });
+
+  removeBtn?.addEventListener('click', () => {
+    if (verseInput) verseInput.value = '';
+    if (sourceInput) sourceInput.value = '';
+    group.hidden = true;
+    addBtn.hidden = false;
+  });
+}
+
 export function initInvitationForm(options: InvitationFormOptions) {
   const form = document.getElementById(options.formId) as HTMLFormElement | null;
   const confirmDelete = Boolean(options.confirmDelete);
@@ -451,6 +474,7 @@ export function initInvitationForm(options: InvitationFormOptions) {
   initSettingToggles();
   initFgLogoPreview();
   initAcquisitionFields();
+  initSecondaryQuoteToggle();
   if (options.enablePurchasePriceSync) initPurchasePriceSync();
   if (options.enableCollapsibles) initCollapsibleSections();
 
