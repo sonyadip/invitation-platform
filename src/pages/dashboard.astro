@@ -5,7 +5,7 @@ import {
   restoreInvitation,
   softDeleteInvitation
 } from '../services/dashboard-crud';
-import { getDashboardReport } from '../services/dashboard-report';
+import { buildPlatformInsightsSummary, getDashboardReport } from '../services/dashboard-report';
 import { formatAcquisitionBadge } from '../utils/acquisition';
 import AdminLayout from '../layouts/AdminLayout.astro';
 
@@ -112,19 +112,25 @@ const formatDateTime = (value: string | null) => value
   : '-';
 
 let report: any = null;
+let insights: ReturnType<typeof buildPlatformInsightsSummary> | null = null;
 let loadError = '';
 
 const sortableColumns = [
-  { key: 'slug', label: 'Slug', className: 'col-slug', width: '25%' },
-  { key: 'template', label: 'Template', className: 'col-template', width: '15%' },
-  { key: 'status', label: 'Status', className: 'col-status', width: '12%' },
-  { key: 'weddingDate', label: 'Wedding Date', className: 'col-date', width: '15%' },
-  { key: 'purchasePrice', label: 'Price', className: 'col-price', width: '13%' }
+  { key: 'slug', label: 'Slug', className: 'col-slug', width: '21%' },
+  { key: 'template', label: 'Template', className: 'col-template', width: '13%' },
+  { key: 'status', label: 'Status', className: 'col-status', width: '9%' },
+  { key: 'weddingDate', label: 'Wedding Date', className: 'col-date', width: '11%' },
+  { key: 'viewCount', label: 'Views', className: 'col-views', width: '7%' },
+  { key: 'rsvpCount', label: 'RSVPs', className: 'col-rsvps', width: '8%' },
+  { key: 'purchasePrice', label: 'Price', className: 'col-price', width: '10%' }
 ];
 
 if (isUnlocked) {
   try {
     report = await getDashboardReport();
+    if (report) {
+      insights = buildPlatformInsightsSummary(report.reports, report.totals);
+    }
   } catch (error) {
     console.error('Dashboard report load error:', error);
     loadError = formatUnknownError(error, 'Failed to load dashboard report.');
@@ -145,12 +151,25 @@ if (isUnlocked) {
     </div>
 
     {report && (
-      <div class="admin-page-header__updated">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <polyline points="12 6 12 12 16 14"></polyline>
-        </svg>
-        <span>Updated {formatDateTime(report.generatedAt)}</span>
+      <div class="ov-header-actions">
+        <a
+          href="#platform-analytics-detail"
+          class="btn-shadcn btn-shadcn--outline btn-shadcn--sm"
+          data-open-analytics-tab="engagement"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"></path>
+            <path d="m19 9-5 5-4-4-3 3"></path>
+          </svg>
+          Detail Analitik
+        </a>
+        <div class="admin-page-header__updated">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>Updated {formatDateTime(report.generatedAt)}</span>
+        </div>
       </div>
     )}
   </header>
@@ -228,9 +247,9 @@ if (isUnlocked) {
     </div>
   )}
 
-  {report && (
+  {report && insights && (
     <>
-      <section class="metric-grid" aria-label="Key platform metrics">
+      <section class="metric-grid ov-kpi-grid" aria-label="Key platform metrics">
         <div class="metric-card">
           <div class="metric-card__top">
             <span class="metric-card__label">Total Slugs</span>
@@ -239,6 +258,9 @@ if (isUnlocked) {
             </svg>
           </div>
           <div class="metric-card__value">{formatNumber(report.totals.invitations)}</div>
+          <p class="metric-card__note">
+            {formatNumber(insights.inventoryHealth.customDomainCount)} domain · {formatNumber(insights.inventoryHealth.doubleEventCount)} double event · {formatNumber(insights.inventoryHealth.privateGuestCount)} private
+          </p>
         </div>
 
         <div class="metric-card">
@@ -250,6 +272,9 @@ if (isUnlocked) {
             </svg>
           </div>
           <div class="metric-card__value">{formatNumber(report.totals.published)}</div>
+          <p class="metric-card__note">
+            {formatNumber(insights.inventoryHealth.liveAccessible)} live aktif · {formatNumber(report.totals.draft)} draft · {formatNumber(insights.inventoryHealth.expiredCount)} expired
+          </p>
         </div>
 
         <div class="metric-card">
@@ -261,6 +286,10 @@ if (isUnlocked) {
             </svg>
           </div>
           <div class="metric-card__value">{formatNumber(report.totals.views)}</div>
+          <p class="metric-card__note">
+            Avg {formatNumber(insights.rsvpStats.avgViewsPerSlug)} / undangan ·{' '}
+            <a href="#platform-analytics-detail" data-open-analytics-tab="engagement" class="ov-inline-link">Detail →</a>
+          </p>
         </div>
 
         <div class="metric-card">
@@ -272,10 +301,14 @@ if (isUnlocked) {
             </svg>
           </div>
           <div class="metric-card__value">{formatNumber(report.totals.rsvps)}</div>
+          <p class="metric-card__note">
+            {insights.rsvpStats.attendingPercent}% hadir · Conv {insights.rsvpStats.viewToRsvpRatePercent}% ·{' '}
+            <a href="#platform-analytics-detail" data-open-analytics-tab="rsvp" class="ov-inline-link">Detail →</a>
+          </p>
         </div>
       </section>
 
-      <section class="metric-grid metric-grid--secondary" aria-label="Detailed statistics">
+      <section class="metric-grid metric-grid--secondary ov-kpi-grid" aria-label="Detailed statistics">
         <div class="metric-card">
           <div class="metric-card__top">
             <span class="metric-card__label">Total Revenue</span>
@@ -286,11 +319,7 @@ if (isUnlocked) {
           </div>
           <div class="metric-card__value">{formatCurrency(report.totals.revenue)}</div>
           <p class="metric-card__note">
-            {formatNumber(report.totals.paidInvitations)} of {formatNumber(report.totals.invitations)} active · Net {formatCurrency(report.totals.netRevenue)}
-            {(report.totals.totalAdSpend > 0 || report.totals.totalFgCommission > 0) && (
-              <> (Ads {formatCurrency(report.totals.totalAdSpend)})</>
-            )}
-            {' · '}
+            {formatNumber(report.totals.paidInvitations)}/{formatNumber(report.totals.invitations)} paid · Net {formatCurrency(report.totals.netRevenue)}{' · '}
             <a href="/dashboard/acquisition" style="text-decoration: underline; color: inherit;">Detail →</a>
           </p>
         </div>
@@ -306,6 +335,9 @@ if (isUnlocked) {
             </svg>
           </div>
           <div class="metric-card__value">{formatNumber(report.totals.guests)}</div>
+          <p class="metric-card__note">
+            Avg {insights.rsvpStats.avgGuestsPerRsvp} pax / RSVP · {formatNumber(insights.rsvpStats.attending)} hadir
+          </p>
         </div>
 
         <div class="metric-card">
@@ -316,6 +348,9 @@ if (isUnlocked) {
             </svg>
           </div>
           <div class="metric-card__value">{formatNumber(report.totals.wishes)}</div>
+          <p class="metric-card__note">
+            {insights.rsvpStats.wishesRatePercent}% pengirim RSVP menulis ucapan
+          </p>
         </div>
 
         <div class="metric-card">
@@ -328,6 +363,413 @@ if (isUnlocked) {
             </svg>
           </div>
           <div class="metric-card__value">{formatNumber(report.totals.deleted)}</div>
+          <p class="metric-card__note">
+            {formatNumber(report.totals.archived)} archived aktif · {formatNumber(insights.inventoryHealth.maintenanceCount)} maintenance
+          </p>
+        </div>
+      </section>
+
+      <section class="shadcn-card ov-detail-card" id="platform-analytics-detail" aria-label="Detail analitik semua undangan">
+        <div class="shadcn-card__header ov-detail-card__header">
+          <div class="shadcn-card__title-wrap">
+            <h2 class="shadcn-card__title">
+              Analitik Semua Undangan
+              <span class="shadcn-badge shadcn-badge--outline">
+                {formatNumber(report.totals.invitations)} aktif · {insights.templatePerformance.length} tema
+              </span>
+            </h2>
+            <p class="shadcn-card__description">
+              Funnel interaksi tamu, kontribusi viral lead Senadda, performa tema, dan leaderboard lintas seluruh undangan.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            id="ov-collapse-btn"
+            class="btn-shadcn btn-shadcn--outline btn-shadcn--sm ov-collapse-btn"
+            aria-expanded="true"
+            aria-controls="ov-detail-body"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="ov-collapse-icon">
+              <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+            <span id="ov-collapse-label">Sembunyikan</span>
+          </button>
+        </div>
+
+        <div id="ov-detail-body" class="ov-detail-body">
+          <div class="ov-control-strip">
+            <div class="ov-tabs" role="tablist" aria-label="Kategori analitik global">
+              <button type="button" class="ov-tab is-active" role="tab" aria-selected="true" data-ov-tab="engagement">
+                Engagement &amp; Tren
+              </button>
+              <button type="button" class="ov-tab" role="tab" aria-selected="false" data-ov-tab="templates">
+                Performa Template
+              </button>
+              <button type="button" class="ov-tab" role="tab" aria-selected="false" data-ov-tab="rsvp">
+                Top Undangan &amp; RSVP
+              </button>
+            </div>
+
+            <div class="ov-control-strip__right" id="ov-period-controls">
+              <div class="filter-pills ov-period-pills" role="group" aria-label="Rentang waktu analitik">
+                <button type="button" class="filter-pill" data-ov-days="7">7 Hari</button>
+                <button type="button" class="filter-pill active" data-ov-days="30">30 Hari</button>
+                <button type="button" class="filter-pill" data-ov-days="90">90 Hari</button>
+                <button type="button" class="filter-pill" data-ov-days="0">Semua</button>
+              </div>
+              <div id="ov-sync-status">
+                <span class="ov-sync-badge">Memuat...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ov-detail-content">
+          <!-- TAB 1: Engagement, Funnel, Viral Leads & Daily Trend (Lazy fetched via lightweight RPC) -->
+          <div class="ov-tab-panel is-active" data-ov-panel="engagement" role="tabpanel">
+            <div id="ov-rpc-missing-alert" class="shadcn-alert shadcn-alert--warning ov-inline-alert" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              <div>
+                <strong>RPC Analitik Global Belum Aktif</strong>
+                <p>
+                  Jalankan <code>db/migrations/20261210_platform_overview_analytics.sql</code> di Supabase SQL Editor untuk mengaktifkan grafik tren harian, breakdown device/browser, dan leaderboard lead Senadda per undangan.
+                </p>
+              </div>
+            </div>
+
+            <!-- Funnel Strip -->
+            <div class="ov-funnel-grid" id="ov-funnel-grid">
+              <div class="ov-funnel-step">
+                <span class="ov-funnel-step__label">1. Kunjungan (Views)</span>
+                <strong class="ov-funnel-step__val" id="ov-fn-views">—</strong>
+                <span class="ov-funnel-step__sub">Pengunjung unik/sesi</span>
+              </div>
+              <div class="ov-funnel-step">
+                <span class="ov-funnel-step__label">2. Buka Cover Undangan</span>
+                <strong class="ov-funnel-step__val" id="ov-fn-open">—</strong>
+                <span class="ov-funnel-step__sub" id="ov-fn-open-rate">Open rate —%</span>
+              </div>
+              <div class="ov-funnel-step">
+                <span class="ov-funnel-step__label">3. Interaksi Fitur</span>
+                <strong class="ov-funnel-step__val" id="ov-fn-interactions">—</strong>
+                <span class="ov-funnel-step__sub">Maps, galeri, rekening, musik</span>
+              </div>
+              <div class="ov-funnel-step">
+                <span class="ov-funnel-step__label">4. Konversi RSVP</span>
+                <strong class="ov-funnel-step__val" id="ov-fn-rsvps">—</strong>
+                <span class="ov-funnel-step__sub" id="ov-fn-rsvp-rate">View-to-RSVP —%</span>
+              </div>
+            </div>
+
+            <!-- Row 1: Daily Trend Chart + Viral Flywheel Leads -->
+            <div class="ov-two-col ov-two-col--wide-left">
+              <div class="ov-subcard">
+                <div class="ov-subcard__head">
+                  <div>
+                    <h3 class="ov-subcard__title">Tren Aktivitas Harian (WITA)</h3>
+                    <p class="ov-subcard__sub" id="ov-chart-subtitle">Memuat data grafik harian lintas undangan...</p>
+                  </div>
+                  <div class="ov-chart-legend">
+                    <span class="ov-legend-pill"><i style="background: #18181b;"></i> Views</span>
+                    <span class="ov-legend-pill"><i style="background: #10b981;"></i> RSVPs</span>
+                    <span class="ov-legend-pill"><i style="background: #f59e0b;"></i> Vendor CTA</span>
+                  </div>
+                </div>
+
+                <div class="ov-chart-wrap" id="ov-chart-container">
+                  <div class="ov-skeleton">Menyiapkan grafik harian...</div>
+                </div>
+                <div class="ov-chart-tooltip" id="ov-chart-hover-info">
+                  Arahkan kursor atau ketuk grafik untuk detail angka harian.
+                </div>
+              </div>
+
+              <div class="ov-subcard ov-subcard--highlight">
+                <div class="ov-subcard__head">
+                  <div>
+                    <h3 class="ov-subcard__title">Viral Loop &amp; Inbound Leads</h3>
+                    <p class="ov-subcard__sub">Trafik calon klien dari footer undangan live</p>
+                  </div>
+                  <span class="shadcn-badge shadcn-badge--published" id="ov-lead-rate-badge">0 / 1K views</span>
+                </div>
+
+                <div class="ov-lead-kpis">
+                  <div>
+                    <span class="ov-mini-label" title="WA + IG + Website Senadda.id">Lead Senadda</span>
+                    <div class="ov-lead-big" id="ov-leads-total">—</div>
+                  </div>
+                  <div>
+                    <span class="ov-mini-label">Klik Partner FG</span>
+                    <div class="ov-lead-big ov-lead-big--muted" id="ov-leads-fg">—</div>
+                  </div>
+                </div>
+
+                <div class="ov-bar-list" id="ov-vendor-bars"></div>
+
+                <div class="ov-top-vendors" id="ov-top-vendor-slugs-wrap">
+                  <div class="ov-mini-label" style="margin-bottom: 8px;">Penyumbang Klik Vendor Terbanyak</div>
+                  <div class="ov-vendor-slug-list" id="ov-top-vendor-slugs"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 2: Feature Interactions + Device & Browser Breakdown -->
+            <div class="ov-two-col">
+              <div class="ov-subcard">
+                <div class="ov-subcard__head">
+                  <div>
+                    <h3 class="ov-subcard__title">Interaksi Fitur Tamu</h3>
+                    <p class="ov-subcard__sub">Fitur yang paling sering dipakai tamu di semua undangan</p>
+                  </div>
+                </div>
+                <div class="ov-interaction-bars" id="ov-interaction-bars">
+                  <div class="ov-skeleton">Memuat interaksi tamu...</div>
+                </div>
+              </div>
+
+              <div class="ov-subcard">
+                <div class="ov-subcard__head">
+                  <div>
+                    <h3 class="ov-subcard__title">Perangkat &amp; Browser Pengunjung</h3>
+                    <p class="ov-subcard__sub">Agregat device &amp; WebView di seluruh undangan</p>
+                  </div>
+                </div>
+                <div id="ov-device-browser-box">
+                  <div class="ov-skeleton">Memuat data perangkat...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: Template Performance (Instant SSR from getDashboardReport) -->
+          <div class="ov-tab-panel" data-ov-panel="templates" role="tabpanel" hidden>
+            {insights.templatePerformance.length > 0 && (() => {
+              const topByRev = [...insights.templatePerformance].sort((a, b) => b.revenue - a.revenue)[0];
+              const topByEng = [...insights.templatePerformance].filter(t => t.count > 0).sort((a, b) => b.avgViews - a.avgViews)[0];
+              return (
+                <div class="ov-insight-banner">
+                  <div class="ov-insight-item">
+                    <span class="ov-mini-label">Template Revenue Tertinggi</span>
+                    <strong>{topByRev.label}</strong>
+                    <span>{formatCurrency(topByRev.revenue)} ({topByRev.revenueSharePercent}% share · {formatNumber(topByRev.count)} order)</span>
+                  </div>
+                  <div class="ov-insight-item">
+                    <span class="ov-mini-label">Engagement Tertinggi (Avg Views)</span>
+                    <strong>{topByEng?.label || '-'}</strong>
+                    <span>{formatNumber(topByEng?.avgViews || 0)} avg views/slug · {topByEng?.rsvpRatePercent || 0}% conv RSVP</span>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <div class="shadcn-table-wrap ov-table-framed">
+              <table class="shadcn-table ov-compact-table">
+                <thead>
+                  <tr>
+                    <th>Template</th>
+                    <th class="ov-num">Order</th>
+                    <th class="ov-num">Revenue</th>
+                    <th class="ov-num">Total Views</th>
+                    <th class="ov-num">Avg Views</th>
+                    <th class="ov-num">RSVPs (Pax)</th>
+                    <th class="ov-num">RSVP Rate</th>
+                    <th class="ov-num">Ucapan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {insights.templatePerformance.map((tpl) => (
+                    <tr>
+                      <td>
+                        <span class="template-badge">{tpl.label}</span>
+                      </td>
+                      <td class="ov-num">
+                        <strong>{formatNumber(tpl.count)}</strong>
+                        <span class="ov-sub-num">{formatNumber(tpl.publishedCount)} pub</span>
+                      </td>
+                      <td class="ov-num">
+                        <strong>{formatCurrency(tpl.revenue)}</strong>
+                        <span class="ov-sub-num">{tpl.revenueSharePercent}%</span>
+                      </td>
+                      <td class="ov-num">
+                        <strong>{formatNumber(tpl.views)}</strong>
+                        <div class="ov-mini-bar"><span style={`width: ${Math.min(100, tpl.viewsSharePercent)}%;`}></span></div>
+                      </td>
+                      <td class="ov-num">{formatNumber(tpl.avgViews)}</td>
+                      <td class="ov-num">
+                        <strong>{formatNumber(tpl.rsvps)}</strong>
+                        <span class="ov-sub-num">{formatNumber(tpl.guests)} pax</span>
+                      </td>
+                      <td class="ov-num">
+                        <span class="shadcn-badge shadcn-badge--outline">{tpl.rsvpRatePercent}%</span>
+                      </td>
+                      <td class="ov-num">{formatNumber(tpl.wishes)}</td>
+                    </tr>
+                  ))}
+                  {insights.templatePerformance.length === 0 && (
+                    <tr>
+                      <td colspan="8" class="ov-empty-td">Belum ada data template aktif.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 3: Top Invitations, RSVP Sentiment & Inventory Health (Instant SSR) -->
+          <div class="ov-tab-panel" data-ov-panel="rsvp" role="tabpanel" hidden>
+            <div class="ov-two-col">
+              <div class="ov-subcard">
+                <div class="ov-subcard__head">
+                  <div>
+                    <h3 class="ov-subcard__title">Distribusi Kehadiran RSVP Global</h3>
+                    <p class="ov-subcard__sub">{formatNumber(insights.rsvpStats.totalRsvps)} konfirmasi · {formatNumber(insights.rsvpStats.totalGuests)} total pax</p>
+                  </div>
+                </div>
+
+                <div class="ov-stacked-bar" aria-label="Distribusi kehadiran RSVP">
+                  <div class="ov-stacked-seg ov-stacked-seg--hadir" style={`width: ${insights.rsvpStats.attendingPercent}%;`} title={`Hadir: ${insights.rsvpStats.attendingPercent}%`}></div>
+                  <div class="ov-stacked-seg ov-stacked-seg--ragu" style={`width: ${insights.rsvpStats.tentativePercent}%;`} title={`Ragu: ${insights.rsvpStats.tentativePercent}%`}></div>
+                  <div class="ov-stacked-seg ov-stacked-seg--tidak" style={`width: ${insights.rsvpStats.declinedPercent}%;`} title={`Tidak Hadir: ${insights.rsvpStats.declinedPercent}%`}></div>
+                </div>
+
+                <div class="ov-rsvp-legend">
+                  <div class="ov-rsvp-pill">
+                    <span class="ov-dot ov-dot--hadir"></span>
+                    <span>Hadir: <strong>{formatNumber(insights.rsvpStats.attending)}</strong> ({insights.rsvpStats.attendingPercent}%)</span>
+                  </div>
+                  <div class="ov-rsvp-pill">
+                    <span class="ov-dot ov-dot--ragu"></span>
+                    <span>Ragu: <strong>{formatNumber(insights.rsvpStats.tentative)}</strong> ({insights.rsvpStats.tentativePercent}%)</span>
+                  </div>
+                  <div class="ov-rsvp-pill">
+                    <span class="ov-dot ov-dot--tidak"></span>
+                    <span>Tidak Hadir: <strong>{formatNumber(insights.rsvpStats.declined)}</strong> ({insights.rsvpStats.declinedPercent}%)</span>
+                  </div>
+                </div>
+
+                <div class="ov-mini-metrics">
+                  <div class="ov-mini-box">
+                    <span>Avg Pax / RSVP</span>
+                    <strong>{insights.rsvpStats.avgGuestsPerRsvp} pax</strong>
+                  </div>
+                  <div class="ov-mini-box">
+                    <span>View-to-RSVP</span>
+                    <strong>{insights.rsvpStats.viewToRsvpRatePercent}%</strong>
+                  </div>
+                  <div class="ov-mini-box">
+                    <span>Wishes Rate</span>
+                    <strong>{insights.rsvpStats.wishesRatePercent}%</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ov-subcard">
+                <div class="ov-subcard__head">
+                  <div>
+                    <h3 class="ov-subcard__title">Kesehatan &amp; Mode Undangan</h3>
+                    <p class="ov-subcard__sub">Status aksesibilitas dan fitur aktif di {formatNumber(insights.inventoryHealth.total)} undangan</p>
+                  </div>
+                </div>
+                <div class="ov-health-grid">
+                  <div class={`ov-health-chip ${insights.inventoryHealth.liveAccessible === 0 ? 'is-zero' : ''}`}><span>Live Dapat Dibuka</span><strong>{formatNumber(insights.inventoryHealth.liveAccessible)}</strong></div>
+                  <div class={`ov-health-chip ${insights.inventoryHealth.draft === 0 ? 'is-zero' : ''}`}><span>Draft</span><strong>{formatNumber(insights.inventoryHealth.draft)}</strong></div>
+                  <div class={`ov-health-chip ${insights.inventoryHealth.archived === 0 ? 'is-zero' : ''}`}><span>Archived</span><strong>{formatNumber(insights.inventoryHealth.archived)}</strong></div>
+                  <div class={`ov-health-chip ${insights.inventoryHealth.expiredCount === 0 ? 'is-zero' : ''}`}><span>Expired</span><strong>{formatNumber(insights.inventoryHealth.expiredCount)}</strong></div>
+                  <div class={`ov-health-chip ${insights.inventoryHealth.maintenanceCount === 0 ? 'is-zero' : ''}`}><span>Maintenance</span><strong>{formatNumber(insights.inventoryHealth.maintenanceCount)}</strong></div>
+                  <div class={`ov-health-chip ${insights.inventoryHealth.customDomainCount === 0 ? 'is-zero' : ''}`}><span>Custom Domain</span><strong>{formatNumber(insights.inventoryHealth.customDomainCount)}</strong></div>
+                  <div class={`ov-health-chip ${insights.inventoryHealth.doubleEventCount === 0 ? 'is-zero' : ''}`}><span>Double Event</span><strong>{formatNumber(insights.inventoryHealth.doubleEventCount)}</strong></div>
+                  <div class={`ov-health-chip ${insights.inventoryHealth.privateGuestCount === 0 ? 'is-zero' : ''}`}><span>Private Guest</span><strong>{formatNumber(insights.inventoryHealth.privateGuestCount)}</strong></div>
+                  <div class={`ov-health-chip ${insights.inventoryHealth.passwordCount === 0 ? 'is-zero' : ''}`}><span>Password Lock</span><strong>{formatNumber(insights.inventoryHealth.passwordCount)}</strong></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="ov-subcard" style="margin-top: 16px;">
+              <div class="ov-subcard__head">
+                <div>
+                  <h3 class="ov-subcard__title">Leaderboard Top Undangan</h3>
+                  <p class="ov-subcard__sub">Urutan undangan dengan traffic dan interaksi tamu tertinggi</p>
+                </div>
+                <div class="filter-pills ov-lb-switch">
+                  <button type="button" class="filter-pill active" data-ov-lb="views">Top Views</button>
+                  <button type="button" class="filter-pill" data-ov-lb="rsvps">Top RSVPs</button>
+                </div>
+              </div>
+
+              <div class="shadcn-table-wrap ov-table-framed" data-ov-lb-panel="views">
+                <table class="shadcn-table ov-compact-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Undangan</th>
+                      <th>Template</th>
+                      <th class="ov-num">Views</th>
+                      <th class="ov-num">RSVPs (Pax)</th>
+                      <th class="ov-num">Conv %</th>
+                      <th style="text-align: right;">Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {insights.topByViews.map((row, idx) => (
+                      <tr>
+                        <td class="ov-rank">#{idx + 1}</td>
+                        <td>
+                          <strong>{row.slug}</strong>
+                          <span class="ov-sub-num">{row.coupleName}</span>
+                        </td>
+                        <td><span class="template-badge">{row.template.replace(/-/g, ' ')}</span></td>
+                        <td class="ov-num"><strong>{formatNumber(row.viewCount)}</strong></td>
+                        <td class="ov-num">{formatNumber(row.rsvpCount)} <span class="ov-sub-num">({formatNumber(row.guestCount)} pax)</span></td>
+                        <td class="ov-num">{row.conversionPercent}%</td>
+                        <td style="text-align: right;">
+                          <a href={`/dashboard/${row.slug}`} class="btn-shadcn btn-shadcn--outline btn-shadcn--sm">Analytics</a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="shadcn-table-wrap ov-table-framed" data-ov-lb-panel="rsvps" hidden>
+                <table class="shadcn-table ov-compact-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Undangan</th>
+                      <th>Template</th>
+                      <th class="ov-num">RSVPs (Hadir)</th>
+                      <th class="ov-num">Total Pax</th>
+                      <th class="ov-num">Views</th>
+                      <th style="text-align: right;">Detail</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {insights.topByRsvps.map((row, idx) => (
+                      <tr>
+                        <td class="ov-rank">#{idx + 1}</td>
+                        <td>
+                          <strong>{row.slug}</strong>
+                          <span class="ov-sub-num">{row.coupleName}</span>
+                        </td>
+                        <td><span class="template-badge">{row.template.replace(/-/g, ' ')}</span></td>
+                        <td class="ov-num"><strong>{formatNumber(row.rsvpCount)}</strong> <span class="ov-sub-num">({formatNumber(row.attendingCount)} hadir)</span></td>
+                        <td class="ov-num">{formatNumber(row.guestCount)}</td>
+                        <td class="ov-num">{formatNumber(row.viewCount)}</td>
+                        <td style="text-align: right;">
+                          <a href={`/dashboard/${row.slug}`} class="btn-shadcn btn-shadcn--outline btn-shadcn--sm">Analytics</a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          </div>
         </div>
       </section>
 
@@ -420,7 +862,7 @@ if (isUnlocked) {
                     </button>
                   </th>
                 ))}
-                <th style="width: 20%; text-align: right;" class="col-actions">Actions</th>
+                <th style="width: 21%; text-align: right;" class="col-actions">Actions</th>
               </tr>
             </thead>
             <tbody id="invitations-tbody">
@@ -440,6 +882,8 @@ if (isUnlocked) {
                   data-acquisition-text={`${acqBadge.label} ${acqBadge.sublabel || ''}`.toLowerCase()}
                   data-template={(item.template || 'noir').toLowerCase()}
                   data-wedding-date={item.weddingDate ? String(item.weddingDate) : ''}
+                  data-view-count={String(item.viewCount || 0)}
+                  data-rsvp-count={String(item.rsvpCount || 0)}
                   data-purchase-price={item.purchasePrice !== null && item.purchasePrice !== undefined ? String(item.purchasePrice) : ''}
                   data-edit-url={`/dashboard/${item.slug}/edit`}
                   title={`Click to edit "${item.slug}"`}
@@ -492,6 +936,15 @@ if (isUnlocked) {
                       </svg>
                       {formatDate(item.weddingDate)}
                     </span>
+                  </td>
+                  <td class="col-views">
+                    <span class="ov-table-num">{formatNumber(item.viewCount || 0)}</span>
+                  </td>
+                  <td class="col-rsvps">
+                    <div class="ov-table-rsvp">
+                      <span class="ov-table-num">{formatNumber(item.rsvpCount || 0)}</span>
+                      <span class="ov-table-sub">{formatNumber(item.guestCount || 0)} pax</span>
+                    </div>
                   </td>
                   <td class="col-price">
                     <span class={`price-cell${item.purchasePrice === null || item.purchasePrice === undefined ? ' price-cell--empty' : ''}`}>
@@ -641,7 +1094,7 @@ if (isUnlocked) {
                 <th style="width: 16%;">Wedding Date</th>
                 <th style="width: 18%;">Deleted At</th>
                 <th style="width: 14%;">Deleted By</th>
-                <th style="width: 18%; text-align: right;" class="col-actions">Actions</th>
+                <th style="width: 21%; text-align: right;" class="col-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -734,7 +1187,7 @@ if (isUnlocked) {
 <script is:inline>
   document.addEventListener('DOMContentLoaded', () => {
     const searchInput = document.getElementById('search-input');
-    const filterPills = document.querySelectorAll('.filter-pill');
+    const filterPills = document.querySelectorAll('#invitations-section .filter-pill');
     const tbody = document.getElementById('invitations-tbody');
     const rows = Array.from(document.querySelectorAll('#invitations-tbody .invitation-row'));
     const sortHeaders = Array.from(document.querySelectorAll('#invitations-table th[data-sort-col]'));
@@ -750,6 +1203,8 @@ if (isUnlocked) {
       template: 'Template',
       status: 'Status',
       weddingDate: 'Wedding Date',
+      viewCount: 'Views',
+      rsvpCount: 'RSVPs',
       purchasePrice: 'Price'
     };
 
@@ -781,9 +1236,15 @@ if (isUnlocked) {
 
       const factor = currentSortDir === 'asc' ? 1 : -1;
 
-      if (currentSortCol === 'weddingDate' || currentSortCol === 'purchasePrice') {
+      if (currentSortCol === 'weddingDate' || currentSortCol === 'purchasePrice' || currentSortCol === 'viewCount' || currentSortCol === 'rsvpCount') {
         const isDate = currentSortCol === 'weddingDate';
-        const attr = isDate ? 'data-wedding-date' : 'data-purchase-price';
+        const attrMap = {
+          weddingDate: 'data-wedding-date',
+          purchasePrice: 'data-purchase-price',
+          viewCount: 'data-view-count',
+          rsvpCount: 'data-rsvp-count'
+        };
+        const attr = attrMap[currentSortCol];
         const parseFn = isDate ? parseTimestamp : parsePriceValue;
         const aVal = parseFn(a.getAttribute(attr));
         const bVal = parseFn(b.getAttribute(attr));
@@ -1015,5 +1476,1265 @@ if (isUnlocked) {
         });
       }
     });
+
+    // Global Overview Analytics controller
+    const detailBody = document.getElementById('ov-detail-body');
+    const collapseBtn = document.getElementById('ov-collapse-btn');
+    const collapseLabel = document.getElementById('ov-collapse-label');
+    const collapseIcon = document.getElementById('ov-collapse-icon');
+    const tabButtons = Array.from(document.querySelectorAll('[data-ov-tab]'));
+    const tabPanels = Array.from(document.querySelectorAll('[data-ov-panel]'));
+    const dayButtons = Array.from(document.querySelectorAll('[data-ov-days]'));
+    const lbButtons = Array.from(document.querySelectorAll('[data-ov-lb]'));
+    const lbPanels = Array.from(document.querySelectorAll('[data-ov-lb-panel]'));
+    const quickJumpButtons = Array.from(document.querySelectorAll('[data-open-analytics-tab]'));
+
+    const COLLAPSE_KEY = 'senadda_overview_detail_collapsed';
+    const numFmt = new Intl.NumberFormat('en-US');
+    const overviewCache = {};
+    let currentDays = '30';
+    let isCollapsed = false;
+
+    try {
+      isCollapsed = localStorage.getItem(COLLAPSE_KEY) === 'true';
+    } catch {}
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    function svgEl(tag, attrs) {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs || {})) {
+        node.setAttribute(k, String(v));
+      }
+      return node;
+    }
+
+    function setCollapseState(collapsed) {
+      isCollapsed = collapsed;
+      if (detailBody) detailBody.hidden = collapsed;
+      if (collapseBtn) collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      if (collapseLabel) collapseLabel.textContent = collapsed ? 'Tampilkan Detail' : 'Sembunyikan';
+      if (collapseIcon) collapseIcon.style.transform = collapsed ? 'rotate(180deg)' : '';
+      try {
+        localStorage.setItem(COLLAPSE_KEY, collapsed ? 'true' : 'false');
+      } catch {}
+    }
+
+    function switchTab(tabName) {
+      tabButtons.forEach((btn) => {
+        const active = btn.getAttribute('data-ov-tab') === tabName;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      tabPanels.forEach((panel) => {
+        const active = panel.getAttribute('data-ov-panel') === tabName;
+        panel.classList.toggle('is-active', active);
+        panel.hidden = !active;
+      });
+      const periodControls = document.getElementById('ov-period-controls');
+      if (periodControls) {
+        periodControls.hidden = tabName !== 'engagement';
+      }
+    }
+
+    function renderBarList(container, items) {
+      if (!container) return;
+      container.replaceChildren();
+      if (!items.length) {
+        container.appendChild(el('div', 'ov-empty-inline', 'Belum ada data interaksi pada periode ini.'));
+        return;
+      }
+      const maxCount = Math.max(1, ...items.map((x) => x.count));
+      items.forEach((item) => {
+        const row = el('div', 'ov-bar-row');
+        const head = el('div', 'ov-bar-row__head');
+        const labelWrap = el('span', 'ov-bar-row__label');
+        if (item.icon) {
+          const icon = el('span', 'material-symbols-outlined ov-bar-icon', item.icon);
+          labelWrap.appendChild(icon);
+        }
+        labelWrap.appendChild(document.createTextNode(item.label));
+        const valText = item.sub ? `${numFmt.format(item.count)} (${item.sub})` : numFmt.format(item.count);
+        const val = el('strong', 'ov-bar-row__val', valText);
+        head.appendChild(labelWrap);
+        head.appendChild(val);
+
+        const track = el('div', 'ov-bar-track');
+        const fill = el('div', 'ov-bar-fill');
+        const pct = item.count > 0 ? Math.max(2, Math.round((item.count / maxCount) * 100)) : 0;
+        fill.style.width = `${pct}%`;
+        if (item.color) fill.style.backgroundColor = item.color;
+        track.appendChild(fill);
+
+        row.appendChild(head);
+        row.appendChild(track);
+        container.appendChild(row);
+      });
+    }
+
+    function renderDailyChart(series, daysValue) {
+      const container = document.getElementById('ov-chart-container');
+      const subtitle = document.getElementById('ov-chart-subtitle');
+      const hoverInfo = document.getElementById('ov-chart-hover-info');
+      if (!container) return;
+      container.replaceChildren();
+
+      if (!series || !series.length) {
+        if (subtitle) subtitle.textContent = 'Grafik harian tersedia setelah migrasi SQL RPC dijalankan.';
+        container.appendChild(el('div', 'ov-empty-inline', 'Belum ada data deret waktu harian pada periode ini.'));
+        return;
+      }
+
+      const sumViews = series.reduce((s, d) => s + Number(d.views || 0), 0);
+      const sumRsvps = series.reduce((s, d) => s + Number(d.rsvps || 0), 0);
+      const sumLeads = series.reduce((s, d) => s + Number(d.vendorLeads || 0), 0);
+      if (subtitle) {
+        const rangeLabel = String(daysValue) === '0' ? '30 hari terakhir (tampilan grafik)' : `${daysValue} hari terakhir`;
+        subtitle.textContent = `${rangeLabel}: ${numFmt.format(sumViews)} views · ${numFmt.format(sumRsvps)} RSVPs · ${numFmt.format(sumLeads)} klik vendor`;
+      }
+
+      const W = 640;
+      const H = 200;
+      const pad = { top: 14, right: 14, bottom: 28, left: 46 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+      const maxViews = Math.max(1, ...series.map((d) => Number(d.views || 0)));
+      const maxSec = Math.max(1, ...series.map((d) => Math.max(Number(d.rsvps || 0), Number(d.vendorLeads || 0))));
+
+      const svg = svgEl('svg', {
+        viewBox: `0 0 ${W} ${H}`,
+        class: 'ov-svg-chart',
+        role: 'img',
+        'aria-label': 'Grafik tren harian Views, RSVPs, dan Vendor Leads'
+      });
+
+      const defs = svgEl('defs');
+      const grad = svgEl('linearGradient', { id: 'ovViewsGrad', x1: '0', y1: '0', x2: '0', y2: '1' });
+      grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#18181b', 'stop-opacity': '0.18' }));
+      grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#18181b', 'stop-opacity': '0.01' }));
+      defs.appendChild(grad);
+      svg.appendChild(defs);
+
+      [0, 0.5, 1].forEach((ratio) => {
+        const y = pad.top + plotH * (1 - ratio);
+        svg.appendChild(svgEl('line', {
+          x1: pad.left,
+          y1: y,
+          x2: W - pad.right,
+          y2: y,
+          stroke: '#e4e4e7',
+          'stroke-dasharray': ratio === 0 ? '' : '3 3',
+          'stroke-width': 1
+        }));
+        const lbl = svgEl('text', {
+          x: pad.left - 8,
+          y: ratio === 0 ? y - 2 : y + 3,
+          'text-anchor': 'end',
+          fill: '#71717a',
+          'font-size': 10
+        });
+        lbl.textContent = numFmt.format(Math.round(maxViews * ratio));
+        svg.appendChild(lbl);
+      });
+
+      const stepX = series.length > 1 ? plotW / (series.length - 1) : 0;
+      const points = series.map((d, i) => {
+        const x = series.length > 1 ? pad.left + i * stepX : pad.left + plotW / 2;
+        const yV = pad.top + plotH * (1 - Number(d.views || 0) / maxViews);
+        const yR = pad.top + plotH * (1 - Number(d.rsvps || 0) / Math.max(maxViews, maxSec * 2));
+        return { x, yV, yR, d };
+      });
+
+      const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.yV.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L${points[points.length - 1].x.toFixed(1)},${(pad.top + plotH).toFixed(1)} L${points[0].x.toFixed(1)},${(pad.top + plotH).toFixed(1)} Z`;
+
+      svg.appendChild(svgEl('path', { d: areaPath, fill: 'url(#ovViewsGrad)' }));
+      svg.appendChild(svgEl('path', {
+        d: linePath,
+        fill: 'none',
+        stroke: '#18181b',
+        'stroke-width': 2,
+        'stroke-linejoin': 'round',
+        'stroke-linecap': 'round'
+      }));
+
+      const barW = Math.max(2, Math.min(8, (plotW / Math.max(1, series.length)) * 0.42));
+      points.forEach((p) => {
+        const rsvpVal = Number(p.d.rsvps || 0);
+        const leadVal = Number(p.d.vendorLeads || 0);
+        if (rsvpVal > 0) {
+          const hR = Math.max(2, (rsvpVal / maxSec) * (plotH * 0.42));
+          svg.appendChild(svgEl('rect', {
+            x: (p.x - barW * 0.9).toFixed(1),
+            y: (pad.top + plotH - hR).toFixed(1),
+            width: barW.toFixed(1),
+            height: hR.toFixed(1),
+            rx: 1.5,
+            fill: '#10b981',
+            opacity: '0.85'
+          }));
+        }
+        if (leadVal > 0) {
+          const hL = Math.max(2, (leadVal / maxSec) * (plotH * 0.36));
+          svg.appendChild(svgEl('rect', {
+            x: (p.x + 1).toFixed(1),
+            y: (pad.top + plotH - hL).toFixed(1),
+            width: barW.toFixed(1),
+            height: hL.toFixed(1),
+            rx: 1.5,
+            fill: '#f59e0b',
+            opacity: '0.9'
+          }));
+        }
+      });
+
+      const labelIndices = series.length <= 2
+        ? series.map((_, idx) => idx)
+        : [0, Math.floor((series.length - 1) / 2), series.length - 1];
+      Array.from(new Set(labelIndices)).forEach((idx) => {
+        const p = points[idx];
+        const anchor = idx === 0 ? 'start' : idx === series.length - 1 ? 'end' : 'middle';
+        const txt = svgEl('text', {
+          x: p.x.toFixed(1),
+          y: H - 6,
+          'text-anchor': anchor,
+          fill: '#71717a',
+          'font-size': 10
+        });
+        txt.textContent = p.d.label || p.d.date;
+        svg.appendChild(txt);
+      });
+
+      const hitW = series.length > 1 ? Math.max(10, plotW / series.length) : plotW;
+      const focusLine = svgEl('line', {
+        x1: -10, y1: pad.top, x2: -10, y2: pad.top + plotH,
+        stroke: '#a1a1aa', 'stroke-width': 1, 'stroke-dasharray': '2 2', visibility: 'hidden'
+      });
+      svg.appendChild(focusLine);
+
+      points.forEach((p) => {
+        const hit = svgEl('rect', {
+          x: Math.max(pad.left, p.x - hitW / 2).toFixed(1),
+          y: pad.top,
+          width: hitW.toFixed(1),
+          height: plotH,
+          fill: 'transparent',
+          class: 'ov-chart-hit'
+        });
+        const announce = () => {
+          focusLine.setAttribute('x1', p.x.toFixed(1));
+          focusLine.setAttribute('x2', p.x.toFixed(1));
+          focusLine.setAttribute('visibility', 'visible');
+          if (hoverInfo) {
+            hoverInfo.textContent = `${p.d.label} (${p.d.date}) — Views: ${numFmt.format(p.d.views)} · RSVPs: ${numFmt.format(p.d.rsvps)} · Vendor CTA: ${numFmt.format(p.d.vendorLeads)}`;
+          }
+        };
+        hit.addEventListener('mouseenter', announce);
+        hit.addEventListener('click', announce);
+        svg.appendChild(hit);
+      });
+
+      container.appendChild(svg);
+      const last = series[series.length - 1];
+      if (hoverInfo && last) {
+        hoverInfo.textContent = `Terbaru ${last.label}: ${numFmt.format(last.views)} views · ${numFmt.format(last.rsvps)} RSVPs · ${numFmt.format(last.vendorLeads)} vendor CTA (arahkan kursor ke grafik untuk tanggal lain)`;
+      }
+    }
+
+    function renderDeviceAndBrowsers(deviceStats, browserStats) {
+      const box = document.getElementById('ov-device-browser-box');
+      if (!box) return;
+      box.replaceChildren();
+
+      const totalDev = Number(deviceStats.mobile || 0) + Number(deviceStats.desktop || 0) + Number(deviceStats.tablet || 0);
+      if (totalDev === 0 && (!browserStats || !browserStats.length)) {
+        box.appendChild(el('div', 'ov-empty-inline', 'Rincian device & browser membutuhkan migrasi SQL RPC atau data kunjungan pada periode ini.'));
+        return;
+      }
+
+      const bar = el('div', 'ov-device-bar');
+      const segM = el('div', 'ov-device-seg ov-device-seg--mobile');
+      segM.style.width = `${deviceStats.mobilePercent || 0}%`;
+      segM.title = `Mobile ${deviceStats.mobilePercent || 0}%`;
+      const segD = el('div', 'ov-device-seg ov-device-seg--desktop');
+      segD.style.width = `${deviceStats.desktopPercent || 0}%`;
+      segD.title = `Desktop ${deviceStats.desktopPercent || 0}%`;
+      const segT = el('div', 'ov-device-seg ov-device-seg--tablet');
+      segT.style.width = `${deviceStats.tabletPercent || 0}%`;
+      segT.title = `Tablet ${deviceStats.tabletPercent || 0}%`;
+      bar.appendChild(segM);
+      bar.appendChild(segD);
+      bar.appendChild(segT);
+      box.appendChild(bar);
+
+      const legend = el('div', 'ov-rsvp-legend');
+      [
+        { label: 'Mobile', count: deviceStats.mobile, pct: deviceStats.mobilePercent, cls: 'ov-dot--dark' },
+        { label: 'Desktop', count: deviceStats.desktop, pct: deviceStats.desktopPercent, cls: 'ov-dot--blue' },
+        { label: 'Tablet', count: deviceStats.tablet, pct: deviceStats.tabletPercent, cls: 'ov-dot--amber' }
+      ].forEach((d) => {
+        const pill = el('div', 'ov-rsvp-pill');
+        pill.appendChild(el('span', `ov-dot ${d.cls}`));
+        pill.appendChild(document.createTextNode(`${d.label}: `));
+        pill.appendChild(el('strong', '', `${d.pct}%`));
+        pill.appendChild(document.createTextNode(` (${numFmt.format(d.count || 0)})`));
+        legend.appendChild(pill);
+      });
+      box.appendChild(legend);
+
+      if (browserStats && browserStats.length) {
+        box.appendChild(el('div', 'ov-mini-label ov-browser-heading', 'Browser / WebView Terpopuler'));
+        const list = el('div', 'ov-browser-list');
+        browserStats.forEach((b) => {
+          const item = el('div', 'ov-browser-pill');
+          item.appendChild(el('span', '', b.browser));
+          item.appendChild(el('strong', '', `${b.percent}%`));
+          list.appendChild(item);
+        });
+        box.appendChild(list);
+      }
+    }
+
+    function renderOverviewData(overview) {
+      const rpcAlert = document.getElementById('ov-rpc-missing-alert');
+      if (rpcAlert) rpcAlert.hidden = !overview.schemaMissingOverviewRpc;
+
+      const syncStatus = document.getElementById('ov-sync-status');
+      if (syncStatus) {
+        syncStatus.replaceChildren(
+          el(
+            'span',
+            'ov-sync-badge',
+            overview.days === 0
+              ? `Semua waktu · ${numFmt.format(overview.totalEvents)} events tercatat`
+              : `${overview.days} hari terakhir · ${numFmt.format(overview.totalEvents)} events tercatat`
+          )
+        );
+      }
+
+      const setTxt = (id, text) => {
+        const node = document.getElementById(id);
+        if (node) node.textContent = text;
+      };
+
+      setTxt('ov-fn-views', numFmt.format(overview.funnel.views || 0));
+      setTxt('ov-fn-open', numFmt.format(overview.funnel.openCover || 0));
+      setTxt('ov-fn-open-rate', `Open rate ${overview.funnel.openRatePercent || 0}%`);
+      setTxt('ov-fn-interactions', numFmt.format(overview.funnel.keyInteractions || 0));
+      setTxt('ov-fn-rsvps', numFmt.format(overview.funnel.rsvps || 0));
+      setTxt('ov-fn-rsvp-rate', `View-to-RSVP ${overview.funnel.rsvpRatePercent || 0}%`);
+
+      setTxt('ov-leads-total', numFmt.format(overview.vendorLeads.totalSenaddaLeads || 0));
+      setTxt('ov-leads-fg', numFmt.format(overview.vendorLeads.fgLogo || 0));
+      setTxt('ov-lead-rate-badge', `${overview.vendorLeads.leadsPer1kViews || 0} / 1K views`);
+
+      renderBarList(document.getElementById('ov-vendor-bars'), [
+        { label: 'WhatsApp Senadda', icon: 'chat', count: overview.vendorLeads.whatsapp || 0, color: '#16a34a' },
+        { label: 'Instagram Senadda', icon: 'camera_alt', count: overview.vendorLeads.instagram || 0, color: '#db2777' },
+        { label: 'Website Senadda.id', icon: 'language', count: overview.vendorLeads.site || 0, color: '#0284c7' },
+        { label: 'Partner FG Logo', icon: 'camera', count: overview.vendorLeads.fgLogo || 0, color: '#7c3aed' }
+      ]);
+
+      const topVendorBox = document.getElementById('ov-top-vendor-slugs');
+      const topVendorWrap = document.getElementById('ov-top-vendor-slugs-wrap');
+      if (topVendorBox && topVendorWrap) {
+        topVendorBox.replaceChildren();
+        const list = overview.topVendorSlugs || [];
+        topVendorWrap.hidden = list.length === 0;
+        list.slice(0, 5).forEach((row) => {
+          const link = el('a', 'ov-vendor-slug-chip');
+          link.href = `/dashboard/${row.slug}`;
+          link.appendChild(el('span', '', row.slug));
+          link.appendChild(el('strong', '', `${numFmt.format(row.vendorClicks)}x`));
+          topVendorBox.appendChild(link);
+        });
+      }
+
+      renderDailyChart(overview.dailySeries || [], overview.days);
+      renderBarList(
+        document.getElementById('ov-interaction-bars'),
+        (overview.featureInteractions || []).slice(0, 8).map((item) => ({
+          label: item.label,
+          icon: item.icon,
+          count: item.count,
+          sub: `${item.percentOfViews}%`,
+          color: '#18181b'
+        }))
+      );
+      renderDeviceAndBrowsers(overview.deviceStats || {}, overview.browserStats || []);
+    }
+
+    async function loadOverview(daysValue) {
+      currentDays = String(daysValue);
+      dayButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-ov-days') === currentDays);
+      });
+
+      if (overviewCache[currentDays]) {
+        renderOverviewData(overviewCache[currentDays]);
+        return;
+      }
+
+      const syncStatus = document.getElementById('ov-sync-status');
+      if (syncStatus) {
+        syncStatus.replaceChildren(el('span', 'ov-sync-badge', 'Memuat data...'));
+      }
+
+      try {
+        const res = await fetch(`/api/analytics/overview?days=${encodeURIComponent(currentDays)}`, {
+          credentials: 'same-origin'
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        if (!payload?.overview) throw new Error('Invalid analytics response');
+        overviewCache[currentDays] = payload.overview;
+        renderOverviewData(payload.overview);
+      } catch (err) {
+        if (syncStatus) {
+          syncStatus.replaceChildren(el('span', 'ov-sync-badge ov-sync-badge--error', 'Gagal memuat analitik'));
+        }
+        const chartContainer = document.getElementById('ov-chart-container');
+        if (chartContainer) {
+          chartContainer.replaceChildren(el('div', 'ov-empty-inline', 'Terjadi kendala saat mengambil data analitik global.'));
+        }
+      }
+    }
+
+    collapseBtn?.addEventListener('click', () => {
+      const next = !isCollapsed;
+      setCollapseState(next);
+      if (!next && !overviewCache[currentDays]) {
+        loadOverview(currentDays);
+      }
+    });
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-ov-tab');
+        if (tab) switchTab(tab);
+      });
+    });
+
+    dayButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const days = btn.getAttribute('data-ov-days') || '30';
+        loadOverview(days);
+      });
+    });
+
+    lbButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-ov-lb');
+        lbButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        lbPanels.forEach((p) => {
+          p.hidden = p.getAttribute('data-ov-lb-panel') !== target;
+        });
+      });
+    });
+
+    quickJumpButtons.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const targetTab = btn.getAttribute('data-open-analytics-tab') || 'engagement';
+        if (isCollapsed) {
+          setCollapseState(false);
+          if (!overviewCache[currentDays]) loadOverview(currentDays);
+        }
+        switchTab(targetTab);
+        const section = document.getElementById('platform-analytics-detail');
+        if (section) {
+          e.preventDefault();
+          section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    setCollapseState(isCollapsed);
+    if (!isCollapsed && detailBody) {
+      loadOverview(currentDays);
+    }
   });
 </script>
+
+<style is:global lang="scss">
+  .ov-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ov-inline-link {
+    text-decoration: underline;
+    color: var(--admin-zinc-800);
+    font-weight: 500;
+  }
+
+  .ov-kpi-grid .metric-card__note {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  #platform-analytics-detail [hidden] {
+    display: none !important;
+  }
+
+  #platform-analytics-detail {
+    .shadcn-card__title {
+      flex-wrap: wrap;
+      row-gap: 6px;
+
+      .shadcn-badge {
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+    }
+
+    .ov-detail-card__header {
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+
+    .ov-collapse-btn {
+      flex-shrink: 0;
+    }
+
+    .ov-detail-body {
+      padding: 0;
+    }
+
+    .ov-control-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 24px;
+      background-color: var(--admin-zinc-50);
+      border-bottom: 1px solid var(--admin-border);
+    }
+
+    .ov-control-strip__right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ov-detail-content {
+      padding: 20px 24px 24px;
+    }
+
+    .ov-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      height: 36px;
+      background-color: var(--admin-zinc-200);
+      border-radius: var(--admin-radius-md);
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .ov-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--admin-zinc-600);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 4px 12px;
+      line-height: 1.4;
+      border-radius: var(--admin-radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+
+      &:hover {
+        color: var(--admin-zinc-950);
+      }
+
+      &.is-active {
+        background-color: #ffffff;
+        color: var(--admin-zinc-950);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
+    }
+
+    .ov-period-pills,
+    .ov-lb-switch {
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background-color: var(--admin-zinc-200);
+    }
+
+    .ov-sync-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 1px solid var(--admin-border);
+      color: var(--admin-zinc-700);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+
+      &--error {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #b91c1c;
+      }
+    }
+
+    .ov-inline-alert {
+      margin-bottom: 16px;
+    }
+
+    .ov-funnel-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .ov-funnel-step {
+      background: var(--admin-zinc-50);
+      border: 1px solid var(--admin-border);
+      border-radius: var(--admin-radius-md);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+
+      &__label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--admin-text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+      }
+
+      &__val {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--admin-zinc-950);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+      }
+
+      &__sub {
+        font-size: 11.5px;
+        color: var(--admin-text-muted);
+      }
+    }
+
+    .ov-two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+
+      &--wide-left {
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      }
+    }
+
+    .ov-subcard {
+      border: 1px solid var(--admin-border);
+      border-radius: var(--admin-radius-md);
+      padding: 18px 20px;
+      background: #ffffff;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+
+      &--highlight {
+        background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+      }
+
+      &__head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+
+      &__title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--admin-zinc-950);
+        margin: 0;
+      }
+
+      &__sub {
+        font-size: 12px;
+        color: var(--admin-text-muted);
+        margin: 2px 0 0;
+      }
+    }
+
+    .ov-chart-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ov-legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--admin-zinc-600);
+      font-weight: 500;
+
+      i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+      }
+    }
+
+    .ov-chart-wrap {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .ov-svg-chart {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .ov-chart-hit {
+      cursor: crosshair;
+    }
+
+    .ov-chart-tooltip {
+      margin-top: auto;
+      padding: 8px 10px;
+      border-radius: var(--admin-radius-sm);
+      background: var(--admin-zinc-50);
+      border: 1px solid var(--admin-border-subtle);
+      font-size: 11.5px;
+      color: var(--admin-zinc-700);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ov-lead-kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--admin-border-subtle);
+    }
+
+    .ov-mini-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--admin-text-muted);
+    }
+
+    .ov-lead-big {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--admin-zinc-950);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      margin-top: 2px;
+
+      &--muted {
+        color: var(--admin-zinc-600);
+      }
+    }
+
+    .ov-bar-list,
+    .ov-interaction-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .ov-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+
+      &__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12.5px;
+      }
+
+      &__label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--admin-zinc-800);
+        font-weight: 500;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      &__val {
+        color: var(--admin-zinc-950);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+    }
+
+    .ov-bar-icon {
+      font-size: 15px !important;
+      color: var(--admin-zinc-500);
+      flex-shrink: 0;
+    }
+
+    .ov-bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--admin-zinc-100);
+      overflow: hidden;
+    }
+
+    .ov-bar-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: var(--admin-zinc-900);
+      transition: width 0.25s ease;
+    }
+
+    .ov-top-vendors {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--admin-border-subtle);
+    }
+
+    .ov-vendor-slug-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ov-vendor-slug-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: var(--admin-zinc-100);
+      border: 1px solid var(--admin-border);
+      color: var(--admin-zinc-800);
+      font-size: 11.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+
+      &:hover {
+        background: var(--admin-zinc-200);
+        border-color: var(--admin-zinc-300);
+      }
+
+      strong {
+        color: var(--admin-zinc-950);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    .ov-device-bar,
+    .ov-stacked-bar {
+      width: 100%;
+      height: 10px;
+      border-radius: 9999px;
+      background: var(--admin-zinc-100);
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 12px;
+    }
+
+    .ov-device-seg,
+    .ov-stacked-seg {
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .ov-device-seg--mobile { background: #18181b; }
+    .ov-device-seg--desktop { background: #2563eb; }
+    .ov-device-seg--tablet { background: #f59e0b; }
+
+    .ov-stacked-seg--hadir { background: #10b981; }
+    .ov-stacked-seg--ragu { background: #f59e0b; }
+    .ov-stacked-seg--tidak { background: #ef4444; }
+
+    .ov-rsvp-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin-bottom: 14px;
+    }
+
+    .ov-rsvp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--admin-zinc-700);
+
+      strong {
+        color: var(--admin-zinc-950);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    .ov-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      display: inline-block;
+      flex-shrink: 0;
+
+      &--dark { background: #18181b; }
+      &--blue { background: #2563eb; }
+      &--amber { background: #f59e0b; }
+      &--hadir { background: #10b981; }
+      &--ragu { background: #f59e0b; }
+      &--tidak { background: #ef4444; }
+    }
+
+    .ov-browser-heading {
+      margin: 4px 0 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--admin-border-subtle);
+    }
+
+    .ov-browser-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ov-browser-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: var(--admin-radius-sm);
+      background: var(--admin-zinc-50);
+      border: 1px solid var(--admin-border);
+      font-size: 12px;
+      color: var(--admin-zinc-800);
+
+      strong {
+        color: var(--admin-zinc-950);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    .ov-insight-banner {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .ov-insight-item {
+      padding: 14px 16px;
+      border-radius: var(--admin-radius-md);
+      border: 1px solid var(--admin-border);
+      background: var(--admin-zinc-50);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+
+      strong {
+        font-size: 15px;
+        color: var(--admin-zinc-950);
+        text-transform: capitalize;
+      }
+
+      span:last-child {
+        font-size: 12px;
+        color: var(--admin-text-muted);
+      }
+    }
+
+    .ov-table-framed {
+      border: 1px solid var(--admin-border);
+      border-radius: var(--admin-radius-md);
+    }
+
+    .ov-mini-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--admin-border-subtle);
+    }
+
+    .ov-mini-box {
+      padding: 2px 4px;
+
+      span {
+        display: block;
+        font-size: 11px;
+        color: var(--admin-text-muted);
+      }
+
+      strong {
+        font-size: 15px;
+        color: var(--admin-zinc-950);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    .ov-health-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .ov-health-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--admin-radius-sm);
+      background: var(--admin-zinc-50);
+      border: 1px solid var(--admin-border);
+      font-size: 12px;
+      color: var(--admin-zinc-800);
+
+      strong {
+        color: var(--admin-zinc-950);
+        font-variant-numeric: tabular-nums;
+      }
+
+      &.is-zero {
+        opacity: 0.52;
+      }
+    }
+
+    .ov-compact-table {
+      min-width: 680px;
+
+      th.ov-num,
+      td.ov-num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      tbody td {
+        vertical-align: middle;
+        padding-top: 11px;
+        padding-bottom: 11px;
+      }
+    }
+
+    .ov-sub-num {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--admin-text-muted);
+      margin-top: 1px;
+    }
+
+    .ov-rank {
+      font-weight: 700;
+      color: var(--admin-zinc-500);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ov-mini-bar {
+      width: 68px;
+      height: 4px;
+      margin-left: auto;
+      margin-top: 4px;
+      background: var(--admin-zinc-100);
+      border-radius: 9999px;
+      overflow: hidden;
+
+      span {
+        display: block;
+        height: 100%;
+        background: var(--admin-zinc-900);
+        border-radius: 9999px;
+      }
+    }
+
+    .ov-skeleton,
+    .ov-empty-inline,
+    .ov-empty-td {
+      padding: 20px 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--admin-text-muted);
+    }
+  }
+
+  #invitations-table {
+    .ov-table-num {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--admin-zinc-900);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .ov-table-rsvp {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+
+    .ov-table-sub {
+      font-size: 11px;
+      color: var(--admin-text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    @media (min-width: 769px) {
+      th,
+      td {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      th:first-child,
+      td:first-child {
+        padding-left: 20px;
+      }
+
+      th:last-child,
+      td:last-child {
+        padding-right: 20px;
+      }
+
+      .col-slug {
+        min-width: 175px;
+      }
+
+      .col-actions {
+        .btn-shadcn--sm {
+          padding: 0 9px;
+          font-size: 12px;
+          gap: 5px;
+        }
+      }
+
+      .slug-badge__text,
+      .mode-badge,
+      .price-cell,
+      .date-cell {
+        white-space: nowrap;
+      }
+    }
+  }
+
+  @media (max-width: 1024px) {
+    #platform-analytics-detail {
+      .ov-funnel-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .ov-two-col,
+      .ov-two-col--wide-left {
+        grid-template-columns: 1fr;
+      }
+    }
+  }
+
+  @media (max-width: 640px) {
+    .ov-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+
+      .metric-card {
+        padding: 14px 14px;
+      }
+
+      .metric-card__label {
+        font-size: 12px;
+      }
+
+      .metric-card__value {
+        font-size: 19px;
+      }
+
+      .metric-card__note {
+        font-size: 11px;
+        -webkit-line-clamp: 2;
+      }
+    }
+
+    #platform-analytics-detail {
+      .ov-detail-card__header {
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .ov-control-strip {
+        padding: 10px 16px;
+        gap: 10px;
+      }
+
+      .ov-detail-content {
+        padding: 14px 16px 18px;
+      }
+
+      .ov-funnel-step {
+        padding: 10px 12px;
+      }
+
+      .ov-funnel-step__val {
+        font-size: 18px;
+      }
+
+      .ov-insight-banner {
+        grid-template-columns: 1fr;
+      }
+
+      .ov-health-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .ov-mini-metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+    }
+  }
+</style>
