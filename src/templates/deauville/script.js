@@ -819,6 +819,7 @@ function initDeauville() {
 
   if (!cover || !openBtn || (cover instanceof HTMLElement && cover.style.display === 'none')) {
     initSlideReveals();
+    playAutoplayVideos();
   }
 }
 

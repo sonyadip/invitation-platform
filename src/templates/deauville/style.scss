@@ -415,6 +415,7 @@ body.template-deauville {
 
   .invitation-main {
     position: relative;
+    z-index: 1;
     width: 480px;
     height: 100%;
     flex-shrink: 0;
@@ -536,6 +537,7 @@ body.template-deauville {
     display: flex;
     align-items: flex-end;
     justify-content: flex-start;
+    background: var(--dea-dark);
     color: #fff;
     isolation: isolate;
   }
@@ -1181,7 +1183,7 @@ body.template-deauville {
     padding: 72px 30px;
     background: linear-gradient(rgba(21, 21, 21, 0.68), rgba(21, 21, 21, 0.72)) center / cover;
     color: var(--dea-ink);
-    text-align: center;
+    text-align: left;
   }
 
   .rsvp-section {
@@ -1211,7 +1213,7 @@ body.template-deauville {
 
   .gift-header {
     margin-bottom: 32px;
-    text-align: center;
+    text-align: left;
   }
 
   .gift-section__title {
@@ -1222,13 +1224,13 @@ body.template-deauville {
     font-weight: 400;
     line-height: 0.98;
     letter-spacing: -1px;
-    text-align: center;
+    text-align: left;
     text-shadow: 3px 4px 8px rgba(0, 0, 0, 0.18);
   }
 
   .gift-section__desc {
     max-width: 620px;
-    margin: 12px auto 0;
+    margin: 12px 0 0;
     color: var(--dea-muted);
     font-size: 0.9em;
     font-weight: 300;
@@ -1242,7 +1244,7 @@ body.template-deauville {
     align-items: center;
     justify-content: center;
     min-height: 32px;
-    padding: 10px 22px;
+    padding: 14px 22px;
     border: 1px solid var(--dea-ink);
     border-radius: 999px;
     background: transparent;
@@ -1251,7 +1253,7 @@ body.template-deauville {
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 1.4px;
-    line-height: 1.15;
+    line-height: 1;
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
@@ -2006,6 +2008,68 @@ body.template-deauville {
 
     @media (max-height: 670px) {
       margin-top: 8px;
+    }
+  }
+
+  .deauville-bg-video {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 480px;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background: var(--dea-dark);
+
+    @media (min-width: 768px) and (max-width: 1023px) {
+      width: 50%;
+    }
+
+    @media (max-width: 767px) {
+      left: 0;
+      width: 100%;
+    }
+  }
+
+  .deauville-bg-video__poster,
+  .deauville-bg-video__media,
+  .deauville-bg-video__yt {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .deauville-bg-video__scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(24, 24, 24, 0.5);
+    pointer-events: none;
+  }
+
+  .invitation-root.has-bg-video {
+    .hero-section,
+    .event-section,
+    .gallery-section,
+    .rsvp-section,
+    .gift-section {
+      background: transparent !important;
+      background-image: none !important;
+    }
+
+    .hero-section::after,
+    .event-section::before,
+    .gallery-section::before,
+    .rsvp-section::before,
+    .gift-section::before {
+      content: none;
+    }
+
+    .wishes-list {
+      background: rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(6px);
     }
   }
 }

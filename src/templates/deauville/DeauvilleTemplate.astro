@@ -118,6 +118,7 @@ const featureSlides = (customFeatureSlides.length > 0 ? customFeatureSlides : de
 );
 const resolvedHeroVideo = resolveEffectiveHeroVideo(sections, themeAssets);
 const heroVideo = resolvedHeroVideo ? toCdnUrl(resolvedHeroVideo) : "";
+const hasBgVideo = Boolean(heroVideo);
 const videoUrl =
   themeAssets.videoUrl ||
   (isPreview ? "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm" : undefined);
@@ -339,16 +340,16 @@ const activeGifts =
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 100vw;
-      height: 56.25vw;
-      min-height: 100vh;
+      width: max(100%, 177.78vh);
+      height: max(100%, 56.25vw);
+      min-height: 100%;
       min-width: 177.77vh;
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
   </style>
 
-  <div class="invitation-root" data-template-root data-lenis-prevent>
+  <div class={`invitation-root${hasBgVideo ? " has-bg-video" : ""}`} data-template-root data-lenis-prevent>
     {sections.introAnimation !== false && (
       <ClassicIntro
         groomName={wedding.groom_name}
@@ -407,38 +408,41 @@ const activeGifts =
         </aside>
       </div>
 
+      {hasBgVideo && (
+        <div class="deauville-bg-video" aria-hidden="true">
+          {videoPoster && (
+            <SmartImage
+              class="deauville-bg-video__poster"
+              src={videoPoster}
+              alt=""
+              loading="eager"
+              fetchpriority="high"
+            />
+          )}
+          {youtubeId ? (
+            <div class="yt-bg-container deauville-bg-video__yt" data-yt-bg={youtubeId} data-template-autoplay></div>
+          ) : (
+            <video
+              class="deauville-bg-video__media"
+              preload="metadata"
+              src={heroVideo}
+              poster={typeof videoPoster === 'string' ? videoPoster : (videoPoster as any)?.src}
+              loop
+              muted
+              playsinline
+              data-template-autoplay
+            ></video>
+          )}
+          <div class="deauville-bg-video__scrim"></div>
+        </div>
+      )}
+
       <main class="invitation-main" data-vertical-track data-lenis-prevent>
 
         <section class="hero-section snap-section">
-          <div class="template-slider" data-template-slider>
-            {
-              heroVideo ? (
-                <div class="template-slide is-active" style="overflow: hidden;">
-                  {videoPoster && (
-                    <SmartImage
-                      src={videoPoster}
-                      alt=""
-                      loading="eager"
-                      fetchpriority="high"
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;"
-                    />
-                  )}
-                  {youtubeId ? (
-                    <div class="yt-bg-container" data-yt-bg={youtubeId} data-template-autoplay style="position: absolute; inset: 0; width: 100%; height: 100%;"></div>
-                  ) : (
-                    <video
-                      preload="metadata"
-                      src={heroVideo}
-                      poster={typeof videoPoster === 'string' ? videoPoster : (videoPoster as any)?.src}
-                      loop
-                      muted
-                      playsinline
-                      data-template-autoplay
-                      style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;"
-                    ></video>
-                  )}
-                </div>
-              ) : (
+          {!hasBgVideo && (
+            <div class="template-slider" data-template-slider>
+              {
                 heroSlides.map((slide, index) => (
                   <SmartImage
                     class={`template-slide ${index === 0 ? "is-active" : ""}`}
@@ -447,9 +451,9 @@ const activeGifts =
                     aria-hidden="true"
                   />
                 ))
-              )
-            }
-          </div>
+              }
+            </div>
+          )}
           <div class="hero-section__names" data-opening-animate>
             <h2 class="deauville-name--glasvia">{wedding.groom_name}</h2>
             <h2 class="deauville-name--letterx">{wedding.bride_name}</h2>
@@ -586,7 +590,7 @@ const activeGifts =
             <section
               class="event-section snap-section"
               id="event"
-              style={eventImage ? `background-image: none, url('${typeof eventImage === 'string' ? eventImage : eventImage.src}'); background-size: cover; background-position: center;` : undefined}
+              style={!hasBgVideo && eventImage ? `background-image: none, url('${typeof eventImage === 'string' ? eventImage : eventImage.src}'); background-size: cover; background-position: center;` : undefined}
             >
               <header data-animate>
                 <div class="event-section__title">
@@ -613,7 +617,9 @@ const activeGifts =
                         {event.venue_name}
                       </strong>
                     )}
-                    <p class="event-card__address">{event.venue_address}</p>
+                    {event.venue_address && event.venue_address.trim() !== "" && (
+                      <p class="event-card__address">{event.venue_address}</p>
+                    )}
                     <a
                       class="event-card__map-btn"
                       href={event.maps_url}
@@ -663,7 +669,7 @@ const activeGifts =
             <section
               class="gallery-section snap-section"
               id="gallery"
-              style={galleryBgImage ? `background-image: none, url('${typeof galleryBgImage === 'string' ? galleryBgImage : galleryBgImage.src}'); background-size: cover; background-position: center;` : undefined}
+              style={!hasBgVideo && galleryBgImage ? `background-image: none, url('${typeof galleryBgImage === 'string' ? galleryBgImage : galleryBgImage.src}'); background-size: cover; background-position: center;` : undefined}
             >
               <h3 class="gallery-section__title" data-animate>
                 Our Gallery
@@ -769,7 +775,7 @@ const activeGifts =
               class="rsvp-section snap-section"
               id="ucapan"
               data-rsvp-section
-              style={rsvpImage ? `background-image: none, url('${typeof rsvpImage === 'string' ? rsvpImage : rsvpImage.src}'); background-size: cover; background-position: center;` : undefined}
+              style={!hasBgVideo && rsvpImage ? `background-image: none, url('${typeof rsvpImage === 'string' ? rsvpImage : rsvpImage.src}'); background-size: cover; background-position: center;` : undefined}
             >
               <h3 data-animate>RSVP &amp; Wishes</h3>
               <p data-animate>{text.rsvpDescription}</p>
@@ -904,7 +910,7 @@ const activeGifts =
             <section
               class="gift-section snap-section"
               data-gift-section
-              style={giftImage ? `background-image: none, url('${typeof giftImage === 'string' ? giftImage : giftImage.src}'); background-size: cover; background-position: center;` : undefined}
+              style={!hasBgVideo && giftImage ? `background-image: none, url('${typeof giftImage === 'string' ? giftImage : giftImage.src}'); background-size: cover; background-position: center;` : undefined}
             >
               <div class="gift-container">
                 <div class="gift-header" data-animate>
@@ -912,7 +918,19 @@ const activeGifts =
                   <p class="gift-section__desc">{text.giftDescription}</p>
                 </div>
 
-                <GiftGrid gifts={activeGifts} />
+                <button
+                  class="gift-toggle-btn"
+                  data-gift-toggle
+                  data-show-text="Lihat Rekening"
+                  data-hide-text="Sembunyikan Rekening"
+                  data-animate
+                  type="button"
+                  aria-expanded="false"
+                >
+                  Lihat Rekening
+                </button>
+
+                <GiftGrid gifts={activeGifts} hidden />
               </div>
             </section>
           )
