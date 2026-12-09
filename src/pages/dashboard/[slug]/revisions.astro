@@ -23,6 +23,7 @@ if (!slug) {
 
 const detail = await getSlugReportDetail(slug, new Date(), {
   includeAnalytics: false,
+  includeViewCount: false,
   includeRsvps: false,
   includeSentInvitations: false
 });

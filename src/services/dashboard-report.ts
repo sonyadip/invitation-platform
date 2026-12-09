@@ -7,9 +7,11 @@ import {
   getEventSessionLabels,
   isMissingColumnError,
   isMissingRelationError,
+  isMissingRpcError,
   normalizeEventGroup,
   normalizeGuestNameKey
 } from '../utils/template-helpers';
+import { fetchWeddingViewCountsMap } from './analytics-api';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
 
 export interface SlugReport {
@@ -408,14 +410,22 @@ async function fetchDashboardAcquisitionExtras(): Promise<{
 export async function getDashboardReport(now = new Date()): Promise<DashboardReport> {
   const [
     { rows: weddings, schemaMissingPurchasePrice, schemaMissingAcquisition: schemaMissingAcqCols },
+    adminSupabase
+  ] = await Promise.all([
+    fetchDashboardWeddings(),
+    getSupabaseAdmin()
+  ]);
+
+  const weddingIds = weddings.map((w: any) => w.id).filter(Boolean);
+
+  const [
     settingsData,
     domainsData,
-    viewsData,
+    viewCountsByWedding,
     rsvpsData,
     platformSettings,
     acquisitionExtras
   ] = await Promise.all([
-    fetchDashboardWeddings(),
     fetchDashboardSettingsRows(),
     fetchAllRows((from, to) =>
       (supabase
@@ -424,12 +434,7 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
         .eq('status', 'active')
         .range(from, to) as any)
     ),
-    fetchAllRows((from, to) =>
-      (supabase
-        .from('invitation_views')
-        .select('wedding_id')
-        .range(from, to) as any)
-    ),
+    fetchWeddingViewCountsMap(adminSupabase, weddingIds),
     fetchAllRows((from, to) =>
       (supabase
         .from('rsvps')
@@ -462,8 +467,8 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
     return next;
   };
 
-  for (const view of viewsData) {
-    bucketFor((view as any).wedding_id).views += 1;
+  for (const [weddingId, count] of viewCountsByWedding.entries()) {
+    bucketFor(weddingId).views = count;
   }
 
   for (const rsvp of rsvpsData) {
@@ -599,6 +604,7 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
 
 export interface SlugReportDetailOptions {
   includeAnalytics?: boolean;
+  includeViewCount?: boolean;
   includeRsvps?: boolean;
   includeSentInvitations?: boolean;
 }
@@ -610,6 +616,7 @@ export async function getSlugReportDetail(
 ): Promise<SlugReportDetail | null> {
   const {
     includeAnalytics = true,
+    includeViewCount = true,
     includeRsvps = true,
     includeSentInvitations = true
   } = options;
@@ -624,7 +631,7 @@ export async function getSlugReportDetail(
   if (weddingError) throw weddingError;
   if (!wedding) return null;
 
-  const needsAdmin = includeAnalytics || includeSentInvitations;
+  const needsAdmin = includeAnalytics || includeViewCount || includeSentInvitations;
   const adminSupabase = needsAdmin ? await getSupabaseAdmin() : null;
 
   let schemaMissingGuestEvents = false;
@@ -742,11 +749,70 @@ export async function getSlugReportDetail(
 
   const emptyCountRes = { data: [] as any[], count: 0 };
 
+  const fetchBreakdownOrFallback = async (): Promise<{
+    rpcBreakdown: any | null;
+    trackedEvents: any[];
+    totalEventsCount: number;
+    viewsBreakdown: any[];
+    headViewCount: number | null;
+  }> => {
+    if (!adminSupabase) {
+      return { rpcBreakdown: null, trackedEvents: [], totalEventsCount: 0, viewsBreakdown: [], headViewCount: null };
+    }
+
+    if (!includeAnalytics) {
+      if (!includeViewCount) {
+        return { rpcBreakdown: null, trackedEvents: [], totalEventsCount: 0, viewsBreakdown: [], headViewCount: 0 };
+      }
+      const { count } = await adminSupabase
+        .from('invitation_views')
+        .select('id', { count: 'exact', head: true })
+        .eq('wedding_id', wedding.id);
+      return { rpcBreakdown: null, trackedEvents: [], totalEventsCount: 0, viewsBreakdown: [], headViewCount: Number(count || 0) };
+    }
+
+    const { data: rpcData, error: rpcErr } = await adminSupabase.rpc('get_wedding_analytics_breakdown', {
+      p_wedding_id: wedding.id
+    });
+    if (!rpcErr && rpcData && typeof rpcData === 'object') {
+      return {
+        rpcBreakdown: rpcData,
+        trackedEvents: [],
+        totalEventsCount: Number((rpcData as any).totalEvents || 0),
+        viewsBreakdown: [],
+        headViewCount: Number((rpcData as any).totalViews || 0)
+      };
+    }
+    if (rpcErr && !isMissingRpcError(rpcErr, ['get_wedding_analytics_breakdown'])) {
+      console.warn('[DashboardReport] get_wedding_analytics_breakdown warning:', rpcErr.message);
+    }
+
+    const [evRes, vwRes] = await Promise.all([
+      adminSupabase
+        .from('invitation_events')
+        .select('event_type', { count: 'exact' })
+        .eq('wedding_id', wedding.id)
+        .limit(5000),
+      adminSupabase
+        .from('invitation_views')
+        .select('device_type, browser')
+        .eq('wedding_id', wedding.id)
+        .limit(5000)
+    ]);
+
+    return {
+      rpcBreakdown: null,
+      trackedEvents: evRes.data || [],
+      totalEventsCount: evRes.count ?? (evRes.data || []).length,
+      viewsBreakdown: vwRes.data || [],
+      headViewCount: null
+    };
+  };
+
   const [
     viewsRes,
     sentGuestsResult,
-    trackedEventsRes,
-    viewsBreakdownRes
+    analyticsAgg
   ] = await Promise.all([
     includeAnalytics && adminSupabase
       ? adminSupabase
@@ -757,20 +823,7 @@ export async function getSlugReportDetail(
           .limit(10)
       : Promise.resolve(emptyCountRes),
     fetchAllSentGuests(),
-    includeAnalytics && adminSupabase
-      ? adminSupabase
-          .from('invitation_events')
-          .select('event_type', { count: 'exact' })
-          .eq('wedding_id', wedding.id)
-          .limit(5000)
-      : Promise.resolve(emptyCountRes),
-    includeAnalytics && adminSupabase
-      ? adminSupabase
-          .from('invitation_views')
-          .select('device_type, browser')
-          .eq('wedding_id', wedding.id)
-          .limit(5000)
-      : Promise.resolve({ data: [] as any[] })
+    fetchBreakdownOrFallback()
   ]);
 
   if (sentGuestsResult.missingEventCols) {
@@ -779,10 +832,11 @@ export async function getSlugReportDetail(
 
   const recentViews = viewsRes.data || [];
   const rawGuests: any[] = sentGuestsResult.data || [];
-  const totalViewsCount = viewsRes.count ?? recentViews.length;
-  const trackedEvents = trackedEventsRes.data || [];
-  const totalEventsCount = trackedEventsRes.count ?? trackedEvents.length;
-  const viewsBreakdown = viewsBreakdownRes.data || [];
+  const totalViewsCount = analyticsAgg.headViewCount ?? viewsRes.count ?? recentViews.length;
+  const totalEventsCount = analyticsAgg.totalEventsCount;
+  const rpcBreakdown = analyticsAgg.rpcBreakdown;
+  const trackedEvents = analyticsAgg.trackedEvents;
+  const viewsBreakdown = analyticsAgg.viewsBreakdown;
 
   if (settingsRes.error) throw settingsRes.error;
   if (domainsRes.error) throw domainsRes.error;
@@ -830,53 +884,64 @@ export async function getSlugReportDetail(
     createdAt: v.created_at
   }));
 
-  let openCoverCount = 0;
-  let clickMapsCount = 0;
-  let clickCalendarCount = 0;
-  let copyGiftCount = 0;
-  let playMusicCount = 0;
-  let pauseMusicCount = 0;
-  let playVideoCount = 0;
-  let viewGalleryCount = 0;
-  let clickRsvpCount = 0;
-  let clickWishesCount = 0;
-  let clickParticipantCount = 0;
-  let clickCoupleInstagramCount = 0;
-  let clickVendorWhatsAppCount = 0;
-  let clickVendorInstagramCount = 0;
-  let clickVendorSiteCount = 0;
+  const evCounts = (rpcBreakdown?.events && typeof rpcBreakdown.events === 'object') ? rpcBreakdown.events : null;
 
-  for (const ev of trackedEvents) {
-    if (ev.event_type === 'open_cover') openCoverCount++;
-    else if (ev.event_type === 'click_maps') clickMapsCount++;
-    else if (ev.event_type === 'click_calendar') clickCalendarCount++;
-    else if (ev.event_type === 'copy_gift') copyGiftCount++;
-    else if (ev.event_type === 'play_music') playMusicCount++;
-    else if (ev.event_type === 'pause_music') pauseMusicCount++;
-    else if (ev.event_type === 'play_video') playVideoCount++;
-    else if (ev.event_type === 'view_gallery') viewGalleryCount++;
-    else if (ev.event_type === 'click_rsvp') clickRsvpCount++;
-    else if (ev.event_type === 'click_wishes') clickWishesCount++;
-    else if (ev.event_type === 'click_participant') clickParticipantCount++;
-    else if (ev.event_type === 'click_couple_instagram') clickCoupleInstagramCount++;
-    else if (ev.event_type === 'click_vendor_whatsapp') clickVendorWhatsAppCount++;
-    else if (ev.event_type === 'click_vendor_instagram') clickVendorInstagramCount++;
-    else if (ev.event_type === 'click_vendor_site') clickVendorSiteCount++;
+  let openCoverCount = Number(evCounts?.open_cover || 0);
+  let clickMapsCount = Number(evCounts?.click_maps || 0);
+  let clickCalendarCount = Number(evCounts?.click_calendar || 0);
+  let copyGiftCount = Number(evCounts?.copy_gift || 0);
+  let playMusicCount = Number(evCounts?.play_music || 0);
+  let pauseMusicCount = Number(evCounts?.pause_music || 0);
+  let playVideoCount = Number(evCounts?.play_video || 0);
+  let viewGalleryCount = Number(evCounts?.view_gallery || 0);
+  let clickRsvpCount = Number(evCounts?.click_rsvp || 0);
+  let clickWishesCount = Number(evCounts?.click_wishes || 0);
+  let clickParticipantCount = Number(evCounts?.click_participant || 0);
+  let clickCoupleInstagramCount = Number(evCounts?.click_couple_instagram || 0);
+  let clickVendorWhatsAppCount = Number(evCounts?.click_vendor_whatsapp || 0);
+  let clickVendorInstagramCount = Number(evCounts?.click_vendor_instagram || 0);
+  let clickVendorSiteCount = Number(evCounts?.click_vendor_site || 0);
+
+  if (!evCounts) {
+    for (const ev of trackedEvents) {
+      if (ev.event_type === 'open_cover') openCoverCount++;
+      else if (ev.event_type === 'click_maps') clickMapsCount++;
+      else if (ev.event_type === 'click_calendar') clickCalendarCount++;
+      else if (ev.event_type === 'copy_gift') copyGiftCount++;
+      else if (ev.event_type === 'play_music') playMusicCount++;
+      else if (ev.event_type === 'pause_music') pauseMusicCount++;
+      else if (ev.event_type === 'play_video') playVideoCount++;
+      else if (ev.event_type === 'view_gallery') viewGalleryCount++;
+      else if (ev.event_type === 'click_rsvp') clickRsvpCount++;
+      else if (ev.event_type === 'click_wishes') clickWishesCount++;
+      else if (ev.event_type === 'click_participant') clickParticipantCount++;
+      else if (ev.event_type === 'click_couple_instagram') clickCoupleInstagramCount++;
+      else if (ev.event_type === 'click_vendor_whatsapp') clickVendorWhatsAppCount++;
+      else if (ev.event_type === 'click_vendor_instagram') clickVendorInstagramCount++;
+      else if (ev.event_type === 'click_vendor_site') clickVendorSiteCount++;
+    }
   }
 
-  let mobileCount = 0;
-  let desktopCount = 0;
-  let tabletCount = 0;
+  let mobileCount = Number(rpcBreakdown?.devices?.mobile || 0);
+  let desktopCount = Number(rpcBreakdown?.devices?.desktop || 0);
+  let tabletCount = Number(rpcBreakdown?.devices?.tablet || 0);
   const browserMap = new Map<string, number>();
 
-  for (const v of viewsBreakdown) {
-    const dt = (v.device_type || 'mobile').toLowerCase();
-    if (dt === 'desktop') desktopCount++;
-    else if (dt === 'tablet') tabletCount++;
-    else mobileCount++;
+  if (rpcBreakdown?.browsers && typeof rpcBreakdown.browsers === 'object') {
+    for (const [b, cnt] of Object.entries(rpcBreakdown.browsers)) {
+      const label = b && b !== 'Other' ? b : 'Other';
+      browserMap.set(label, (browserMap.get(label) || 0) + Number(cnt || 0));
+    }
+  } else {
+    for (const v of viewsBreakdown) {
+      const dt = (v.device_type || 'mobile').toLowerCase();
+      if (dt === 'desktop') desktopCount++;
+      else if (dt === 'tablet') tabletCount++;
+      else mobileCount++;
 
-    const b = (v.browser && v.browser !== 'Other' ? v.browser : null) || 'Other';
-    browserMap.set(b, (browserMap.get(b) || 0) + 1);
+      const b = (v.browser && v.browser !== 'Other' ? v.browser : null) || 'Other';
+      browserMap.set(b, (browserMap.get(b) || 0) + 1);
+    }
   }
 
   const deviceStats = {

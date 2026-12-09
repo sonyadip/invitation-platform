@@ -95,9 +95,8 @@ export function initAutomaticInteractionTracking() {
   if (!weddingId || isNonLiveInvitationId(weddingId)) return;
 
   let coverOpenedTracked = false;
-  let galleryClickCount = 0;
+  const seenGallerySrcs = new Set<string>();
   let lastGalleryTrackTime = 0;
-  let lastVideoTrackTime = 0;
   let lastRsvpTrackTime = 0;
   let lastWishTrackTime = 0;
 
@@ -174,15 +173,16 @@ export function initAutomaticInteractionTracking() {
     const galleryEl = target.closest(
       '.gallery-item, [data-gallery-img], .gallery-card, .gallery-img, a[href*="gallery" i], a[href*="galeri" i], [data-nav*="gallery" i], [data-nav*="galeri" i]'
     );
-    if (galleryEl && !target.closest('[data-fancybox], .fancybox__container, .f-button, .f-thumbs__slide')) {
+    if (galleryEl && !target.closest('[data-fancybox], .fancybox__container, .f-button, .f-thumbs__slide') && !galleryEl.matches('[data-fancybox]') && !galleryEl.querySelector('[data-fancybox]')) {
       const now = Date.now();
-      if (now - lastGalleryTrackTime > 400) {
+      const img = galleryEl.querySelector('img') || (galleryEl.tagName === 'IMG' ? galleryEl : null);
+      const imgSrc = ((img as HTMLImageElement)?.src || galleryEl.getAttribute('href') || galleryEl.getAttribute('data-src') || '').slice(0, 150);
+      const isDuplicateSrc = Boolean(imgSrc && seenGallerySrcs.has(imgSrc));
+      if (!isDuplicateSrc && now - lastGalleryTrackTime > 1500) {
         lastGalleryTrackTime = now;
-        galleryClickCount++;
-        const img = galleryEl.querySelector('img') || (galleryEl.tagName === 'IMG' ? galleryEl : null);
-        const imgSrc = (img as HTMLImageElement)?.src || galleryEl.getAttribute('href') || galleryEl.getAttribute('data-src') || '';
+        if (imgSrc) seenGallerySrcs.add(imgSrc);
         sendAnalyticsEvent('view_gallery', {
-          metadata: { src: imgSrc.slice(0, 150) }
+          metadata: { src: imgSrc }
         });
       }
       return;
@@ -226,7 +226,7 @@ export function initAutomaticInteractionTracking() {
 
     if (isRsvpAction) {
       const now = Date.now();
-      if (now - lastRsvpTrackTime > 400) {
+      if (now - lastRsvpTrackTime > 30000) {
         lastRsvpTrackTime = now;
         sendAnalyticsEvent('click_rsvp');
       }
@@ -250,7 +250,7 @@ export function initAutomaticInteractionTracking() {
 
     if (isWishAction) {
       const now = Date.now();
-      if (now - lastWishTrackTime > 300) {
+      if (now - lastWishTrackTime > 5000) {
         lastWishTrackTime = now;
         sendAnalyticsEvent('click_wishes');
       }

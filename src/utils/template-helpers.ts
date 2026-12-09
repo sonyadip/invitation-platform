@@ -592,6 +592,20 @@ export function isMissingRelationError(error: any, tableNames: string[]): boolea
   return tableNames.some((table) => msg.includes(table.toLowerCase()));
 }
 
+export function isMissingRpcError(error: any, fnNames: string[]): boolean {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  if (
+    code !== '42883' &&
+    code !== 'PGRST202' &&
+    !msg.includes('could not find the function') &&
+    !msg.includes('does not exist')
+  ) {
+    return false;
+  }
+  return fnNames.some((fn) => msg.includes(fn.toLowerCase()));
+}
+
 export interface GuestEventOption {
   value: GuestEventGroup;
   code: string;

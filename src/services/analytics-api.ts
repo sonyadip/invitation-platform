@@ -1,7 +1,18 @@
 import type { AstroCookies } from 'astro';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseAdmin } from '../lib/supabase-admin';
 import { jsonResponse } from '../utils/http';
 import { getSessionFromCookies, type SessionPayload } from '../utils/session';
+import { isMissingRpcError } from '../utils/template-helpers';
+
+export const VENDOR_ANALYTICS_EVENT_TYPES = [
+  'click_vendor_whatsapp',
+  'click_vendor_instagram',
+  'click_vendor_site',
+  'click_fg_logo'
+] as const;
+
+export const VENDOR_EVENT_TYPE_SET = new Set<string>(VENDOR_ANALYTICS_EVENT_TYPES);
 
 export interface AnalyticsEventMeta {
   label: string;
@@ -83,6 +94,18 @@ export async function resolveAnalyticsAuth(
   return { adminSupabase, weddingId, weddingSlug };
 }
 
+export function getAnalyticsSinceIso(timeRange: string, nowMs = Date.now()): string | null {
+  if (!timeRange || timeRange === 'all') return null;
+  if (timeRange === '24h') return new Date(nowMs - 24 * 3600 * 1000).toISOString();
+  if (timeRange === '7d') return new Date(nowMs - 7 * 24 * 3600 * 1000).toISOString();
+  if (timeRange === '30d') return new Date(nowMs - 30 * 24 * 3600 * 1000).toISOString();
+  if (timeRange === 'today') {
+    const nowWitaDate = new Date(nowMs + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    return new Date(`${nowWitaDate}T00:00:00.000+08:00`).toISOString();
+  }
+  return null;
+}
+
 export function isWithinAnalyticsTimeRange(createdAtStr: string, timeRange: string, nowMs: number): boolean {
   if (timeRange === 'all' || !createdAtStr) return true;
   const itemTime = new Date(createdAtStr).getTime();
@@ -95,4 +118,113 @@ export function isWithinAnalyticsTimeRange(createdAtStr: string, timeRange: stri
     return itemWita === nowWita;
   }
   return true;
+}
+
+async function countInChunks(
+  weddingIds: string[],
+  countOne: (weddingId: string) => Promise<number>,
+  chunkSize = 6
+): Promise<Map<string, number>> {
+  const result = new Map<string, number>();
+  for (let i = 0; i < weddingIds.length; i += chunkSize) {
+    const chunk = weddingIds.slice(i, i + chunkSize);
+    const entries = await Promise.all(
+      chunk.map(async (id) => [id, await countOne(id)] as const)
+    );
+    for (const [id, count] of entries) {
+      if (count > 0) result.set(id, count);
+    }
+  }
+  return result;
+}
+
+/**
+ * Counts `invitation_views` per wedding using server-side RPC aggregation,
+ * falling back to zero-body `HEAD` exact counts if the RPC migration is not yet applied.
+ */
+export async function fetchWeddingViewCountsMap(
+  adminSupabase: SupabaseClient<any>,
+  weddingIds: string[],
+  options: { startIso?: string | null; endIso?: string | null } = {}
+): Promise<Map<string, number>> {
+  const uniqueIds = Array.from(new Set(weddingIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return new Map();
+
+  const { data, error } = await adminSupabase.rpc('get_wedding_view_counts', {
+    p_wedding_ids: uniqueIds,
+    p_start: options.startIso || null,
+    p_end: options.endIso || null
+  });
+
+  if (!error && Array.isArray(data)) {
+    const map = new Map<string, number>();
+    for (const row of data as any[]) {
+      if (row?.wedding_id) {
+        map.set(String(row.wedding_id), Number(row.view_count || 0));
+      }
+    }
+    return map;
+  }
+
+  if (error && !isMissingRpcError(error, ['get_wedding_view_counts'])) {
+    console.warn('[Analytics] get_wedding_view_counts RPC warning, using head counts:', error.message);
+  }
+
+  return countInChunks(uniqueIds, async (weddingId) => {
+    let q = adminSupabase
+      .from('invitation_views')
+      .select('id', { count: 'exact', head: true })
+      .eq('wedding_id', weddingId);
+    if (options.startIso) q = q.gte('created_at', options.startIso);
+    if (options.endIso) q = q.lte('created_at', options.endIso);
+    const { count } = await q;
+    return Number(count || 0);
+  });
+}
+
+/**
+ * Counts a specific `event_type` per wedding using server-side RPC aggregation,
+ * falling back to zero-body `HEAD` exact counts if the RPC migration is not yet applied.
+ */
+export async function fetchWeddingEventCountsMap(
+  adminSupabase: SupabaseClient<any>,
+  weddingIds: string[],
+  eventType: string,
+  options: { startIso?: string | null; endIso?: string | null } = {}
+): Promise<Map<string, number>> {
+  const uniqueIds = Array.from(new Set(weddingIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return new Map();
+
+  const { data, error } = await adminSupabase.rpc('get_wedding_event_counts', {
+    p_wedding_ids: uniqueIds,
+    p_event_type: eventType,
+    p_start: options.startIso || null,
+    p_end: options.endIso || null
+  });
+
+  if (!error && Array.isArray(data)) {
+    const map = new Map<string, number>();
+    for (const row of data as any[]) {
+      if (row?.wedding_id) {
+        map.set(String(row.wedding_id), Number(row.event_count || 0));
+      }
+    }
+    return map;
+  }
+
+  if (error && !isMissingRpcError(error, ['get_wedding_event_counts'])) {
+    console.warn('[Analytics] get_wedding_event_counts RPC warning, using head counts:', error.message);
+  }
+
+  return countInChunks(uniqueIds, async (weddingId) => {
+    let q = adminSupabase
+      .from('invitation_events')
+      .select('id', { count: 'exact', head: true })
+      .eq('wedding_id', weddingId)
+      .eq('event_type', eventType);
+    if (options.startIso) q = q.gte('created_at', options.startIso);
+    if (options.endIso) q = q.lte('created_at', options.endIso);
+    const { count } = await q;
+    return Number(count || 0);
+  });
 }

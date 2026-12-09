@@ -4,6 +4,18 @@ export interface ParsedUserAgent {
   browser: string;
 }
 
+const PREVIEW_BOT_UA_RE =
+  /(?:^|\s)whatsapp\/|facebookexternalhit|meta-externalagent|facebot|telegrambot|twitterbot|slackbot|discordbot|linkedinbot|line-poker|googlebot|bingbot|applebot|petalbot|yandexbot|baiduspider|bytespider|duckduckbot|semrushbot|ahrefsbot|mj12bot|gptbot|claudebot/i;
+
+/**
+ * Returns true for link-preview crawlers (WhatsApp, Meta, Telegram, search bots)
+ * while preserving real in-app WebViews (which include Mozilla/5.0 without crawler tokens).
+ */
+export function isPreviewBotUserAgent(uaString: string | null | undefined): boolean {
+  if (!uaString || typeof uaString !== 'string') return false;
+  return PREVIEW_BOT_UA_RE.test(uaString);
+}
+
 export function parseUserAgent(uaString: string | null | undefined): ParsedUserAgent {
   if (!uaString || typeof uaString !== 'string') {
     return {

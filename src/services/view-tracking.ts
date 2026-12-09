@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseAdmin } from '../lib/supabase-admin';
 import type { InvitationSettings, WeddingStatus } from '../types';
 import { hashPasswordSHA256 } from '../utils/security';
-import { isLiveTrackingEnvironment } from '../utils/analytics';
+import { isLiveTrackingEnvironment, isPreviewBotUserAgent } from '../utils/analytics';
 
 interface TrackInvitationViewInput {
   weddingId: string;
@@ -43,7 +43,8 @@ export function shouldTrackInvitationView(
   isMaintenance: boolean,
   isPasswordLocked: boolean,
   urlOrHostname?: URL | string,
-  isExpired = false
+  isExpired = false,
+  userAgent?: string | null
 ): boolean {
   const isLive = isLiveTrackingEnvironment(
     typeof urlOrHostname === 'string'
@@ -53,6 +54,7 @@ export function shouldTrackInvitationView(
 
   return (
     isLive &&
+    !isPreviewBotUserAgent(userAgent) &&
     Boolean(settings.view_counter_enabled) &&
     !isMaintenance &&
     !isExpired &&
@@ -226,7 +228,7 @@ export async function trackInvitationView({
   now = new Date()
 }: TrackInvitationViewInput): Promise<void> {
   try {
-    if (!isLiveTrackingEnvironment(hostname)) {
+    if (!isLiveTrackingEnvironment(hostname) || isPreviewBotUserAgent(userAgent)) {
       return;
     }
     const todayStr = now.toISOString().slice(0, 10);

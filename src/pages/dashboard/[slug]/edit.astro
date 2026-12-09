@@ -40,6 +40,7 @@ const toLocalInput = (value: string | null) => {
 let detail = slug
   ? await getSlugReportDetail(slug, new Date(), {
       includeAnalytics: false,
+      includeViewCount: false,
       includeRsvps: false,
       includeSentInvitations: false
     })

@@ -45,6 +45,16 @@ export interface PlatformSettings {
 }
 
 const TABLE = 'platform_settings';
+const SETTINGS_CACHE_TTL_MS = 60_000;
+
+let cachedPlatformSettings: PlatformSettings | null = null;
+let cachedPlatformSettingsAt = 0;
+
+/** Clears the in-memory `platform_settings` cache (used after writes and in self-checks). */
+export function invalidatePlatformSettingsCache(): void {
+  cachedPlatformSettings = null;
+  cachedPlatformSettingsAt = 0;
+}
 
 const defaults: PlatformSettings = {
   site_name: 'Senadda',
@@ -131,6 +141,11 @@ export function getTemplateHalfPrice(template?: string | null, cards?: TemplateC
  * Always returns a valid object — falls back to defaults if table is empty.
  */
 export async function getPlatformSettings(): Promise<PlatformSettings> {
+  const now = Date.now();
+  if (cachedPlatformSettings && now - cachedPlatformSettingsAt < SETTINGS_CACHE_TTL_MS) {
+    return cachedPlatformSettings;
+  }
+
   try {
     const { data, error } = await supabase
       .from(TABLE)
@@ -151,6 +166,8 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
         result[key] = data[key];
       }
     }
+    cachedPlatformSettings = result;
+    cachedPlatformSettingsAt = Date.now();
     return result;
   } catch {
     return defaults;
@@ -195,6 +212,8 @@ export async function savePlatformSettings(input: Partial<PlatformSettings>): Pr
       .insert(payload);
     if (error) throw new Error(`Failed to create platform settings: ${error.message}`);
   }
+
+  invalidatePlatformSettingsCache();
 
   await logActivity({
     actor_type: 'admin',

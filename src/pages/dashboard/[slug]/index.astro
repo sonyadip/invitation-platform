@@ -16,7 +16,9 @@ import {
   getEventSessionQuotas
 } from "../../../utils/template-helpers";
 
-const report = await getSlugReportDetail(slug);
+const report = await getSlugReportDetail(slug, new Date(), {
+  includeAnalytics: session.role === 'admin'
+});
 if (!report) {
   return Astro.redirect('/dashboard');
 }

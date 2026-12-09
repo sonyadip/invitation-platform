@@ -13,6 +13,7 @@ import { buildDefaultWaTemplates } from "../../../utils/wa-templates";
 
 const report = await getSlugReportDetail(slug, new Date(), {
   includeAnalytics: false,
+  includeViewCount: false,
   includeRsvps: false
 });
 if (!report) {

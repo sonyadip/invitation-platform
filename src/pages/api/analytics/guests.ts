@@ -11,6 +11,7 @@ import {
 } from '../../../utils/template-helpers';
 import {
   ANALYTICS_EVENT_CONFIG,
+  getAnalyticsSinceIso,
   isWithinAnalyticsTimeRange,
   resolveAnalyticsAuth
 } from '../../../services/analytics-api';
@@ -27,6 +28,7 @@ export const GET: APIRoute = async ({ url, locals, cookies }) => {
     const limit = parseBoundedInt(url.searchParams.get('limit'), 15, 1, 50);
     const search = (url.searchParams.get('search') || '').trim().toLowerCase();
     const timeRange = url.searchParams.get('timeRange') || 'all';
+    const sinceIso = getAnalyticsSinceIso(timeRange);
 
     const fetchSent = async () => {
       const full = await adminSupabase
@@ -59,26 +61,22 @@ export const GET: APIRoute = async ({ url, locals, cookies }) => {
     };
 
     const [viewsData, eventsData, rsvpsRes, sentRes, settingsRes, eventsCfgRes] = await Promise.all([
-      fetchAllRows<any>((from, to) =>
-        adminSupabase
+      fetchAllRows<any>((from, to) => {
+        let q = adminSupabase
           .from('invitation_views')
           .select('id, guest_name, device_type, os, browser, city, country, referrer, created_at')
-          .eq('wedding_id', weddingId)
-          .order('created_at', { ascending: false })
-          .range(from, to),
-        1000,
-        5
-      ),
-      fetchAllRows<any>((from, to) =>
-        adminSupabase
+          .eq('wedding_id', weddingId);
+        if (sinceIso) q = q.gte('created_at', sinceIso);
+        return q.order('created_at', { ascending: false }).range(from, to);
+      }, 1000, 5),
+      fetchAllRows<any>((from, to) => {
+        let q = adminSupabase
           .from('invitation_events')
           .select('id, event_type, guest_name, metadata, created_at')
-          .eq('wedding_id', weddingId)
-          .order('created_at', { ascending: false })
-          .range(from, to),
-        1000,
-        5
-      ),
+          .eq('wedding_id', weddingId);
+        if (sinceIso) q = q.gte('created_at', sinceIso);
+        return q.order('created_at', { ascending: false }).range(from, to);
+      }, 1000, 5),
       adminSupabase
         .from('rsvps')
         .select('guest_name, attendance_status, guest_count, message')

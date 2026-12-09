@@ -10,7 +10,7 @@ import {
 } from '../services/invitation-runtime';
 import { shouldTrackInvitationView, trackInvitationView } from '../services/view-tracking';
 import { loadTemplate } from '../templates/registry';
-import { extractClientContext } from '../utils/analytics';
+import { extractClientContext, isPreviewBotUserAgent } from '../utils/analytics';
 import { getSessionFromCookies } from '../utils/session';
 import { normalizeGuestQueryParam, resolveInvitationSeo } from '../utils/template-helpers';
 
@@ -23,12 +23,15 @@ const guestName = normalizeGuestQueryParam(Astro.url.searchParams.get('to'));
 const session = Astro.locals.session !== undefined
   ? Astro.locals.session
   : await getSessionFromCookies(Astro.cookies);
+const requestUserAgent = Astro.request.headers.get('user-agent') || '';
+const isPreviewBot = isPreviewBotUserAgent(requestUserAgent);
 let data: Awaited<ReturnType<typeof getInvitationByDomainOrSlug>> = null;
 
 try {
   data = await getInvitationByDomainOrSlug(identifier, isDomain, {
     guestName,
-    runtimeEnv: Astro.locals.runtime?.env
+    runtimeEnv: Astro.locals.runtime?.env,
+    previewBotOnly: isPreviewBot && !session
   });
 } catch (error) {
   console.error(`[SSR Fatal] Database connection error for invitation "${identifier}":`, error);
@@ -89,9 +92,16 @@ if (isPrivateBlocked) {
   if (isPersonalizedAccess) {
     Astro.response.headers.set('Vary', 'Cookie');
   }
+} else if (
+  isPreviewBot &&
+  !canBypassRestrictions &&
+  !isPasswordLocked &&
+  (Astro.request.method === 'GET' || Astro.request.method === 'HEAD')
+) {
+  Astro.response.headers.set('X-Bot-Preview-Cache', '1');
 }
 
-if (!isPrivateBlocked && !canBypassRestrictions && shouldTrackInvitationView(settings, wedding.status, isMaintenance, isPasswordLocked, Astro.url, isExpiredRaw)) {
+if (!isPrivateBlocked && !canBypassRestrictions && shouldTrackInvitationView(settings, wedding.status, isMaintenance, isPasswordLocked, Astro.url, isExpiredRaw, requestUserAgent)) {
   const clientCtx = extractClientContext(Astro.request);
   const trackingPromise = trackInvitationView({
     weddingId: wedding.id,

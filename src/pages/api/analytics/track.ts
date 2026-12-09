@@ -3,7 +3,7 @@ import { getSupabaseAdmin, hasWeddingWriteAccess } from '../../../lib/supabase-a
 import { findRegisteredGuestByName } from '../../../services/invitation';
 import { syncGuestReadReceipt } from '../../../services/view-tracking';
 import { jsonResponse } from '../../../utils/http';
-import { isLiveTrackingEnvironment } from '../../../utils/analytics';
+import { isLiveTrackingEnvironment, isPreviewBotUserAgent } from '../../../utils/analytics';
 import { getSessionFromCookies } from '../../../utils/session';
 import { isMissingColumnError } from '../../../utils/template-helpers';
 
@@ -32,6 +32,9 @@ export const POST: APIRoute = async ({ request, url, cookies, locals }) => {
   try {
     if (!isLiveTrackingEnvironment(url.hostname)) {
       return jsonResponse({ success: true, ignored: 'local_environment' });
+    }
+    if (isPreviewBotUserAgent(request.headers.get('user-agent'))) {
+      return jsonResponse({ success: true, ignored: 'preview_bot' });
     }
     let payload: any = null;
     try {

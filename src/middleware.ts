@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { isPreviewBotUserAgent } from './utils/analytics';
 import { getSessionFromCookies } from './utils/session';
 import { sendCriticalAlert } from './services/alerts';
 
@@ -63,6 +64,45 @@ Silakan merujuk ke [/llms.txt](/llms.txt) untuk konteks lengkap agen AI.
   const session = await getSessionFromCookies(context.cookies);
   context.locals.session = session;
 
+  const method = context.request.method;
+  const ua = context.request.headers.get('user-agent') || '';
+  const edgeCache = typeof caches !== 'undefined' ? (caches as any).default : null;
+  const isBotCacheCandidate =
+    Boolean(edgeCache) &&
+    !session &&
+    (method === 'GET' || method === 'HEAD') &&
+    !pathname.startsWith('/api/') &&
+    !pathname.startsWith('/dashboard') &&
+    !pathname.startsWith('/storage/') &&
+    !pathname.startsWith('/_') &&
+    !pathname.includes('.') &&
+    isPreviewBotUserAgent(ua);
+
+  let botCacheKey: Request | null = null;
+  if (isBotCacheCandidate) {
+    const cacheUrl = new URL(url.toString());
+    cacheUrl.searchParams.set('__cf_bot_orient', /WhatsApp/i.test(ua) ? 'v' : 'l');
+    botCacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
+    const cached = await edgeCache.match(botCacheKey).catch(() => null);
+    if (cached) {
+      const headers = new Headers(cached.headers);
+      headers.set('X-Bot-Preview-Edge', 'HIT');
+      if (method === 'HEAD') {
+        cached.body?.cancel?.().catch(() => {});
+        return applyResponseHeaders(
+          new Response(null, { status: cached.status, statusText: cached.statusText, headers }),
+          requestId,
+          startTime
+        );
+      }
+      return applyResponseHeaders(
+        new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers }),
+        requestId,
+        startTime
+      );
+    }
+  }
+
   if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
     const segments = pathname.split('/').filter(Boolean);
     const isRootDashboard = segments.length === 1;
@@ -88,7 +128,42 @@ Silakan merujuk ke [/llms.txt](/llms.txt) untuk konteks lengkap agen AI.
   }
 
   try {
-    const response = applyResponseHeaders(await next(), requestId, startTime);
+    const rawResponse = await next();
+    const shouldStoreBotCache = Boolean(
+      method === 'GET' &&
+      botCacheKey &&
+      edgeCache &&
+      rawResponse.status === 200 &&
+      rawResponse.headers.get('X-Bot-Preview-Cache') === '1'
+    );
+
+    if (shouldStoreBotCache && botCacheKey) {
+      const cleanHeaders = new Headers(rawResponse.headers);
+      cleanHeaders.delete('X-Bot-Preview-Cache');
+      const cacheHeaders = new Headers(cleanHeaders);
+      cacheHeaders.set('Cache-Control', 'public, max-age=120, s-maxage=120');
+
+      const finalResponse = new Response(rawResponse.body, {
+        status: rawResponse.status,
+        statusText: rawResponse.statusText,
+        headers: cleanHeaders
+      });
+      const cacheResponse = new Response(finalResponse.clone().body, {
+        status: rawResponse.status,
+        statusText: rawResponse.statusText,
+        headers: cacheHeaders
+      });
+      const putPromise = edgeCache.put(botCacheKey, cacheResponse).catch(() => {});
+      if (context.locals.runtime?.waitUntil) {
+        context.locals.runtime.waitUntil(putPromise);
+      } else {
+        await putPromise;
+      }
+
+      return applyResponseHeaders(finalResponse, requestId, startTime);
+    }
+
+    const response = applyResponseHeaders(rawResponse, requestId, startTime);
     const duration = Date.now() - startTime;
 
     if (response.status >= 500) {

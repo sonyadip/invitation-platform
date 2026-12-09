@@ -16,6 +16,7 @@ const SLUG_PATTERN = /^[a-z0-9-]+$/;
 export interface GetInvitationOptions {
   guestName?: string | null;
   runtimeEnv?: Record<string, string | undefined>;
+  previewBotOnly?: boolean;
 }
 
 /**
@@ -166,6 +167,10 @@ export async function getInvitationByDomainOrSlug(
   options: GetInvitationOptions = {}
 ): Promise<FullInvitationData | null> {
   try {
+    if (!isDomain && (!identifier || !SLUG_PATTERN.test(identifier))) {
+      return null;
+    }
+
     let weddingId: string | null = null;
     let aliasConfig: SlugAliasConfig | undefined;
 
@@ -216,6 +221,8 @@ export async function getInvitationByDomainOrSlug(
       return null;
     }
 
+    const skipHeavyPublicExtras = Boolean(options.previewBotOnly);
+
     const [settingsRes, eventsRes, galleryRes, giftsRes, wishesRes] = await Promise.all([
       supabase
         .from('invitation_settings')
@@ -227,23 +234,29 @@ export async function getInvitationByDomainOrSlug(
         .select('*')
         .eq('wedding_id', wedding.id)
         .order('sort_order', { ascending: true }),
-      supabase
-        .from('gallery_images')
-        .select('*')
-        .eq('wedding_id', wedding.id)
-        .order('sort_order', { ascending: true }),
-      supabase
-        .from('gift_accounts')
-        .select('*')
-        .eq('wedding_id', wedding.id)
-        .order('sort_order', { ascending: true }),
-      supabase
-        .from('rsvps')
-        .select('id, guest_name, attendance_status, guest_count, message, created_at')
-        .eq('wedding_id', wedding.id)
-        .not('message', 'is', null)
-        .order('created_at', { ascending: false })
-        .limit(100)
+      skipHeavyPublicExtras
+        ? Promise.resolve({ data: [] as any[], error: null })
+        : supabase
+            .from('gallery_images')
+            .select('*')
+            .eq('wedding_id', wedding.id)
+            .order('sort_order', { ascending: true }),
+      skipHeavyPublicExtras
+        ? Promise.resolve({ data: [] as any[], error: null })
+        : supabase
+            .from('gift_accounts')
+            .select('*')
+            .eq('wedding_id', wedding.id)
+            .order('sort_order', { ascending: true }),
+      skipHeavyPublicExtras
+        ? Promise.resolve({ data: [] as any[], error: null })
+        : supabase
+            .from('rsvps')
+            .select('id, guest_name, attendance_status, guest_count, message, created_at')
+            .eq('wedding_id', wedding.id)
+            .not('message', 'is', null)
+            .order('created_at', { ascending: false })
+            .limit(100)
     ]);
 
     if (settingsRes.error) {

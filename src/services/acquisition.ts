@@ -12,6 +12,7 @@ import {
 import { formatSafeExternalUrl } from '../utils/security';
 import { isMissingColumnError, isMissingRelationError } from '../utils/template-helpers';
 import { logActivity } from './activity-log';
+import { fetchWeddingEventCountsMap, fetchWeddingViewCountsMap } from './analytics-api';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
 import { findSupabaseStorageUrl, isSupabaseFallbackAllowed, type RuntimeEnv } from './r2-storage';
 
@@ -622,8 +623,6 @@ export async function getAcquisitionDashboardData(options: {
     .filter((w: any) => w.acquisition_channel === 'fg' && w.fg_partner_id)
     .map((w: any) => w.id as string);
 
-  const viewsByWedding = new Map<string, number>();
-  const fgClicksByWedding = new Map<string, number>();
   const startIso = options.startDate && /^\d{4}-\d{2}-\d{2}$/.test(options.startDate)
     ? `${options.startDate}T00:00:00+08:00`
     : null;
@@ -631,36 +630,12 @@ export async function getAcquisitionDashboardData(options: {
     ? `${options.endDate}T23:59:59.999+08:00`
     : null;
 
-  if (fgWeddingIds.length > 0) {
-    const [viewsRows, fgClickRows] = await Promise.all([
-      fetchAllRows((from, to) => {
-        let query = adminSupabase
-          .from('invitation_views')
-          .select('wedding_id')
-          .in('wedding_id', fgWeddingIds);
-        if (startIso) query = query.gte('created_at', startIso);
-        if (endIso) query = query.lte('created_at', endIso);
-        return query.range(from, to) as any;
-      }),
-      fetchAllRows((from, to) => {
-        let query = adminSupabase
-          .from('invitation_events')
-          .select('wedding_id')
-          .eq('event_type', 'click_fg_logo')
-          .in('wedding_id', fgWeddingIds);
-        if (startIso) query = query.gte('created_at', startIso);
-        if (endIso) query = query.lte('created_at', endIso);
-        return query.range(from, to) as any;
-      }).catch(() => [] as any[])
-    ]);
-
-    for (const row of viewsRows as any[]) {
-      viewsByWedding.set(row.wedding_id, (viewsByWedding.get(row.wedding_id) || 0) + 1);
-    }
-    for (const row of fgClickRows as any[]) {
-      fgClicksByWedding.set(row.wedding_id, (fgClicksByWedding.get(row.wedding_id) || 0) + 1);
-    }
-  }
+  const [viewsByWedding, fgClicksByWedding] = fgWeddingIds.length > 0
+    ? await Promise.all([
+        fetchWeddingViewCountsMap(adminSupabase, fgWeddingIds, { startIso, endIso }),
+        fetchWeddingEventCountsMap(adminSupabase, fgWeddingIds, 'click_fg_logo', { startIso, endIso }).catch(() => new Map<string, number>())
+      ])
+    : [new Map<string, number>(), new Map<string, number>()];
 
   const halfPriceMap = buildTemplateHalfPriceMap(platformSettings.home_template_cards);
 
