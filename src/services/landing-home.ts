@@ -58,8 +58,8 @@ const DEFAULT_TEMPLATE_ENTRIES: Array<Omit<TemplateCard, 'image' | 'hasVariants'
   { key: 'atelier', name: 'Atelier', category: 'pernikahan', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
   { key: 'serenade', name: 'Serenade', category: 'pernikahan', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
   { key: 'allure', name: 'Allure', category: 'pernikahan', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
-  { key: 'editorial', name: 'Editorial', category: 'pernikahan', price: 'Rp 300.000', promoPrice: 'Rp 200.000' },
-  { key: 'deauville', name: 'Deauville', category: 'pernikahan', price: 'Rp 300.000', promoPrice: 'Rp 200.000' },
+  { key: 'editorial', name: 'Editorial', category: 'pernikahan', price: 'Rp 300.000', promoPrice: 'Rp 220.000' },
+  { key: 'deauville', name: 'Deauville', category: 'pernikahan', price: 'Rp 300.000', promoPrice: 'Rp 220.000' },
   { key: 'terre', name: 'Terre', category: 'pernikahan', price: 'Rp 200.000', promoPrice: 'Rp 150.000' },
   { key: 'air', name: 'Air', category: 'pernikahan', price: 'Rp 200.000', promoPrice: 'Rp 150.000' },
   { key: 'noir', name: 'Noir', category: 'pernikahan', price: 'Rp 200.000', promoPrice: 'Rp 150.000' }
@@ -77,7 +77,8 @@ const TIERED_TEMPLATE_PRICING: Record<
   atelier: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
   serenade: { promoPrice: 'Rp 280.000', withVideoPromoPrice: 'Rp 300.000' },
   allure: { promoPrice: 'Rp 250.000' },
-  editorial: { promoPrice: 'Rp 180.000', withVideoPromoPrice: 'Rp 200.000' }
+  editorial: { promoPrice: 'Rp 200.000', withVideoPromoPrice: 'Rp 220.000' },
+  deauville: { promoPrice: 'Rp 200.000', withVideoPromoPrice: 'Rp 220.000' }
 };
 
 const REQUIRED_CARD_KEYS = ['terre', 'nocturne', 'serenade', 'allure', 'memoire'] as const;
@@ -87,7 +88,8 @@ const BACKGROUND_VIDEO_VARIANT_KEYS = new Set([
   'atelier',
   'serenade',
   'editorial',
-  'nocturne'
+  'nocturne',
+  'deauville'
 ]);
 
 export const LANDING_NAV_ITEMS: ReadonlyArray<readonly [string, string]> = [
@@ -362,6 +364,7 @@ const FLASH_SALE_TIERS: Record<number, number> = {
   150000: 99000,
   180000: 129000,
   200000: 149000,
+  220000: 169000,
   250000: 199000,
   280000: 229000,
   300000: 249000
