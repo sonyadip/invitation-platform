@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from '../lib/supabase-admin';
 import type { LoveStoryItem, SectionToggles, ThemeConfig } from '../types';
 import { formatSafeExternalUrl, sanitizeSvgMarkup } from '../utils/security';
-import { isMissingColumnError } from '../utils/template-helpers';
+import { isMissingColumnError, stripCoverFromSliderImages } from '../utils/template-helpers';
 import { normalizeAcquisitionData } from '../utils/acquisition';
 import { findOrCreateFgPartner, getFgPartnerById } from './acquisition';
 import { logActivity } from './activity-log';
@@ -771,13 +771,18 @@ export function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInpu
   themeConfig.theme = themeConfig.theme || defaultThemeConfig.theme;
   themeConfig.layout = themeConfig.layout || defaultThemeConfig.layout;
 
+  const filteredSliderImages = stripCoverFromSliderImages(input.sliderImageUrls, [
+    input.heroImageUrl,
+    themeConfig.assets?.coverImage
+  ]);
+
   const assets = {
     ...(themeConfig.assets || {}),
     heroVideo: input.heroVideoUrl || undefined,
     coverImage: input.heroImageUrl || undefined,
     heroImage: input.heroImageUrl || undefined,
     ogImage: input.ogImageUrl || undefined,
-    sliderImages: input.sliderImageUrls?.length ? input.sliderImageUrls : undefined,
+    sliderImages: filteredSliderImages.length ? filteredSliderImages : undefined,
     brideImage: input.brideImageUrl || undefined,
     groomImage: input.groomImageUrl || undefined,
     logoImage: input.logoImageUrl || undefined,

@@ -870,3 +870,92 @@ export function resolveEffectiveHeroVideo(
   return raw;
 }
 
+function normalizeSlideUrl(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  if (value && typeof value === 'object' && typeof (value as any).src === 'string') {
+    return (value as any).src.trim();
+  }
+  return '';
+}
+
+/**
+ * Removes any cover URLs from an explicit background slider URL list while
+ * preserving order and deduplicating entries.
+ */
+export function stripCoverFromSliderImages(
+  urls: unknown[] | null | undefined,
+  coverUrls: Array<unknown>
+): string[] {
+  if (!Array.isArray(urls)) return [];
+  const excluded = new Set(coverUrls.map(normalizeSlideUrl).filter(Boolean));
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of urls) {
+    const url = normalizeSlideUrl(item);
+    if (!url || excluded.has(url) || seen.has(url)) continue;
+    seen.add(url);
+    result.push(url);
+  }
+  return result;
+}
+
+/**
+ * Resolves background slider images while excluding the cover photo whenever
+ * non-cover images are available so the cover image never repeats in the bg slider.
+ */
+export function resolveBgSliderImages<T = any>(options: {
+  themeAssets?: Record<string, any> | null;
+  gallery?: Array<{ image_url?: unknown; url?: unknown } | string> | null;
+  coverImage?: unknown;
+  fallbackImages?: unknown[];
+  preferGallery?: boolean;
+}): T[] {
+  const { themeAssets, gallery, coverImage, fallbackImages = [], preferGallery = false } = options;
+
+  const explicitBg = Array.isArray(themeAssets?.bgSliderImages) ? themeAssets.bgSliderImages : [];
+  const explicitSlider = Array.isArray(themeAssets?.sliderImages) ? themeAssets.sliderImages : [];
+  const galleryItems = Array.isArray(gallery)
+    ? gallery.map((item) => (typeof item === 'string' ? item : item?.image_url ?? item?.url))
+    : [];
+
+  let candidates: unknown[];
+  if (explicitBg.some((v) => normalizeSlideUrl(v))) {
+    candidates = explicitBg;
+  } else if (explicitSlider.some((v) => normalizeSlideUrl(v))) {
+    candidates = explicitSlider;
+  } else if (preferGallery && galleryItems.some((v) => normalizeSlideUrl(v))) {
+    candidates = galleryItems;
+  } else {
+    candidates = fallbackImages;
+  }
+
+  const coverUrls = new Set<string>(
+    [coverImage, themeAssets?.coverImage].map(normalizeSlideUrl).filter(Boolean)
+  );
+
+  const dedupedAll: any[] = [];
+  const seenAll = new Set<string>();
+  for (const item of candidates) {
+    const url = normalizeSlideUrl(item);
+    if (!url || seenAll.has(url)) continue;
+    seenAll.add(url);
+    dedupedAll.push(item);
+  }
+
+  const nonCover = dedupedAll.filter((item) => !coverUrls.has(normalizeSlideUrl(item)));
+  if (nonCover.length > 0) return nonCover as T[];
+
+  const extraNonCover: any[] = [];
+  for (const item of [...fallbackImages, ...galleryItems]) {
+    const url = normalizeSlideUrl(item);
+    if (!url || coverUrls.has(url) || seenAll.has(url)) continue;
+    seenAll.add(url);
+    extraNonCover.push(item);
+  }
+  if (extraNonCover.length > 0) return extraNonCover as T[];
+
+  if (dedupedAll.length > 0) return dedupedAll as T[];
+  const fallbackCover = coverImage || themeAssets?.coverImage;
+  return normalizeSlideUrl(fallbackCover) ? [fallbackCover as T] : [];
+}
+

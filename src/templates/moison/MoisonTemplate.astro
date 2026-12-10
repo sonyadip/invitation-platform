@@ -19,7 +19,8 @@ import {
   getYouTubeId,
   generatePaginationItems,
   shouldShowCoverGuestName,
-  resolveEffectiveHeroVideo
+  resolveEffectiveHeroVideo,
+  resolveBgSliderImages
 } from '../../utils/template-helpers';
 
 import coverPhoto    from './assets/cover.jpg';
@@ -57,18 +58,20 @@ const saveDateImage= themeAssets.countdownImage || themeAssets.coverImage || (is
 
 const heroImage = themeAssets.heroImage;
 const videoPoster = themeAssets.videoPoster || themeAssets.posterImage || coverImage || heroImage || saveDateImage || (isPreview ? coverPhoto.src : undefined);
-const heroSlides = [
-  themeAssets.coverImage,
-  themeAssets.heroImage,
-  themeAssets.heroImageTwo,
-  themeAssets.heroImageThree,
-  themeAssets.eventImage,
-  themeAssets.rsvpImage,
-  themeAssets.countdownImage,
-  themeAssets.closingImage,
-  ...(isPreview ? [groomPhoto, bridePhoto, eventPhoto, rsvpPhoto, saveDatePhoto, closingPhoto, coverPhoto] : [])
-].filter((slide, index, slides): slide is any => Boolean(slide) && slides.indexOf(slide) === index);
-if (heroSlides.length === 0 && coverImage) heroSlides.push(coverImage);
+const heroSlides = resolveBgSliderImages({
+  themeAssets,
+  coverImage,
+  fallbackImages: [
+    themeAssets.heroImage,
+    themeAssets.heroImageTwo,
+    themeAssets.heroImageThree,
+    themeAssets.eventImage,
+    themeAssets.rsvpImage,
+    themeAssets.countdownImage,
+    themeAssets.closingImage,
+    ...(isPreview ? [groomPhoto, bridePhoto, eventPhoto, rsvpPhoto, saveDatePhoto, closingPhoto] : [])
+  ]
+});
 
 const defaultText = {
   verse: ' Wahai pasangan suami-isteri, semoga kalian tetap bersatu dan tidak pernah terpisahkan. Semoga kalian mencapai hidup penuh kebahagiaan, tinggal di rumah yang penuh kegembiraan bersama seluruh keturunanmu. ',

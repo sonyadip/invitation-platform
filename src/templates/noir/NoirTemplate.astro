@@ -28,7 +28,8 @@ import {
   formatWishDate,
   generatePaginationItems,
   decodeHtmlEntities,
-  shouldShowCoverGuestName
+  shouldShowCoverGuestName,
+  resolveBgSliderImages
 } from '../../utils/template-helpers';
 import CountdownTimer from '../../components/common/CountdownTimer.astro';
 import GiftGrid from '../../components/common/GiftGrid.astro';
@@ -99,23 +100,18 @@ const isPreview = wedding.id.startsWith('preview-');
 const themeAssets = themeConfig.assets || {};
 const coverImage = themeAssets.coverImage || themeAssets.heroImage || (isPreview ? bgHero.src : undefined);
 const heroImage = themeAssets.heroImage || themeAssets.coverImage || (isPreview ? bgHero.src : undefined);
-const rawHeroSlides = [
-  heroImage,
-  themeAssets.heroImageTwo,
-  themeAssets.heroImageThree,
-  themeAssets.heroImageFour,
-  ...(Array.isArray(themeAssets.heroSlides) ? themeAssets.heroSlides : []),
-  ...(isPreview ? [bgHero, galleryOne, gallerySix.src] : [])
-].filter(Boolean);
-
-const seenSlides = new Set<string>();
-const heroSlides = rawHeroSlides.filter((slide) => {
-  const key = typeof slide === 'string' ? slide : (slide as any)?.src || '';
-  if (!key || seenSlides.has(key)) return false;
-  seenSlides.add(key);
-  return true;
+const heroSlides = resolveBgSliderImages({
+  themeAssets,
+  coverImage,
+  fallbackImages: [
+    heroImage,
+    themeAssets.heroImageTwo,
+    themeAssets.heroImageThree,
+    themeAssets.heroImageFour,
+    ...(Array.isArray(themeAssets.heroSlides) ? themeAssets.heroSlides : []),
+    ...(isPreview ? [bgHero, galleryOne, gallerySix.src] : [])
+  ]
 });
-if (heroSlides.length === 0 && heroImage) heroSlides.push(heroImage);
 
 const videoUrl = themeAssets.videoUrl || themeAssets.heroVideo || (isPreview ? 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm' : undefined);
 const videoPoster = themeAssets.videoPoster || themeAssets.posterImage || heroImage;

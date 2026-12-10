@@ -20,7 +20,8 @@ import {
   getInstagramUsername,
   formatWishDate,
   generatePaginationItems,
-  shouldShowCoverGuestName
+  shouldShowCoverGuestName,
+  resolveBgSliderImages
 } from '../../utils/template-helpers';
 import { getPlatformSettings } from '../../services/platform-settings';
 import ClassicIntro from '../../components/common/ClassicIntro.astro';
@@ -68,22 +69,16 @@ const closingImage = themeAssets.closingImage || themeAssets.coverImage || (isPr
 const eventImage = themeAssets.eventImage || themeAssets.coverImage || (isPreview ? galleryOne.src : undefined);
 const countdownImage = themeAssets.countdownImage || themeAssets.coverImage || (isPreview ? galleryThree.src : undefined);
 
-const rawHeroSlides = [
-  themeAssets.coverImage,
-  themeAssets.heroImage,
-  themeAssets.heroImageTwo,
-  themeAssets.heroImageThree,
-  ...(isPreview ? [galleryTwo.src, galleryThree.src, galleryFour.src] : [])
-].filter(Boolean);
-
-const seenSlides = new Set<string>();
-const heroSlides = rawHeroSlides.filter((slide) => {
-  const key = typeof slide === 'string' ? slide : (slide as any)?.src || '';
-  if (!key || seenSlides.has(key)) return false;
-  seenSlides.add(key);
-  return true;
+const heroSlides = resolveBgSliderImages<string>({
+  themeAssets,
+  coverImage,
+  fallbackImages: [
+    themeAssets.heroImage,
+    themeAssets.heroImageTwo,
+    themeAssets.heroImageThree,
+    ...(isPreview ? [galleryTwo.src, galleryThree.src, galleryFour.src] : [])
+  ]
 });
-if (heroSlides.length === 0 && (coverImage || heroImage)) heroSlides.push((coverImage || heroImage)!);
 
 const videoUrl =
   themeAssets.videoUrl ||

@@ -18,6 +18,7 @@ These rules apply to all agents (including local and remote Antigravity sessions
 2. **Create / patch invitation metadata**:
    - `POST /api/admin/invitations` or `PATCH /api/admin/invitations/<slug>` using the `https://media.senadda.id/...` URLs returned in step 1.
    - `POST /api/admin/invitations` and `createInvitation()` enforce R2 and reject `*.supabase.co/storage/...` URLs.
+   - **Background Slider Policy (No Cover Photo)**: Never include the cover photo (`coverImage` / `heroImage`) inside `assets.sliderImages` or `assets.bgSliderImages` for any new invitation; background sliders must only use non-cover photos (and for templates with a curated gallery grid + image slider such as Nocturne, keep `gallery-grid` curated to max 8 distinct pose/background photos and put the remaining non-cover photos into `assets.sliderImages`).
 3. **Post-creation verification**:
    - Confirm the live invitation URL (`https://senadda.id/<slug>`) returns HTTP `200`, all image/audio URLs in HTML point to `https://media.senadda.id/...` (zero `supabase.co/storage` URLs), and assets load with HTTP `200`.
 

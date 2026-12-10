@@ -19,7 +19,8 @@ import {
   getYouTubeId,
   generatePaginationItems,
   shouldShowCoverGuestName,
-  resolveEffectiveHeroVideo
+  resolveEffectiveHeroVideo,
+  resolveBgSliderImages
 } from '../../utils/template-helpers';
 
 import coverPhoto    from './assets/cover-photo.webp';
@@ -57,19 +58,17 @@ const saveDateImage = themeAssets.countdownImage || (isPreview ? saveDatePhoto.s
 
 const heroImage = themeAssets.heroImage;
 const videoPoster = themeAssets.videoPoster || themeAssets.posterImage || coverImage || heroImage || (isPreview ? coverPhoto.src : undefined);
-const explicitSliderImages = Array.isArray(themeAssets.bgSliderImages) && themeAssets.bgSliderImages.length > 0
-  ? themeAssets.bgSliderImages
-  : Array.isArray(themeAssets.sliderImages) && themeAssets.sliderImages.length > 0
-    ? themeAssets.sliderImages
-    : null;
-const heroSlides = (explicitSliderImages || [
-  heroImage || coverImage || groomImage,
-  brideImage,
-  eventImage,
-  rsvpImage,
-  saveDateImage,
-  coverImage
-]).filter((s: unknown, i: number, a: unknown[]) => Boolean(s) && a.indexOf(s) === i);
+const heroSlides = resolveBgSliderImages({
+  themeAssets,
+  coverImage,
+  fallbackImages: [
+    heroImage || groomImage,
+    brideImage,
+    eventImage,
+    rsvpImage,
+    saveDateImage
+  ]
+});
 
 const defaultText = {
   verse: ' Wahai pasangan suami-isteri, semoga kalian tetap bersatu dan tidak pernah terpisahkan. Semoga kalian mencapai hidup penuh kebahagiaan, tinggal di rumah yang penuh kegembiraan bersama seluruh keturunanmu. ',

@@ -29,7 +29,8 @@ import {
   formatWishDate,
   generatePaginationItems,
   decodeHtmlEntities,
-  shouldShowCoverGuestName
+  shouldShowCoverGuestName,
+  resolveBgSliderImages
 } from '../../utils/template-helpers';
 
 interface Props {
@@ -105,24 +106,24 @@ const activeEvents = events && events.length > 0
 const themeAssets = themeConfig.assets || {};
 const coverImage = themeAssets.coverImage || themeAssets.heroImage || (isPreview ? coverImg.src : undefined);
 const heroImage = themeAssets.heroImage || themeAssets.coverImage || (isPreview ? bgHero.src : coverImg.src);
-const rawHeroSlides = [
-  themeAssets.heroImage,
-  themeAssets.heroImageTwo,
-  themeAssets.heroImageThree,
-  ...(gallery && gallery.length > 0
-    ? gallery.slice(0, 3).map((g: any) => typeof g.image_url === 'string' ? g.image_url : g.image_url?.src)
-    : (isPreview ? [bgHero.src, galleryOne.src, gallerySix.src] : [])),
-  themeAssets.coverImage
-].filter(Boolean);
-
-const seenSlides = new Set<string>();
-const heroSlides = rawHeroSlides.filter((slide) => {
-  const key = typeof slide === 'string' ? slide : (slide as any)?.src || '';
-  if (!key || seenSlides.has(key)) return false;
-  seenSlides.add(key);
-  return true;
+const allureSliderAssets =
+  Array.isArray(themeAssets.bgSliderImages) && themeAssets.bgSliderImages.length > 0
+    ? themeAssets
+    : (Array.isArray(themeAssets.sliderImages) && themeAssets.sliderImages.length > 1
+        ? themeAssets
+        : { ...themeAssets, sliderImages: undefined });
+const heroSlides = resolveBgSliderImages<string>({
+  themeAssets: allureSliderAssets,
+  coverImage,
+  fallbackImages: [
+    themeAssets.heroImage,
+    themeAssets.heroImageTwo,
+    themeAssets.heroImageThree,
+    ...(gallery && gallery.length > 0
+      ? gallery.slice(0, 3).map((g: any) => typeof g.image_url === 'string' ? g.image_url : g.image_url?.src)
+      : (isPreview ? [bgHero.src, galleryOne.src, gallerySix.src] : []))
+  ]
 });
-if (heroSlides.length === 0 && heroImage) heroSlides.push(heroImage);
 
 const resepsiEvent = activeEvents.find(e => e.event_name.toLowerCase().includes('resepsi')) || activeEvents[0];
 const mainEvent = resepsiEvent;

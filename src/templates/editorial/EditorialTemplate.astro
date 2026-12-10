@@ -27,7 +27,8 @@ import {
   generatePaginationItems,
   decodeHtmlEntities,
   shouldShowCoverGuestName,
-  resolveEffectiveHeroVideo
+  resolveEffectiveHeroVideo,
+  resolveBgSliderImages
 } from '../../utils/template-helpers';
 import CountdownTimer from '../../components/common/CountdownTimer.astro';
 import GiftGrid from '../../components/common/GiftGrid.astro';
@@ -63,20 +64,20 @@ const themeContent = themeConfig.content || {};
 const isPreview = wedding.id.startsWith('preview-');
 const heroImage = themeAssets.heroImage;
 const coverImage = themeAssets.coverImage || (isPreview ? coverPhoto.src : undefined);
-const heroSlides = [
-  themeAssets.coverImage,
-  themeAssets.heroImage,
-  themeAssets.heroImageTwo,
-  themeAssets.heroImageThree,
-  themeAssets.eventImage,
-  themeAssets.rsvpImage,
-  themeAssets.countdownImage,
-  themeAssets.closingImage,
-  ...(isPreview ? [groomPhoto, bridePhoto, eventPhoto, rsvpPhoto, saveDatePhoto, closingPhoto] : [])
-].filter((slide, index, slides): slide is any => Boolean(slide) && slides.indexOf(slide) === index);
-if (heroSlides.length === 0 && coverImage) {
-  heroSlides.push(coverImage);
-}
+const heroSlides = resolveBgSliderImages({
+  themeAssets,
+  coverImage,
+  fallbackImages: [
+    themeAssets.heroImage,
+    themeAssets.heroImageTwo,
+    themeAssets.heroImageThree,
+    themeAssets.eventImage,
+    themeAssets.rsvpImage,
+    themeAssets.countdownImage,
+    themeAssets.closingImage,
+    ...(isPreview ? [groomPhoto, bridePhoto, eventPhoto, rsvpPhoto, saveDatePhoto, closingPhoto] : [])
+  ]
+});
 
 const groomImage = themeAssets.groomImage || (isPreview ? groomPhoto.src : undefined);
 const brideImage = themeAssets.brideImage || (isPreview ? bridePhoto.src : undefined);

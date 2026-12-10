@@ -28,7 +28,8 @@ import {
   getInstagramUsername,
   formatWishDate,
   generatePaginationItems,
-  shouldShowCoverGuestName
+  shouldShowCoverGuestName,
+  resolveBgSliderImages
 } from '../../utils/template-helpers';
 import GiftGrid from '../../components/common/GiftGrid.astro';
 interface Props {
@@ -100,14 +101,16 @@ const heroImage = themeAssets.heroImage || (isPreview ? bgHero.src : undefined);
 const coverImage = themeAssets.coverImage || heroImage;
 const eventImage = themeAssets.eventImage || coverImage || (isPreview ? galleryTwo.src : undefined);
 const closingImage = themeAssets.closingImage || coverImage || (isPreview ? bgHero.src : undefined);
-const heroSlides = [
-  themeAssets.coverImage,
-  themeAssets.heroImage,
-  themeAssets.heroImageTwo,
-  themeAssets.heroImageThree,
-  ...(isPreview ? [bgHero, galleryOne, gallerySix.src] : [])
-].filter(Boolean);
-if (heroSlides.length === 0 && heroImage) heroSlides.push(heroImage);
+const heroSlides = resolveBgSliderImages({
+  themeAssets,
+  coverImage,
+  fallbackImages: [
+    themeAssets.heroImage,
+    themeAssets.heroImageTwo,
+    themeAssets.heroImageThree,
+    ...(isPreview ? [bgHero, galleryOne, gallerySix.src] : [])
+  ]
+});
 
 const videoUrl = themeAssets.videoUrl || themeAssets.heroVideo || (isPreview ? 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm' : undefined);
 const videoPoster = themeAssets.videoPoster || themeAssets.posterImage || heroImage;

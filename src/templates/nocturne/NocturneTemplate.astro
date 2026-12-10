@@ -32,7 +32,8 @@ import {
   decodeHtmlEntities,
   getBankLogoUrl,
   shouldShowCoverGuestName,
-  resolveEffectiveHeroVideo
+  resolveEffectiveHeroVideo,
+  resolveBgSliderImages
 } from '../../utils/template-helpers';
 
 interface Props {
@@ -189,25 +190,13 @@ const activeGallery = gallery && gallery.length > 0
 
 const _themeName = 'Nocturne';
 
-const rawSliderImages = [
+const sliderImages = resolveBgSliderImages<string>({
+  themeAssets,
+  gallery: activeGallery,
   coverImage,
-  ...(themeAssets.bgSliderImages && themeAssets.bgSliderImages.length > 0
-    ? themeAssets.bgSliderImages
-    : (themeAssets.sliderImages && themeAssets.sliderImages.length > 0
-        ? themeAssets.sliderImages
-        : (activeGallery && activeGallery.length > 0
-            ? activeGallery.map((g: any) => g.image_url).filter(Boolean)
-            : [heroImage, brideImage, groomImage, galleryOne.src, galleryTwo.src])))
-].filter(Boolean);
-
-const seenSliderUrls = new Set<string>();
-const sliderImages = rawSliderImages.filter((url) => {
-  const key = typeof url === 'string' ? url : (url as any)?.src || '';
-  if (!key || seenSliderUrls.has(key)) return false;
-  seenSliderUrls.add(key);
-  return true;
+  fallbackImages: [heroImage, brideImage, groomImage, galleryOne.src, galleryTwo.src],
+  preferGallery: true
 });
-if (sliderImages.length === 0 && coverImage) sliderImages.push(coverImage);
 
 const brideFather = themeContent.brideFatherName || 'Bapak Mempelai';
 const brideMother = themeContent.brideMotherName || 'Ibu Mempelai';

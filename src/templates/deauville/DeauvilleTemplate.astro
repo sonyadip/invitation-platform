@@ -27,7 +27,8 @@ import {
   getYouTubeId,
   generatePaginationItems,
   shouldShowCoverGuestName,
-  resolveEffectiveHeroVideo
+  resolveEffectiveHeroVideo,
+  resolveBgSliderImages
 } from "../../utils/template-helpers";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import GiftGrid from "../../components/common/GiftGrid.astro";
@@ -76,7 +77,6 @@ const giftImage = themeAssets.giftImage || countdownImage || (isPreview ? deauvi
 const rsvpImage = themeAssets.rsvpImage || closingImage || (isPreview ? deauvilleRsvp.src : undefined);
 
 const customHeroSlides = [
-  themeAssets.coverImage,
   themeAssets.heroImage,
   themeAssets.heroImageTwo,
   themeAssets.heroImageThree,
@@ -95,9 +95,11 @@ const defaultHeroSlides = isPreview ? [
   deauvilleClosing,
 ] : [];
 
-const heroSlides = (customHeroSlides.length > 0 ? customHeroSlides : defaultHeroSlides).filter(
-  (slide, index, slides) => Boolean(slide) && slides.indexOf(slide) === index,
-);
+const heroSlides = resolveBgSliderImages({
+  themeAssets,
+  coverImage,
+  fallbackImages: customHeroSlides.length > 0 ? customHeroSlides : defaultHeroSlides,
+});
 
 const customFeatureSlides = [
   themeAssets.eventImage,

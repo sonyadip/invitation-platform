@@ -6,7 +6,7 @@ import { jsonResponse } from '../utils/http';
 import { getSessionFromCookies } from '../utils/session';
 import { constantTimeEqual } from '../utils/token';
 import { formatSafeExternalUrl, hashPasswordSHA256 } from '../utils/security';
-import { isMissingColumnError } from '../utils/template-helpers';
+import { isMissingColumnError, stripCoverFromSliderImages } from '../utils/template-helpers';
 import { normalizeAcquisitionData } from '../utils/acquisition';
 import { findOrCreateFgPartner } from './acquisition';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
@@ -354,6 +354,17 @@ function mergeThemeConfig(
 
   const mergedAssets = mergeRecord(mergeRecord(next.assets, incomingConfig?.assets), overrides.assets);
   if (mergedAssets) {
+    const coverRefs = [mergedAssets.coverImage, mergedAssets.heroImage];
+    if (Array.isArray(mergedAssets.sliderImages)) {
+      const cleaned = stripCoverFromSliderImages(mergedAssets.sliderImages, coverRefs);
+      if (cleaned.length) mergedAssets.sliderImages = cleaned;
+      else delete mergedAssets.sliderImages;
+    }
+    if (Array.isArray(mergedAssets.bgSliderImages)) {
+      const cleanedBg = stripCoverFromSliderImages(mergedAssets.bgSliderImages, coverRefs);
+      if (cleanedBg.length) mergedAssets.bgSliderImages = cleanedBg;
+      else delete mergedAssets.bgSliderImages;
+    }
     next.assets = mergedAssets;
   } else {
     delete next.assets;
