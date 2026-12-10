@@ -371,19 +371,26 @@ export async function initGalleryLightbox(root: Element | Document = document, g
     groupAll: false,
     placeFocusBack: false,
     Hash: false as const,
+    Fullscreen: false,
+    Toolbar: {
+      display: {
+        left: ['counter'],
+        right: ['close'],
+      },
+    },
+    Thumbs: {
+      showOnStart: true,
+      type: 'classic',
+    },
     Carousel: {
       infinite: true,
-      Fullscreen: false as const,
-      Toolbar: {
-        display: {
-          left: ['counter'],
-          right: ['close'],
-        },
+      friction: 0.84,
+      plugins: {
+        Fullscreen: null as any,
       },
-      Thumbs: {
-        showOnStart: true,
-        type: 'classic' as const,
-      },
+    },
+    Images: {
+      zoom: true,
     },
     on: {
       'ready': (fancybox: any) => {

@@ -91,8 +91,7 @@ div.fancybox__container,
     }
   }
 
-  .f-button.is-close-button,
-  .f-carousel__toolbar .f-button[data-fancybox-close] {
+  .f-button.is-close-button {
     --f-button-width: 38px;
     --f-button-height: 38px;
     --f-button-border-radius: 50%;
@@ -115,8 +114,7 @@ div.fancybox__container,
     }
   }
 
-  .fancybox__counter,
-  .f-counter {
+  .fancybox__counter {
     font-family: inherit;
     font-size: 13px;
     font-weight: 500;
@@ -176,16 +174,14 @@ div.fancybox__container,
     --f-thumbs-padding-y: 6px;
     --f-thumbs-padding-x: 10px;
 
-    .f-button.is-close-button,
-    .f-carousel__toolbar .f-button[data-fancybox-close] {
+    .f-button.is-close-button {
       top: 12px;
       right: 12px;
       --f-button-width: 34px;
       --f-button-height: 34px;
     }
 
-    .fancybox__counter,
-    .f-counter {
+    .fancybox__counter {
       font-size: 12px;
       padding: 4px 10px;
       margin: 12px;
