@@ -873,9 +873,10 @@ function initMemoire() {
       startAutoplay();
     });
 
+    let isForwardingCloneClick = false;
     allSlides.forEach((slide, idx) => {
       slide.addEventListener('click', (e) => {
-        if (idx !== currentDomIndex) {
+        if (!isForwardingCloneClick && idx !== currentDomIndex) {
           e.preventDefault();
           e.stopPropagation();
           goToDomIndex(idx);
@@ -885,7 +886,13 @@ function initMemoire() {
           const realSlideAnchor = rawSlides[originIdx]?.querySelector('a');
           if (realSlideAnchor instanceof HTMLElement) {
             e.preventDefault();
-            realSlideAnchor.click();
+            e.stopPropagation();
+            isForwardingCloneClick = true;
+            try {
+              realSlideAnchor.click();
+            } finally {
+              isForwardingCloneClick = false;
+            }
           }
         }
       });

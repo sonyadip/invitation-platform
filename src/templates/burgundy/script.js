@@ -142,9 +142,10 @@ function initGallerySlider(root) {
     startAutoplay();
   });
 
+  let isForwardingCloneClick = false;
   allSlides.forEach((slide, idx) => {
     slide.addEventListener('click', (e) => {
-      if (idx !== currentDomIndex) {
+      if (!isForwardingCloneClick && idx !== currentDomIndex) {
         e.preventDefault();
         e.stopPropagation();
         goToDomIndex(idx);
@@ -154,7 +155,13 @@ function initGallerySlider(root) {
         const realSlideAnchor = rawSlides[originIdx]?.querySelector('a');
         if (realSlideAnchor) {
           e.preventDefault();
-          realSlideAnchor.click();
+          e.stopPropagation();
+          isForwardingCloneClick = true;
+          try {
+            realSlideAnchor.click();
+          } finally {
+            isForwardingCloneClick = false;
+          }
         }
       }
     });

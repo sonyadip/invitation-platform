@@ -315,55 +315,65 @@ function ensureForegroundVideoAudioCoordination() {
   document.addEventListener('ended', handleVideoStop, true);
 }
 
+let fancyboxBundlePromise: Promise<typeof import('@fancyapps/ui')> | null = null;
+const lightboxStates = new WeakMap<Element, { selector: string; boundSelector: string | null; options: any; guardBound: boolean }>();
+
+function loadFancyboxBundle() {
+  if (!fancyboxBundlePromise) {
+    fancyboxBundlePromise = Promise.all([
+      import('@fancyapps/ui/dist/fancybox/fancybox.css'),
+      import('../styles/fancybox-custom.scss'),
+      import('@fancyapps/ui')
+    ]).then(([, , mod]) => mod);
+  }
+  return fancyboxBundlePromise;
+}
+
 export async function initGalleryLightbox(root: Element | Document = document, groupName: string = 'gallery-section') {
   ensureForegroundVideoAudioCoordination();
-  try {
-    await import('@fancyapps/ui/dist/fancybox/fancybox.css');
-    await import('../styles/fancybox-custom.scss');
-    const { Fancybox } = await import('@fancyapps/ui');
+  if (typeof document === 'undefined') return;
 
-    const container = root instanceof HTMLElement ? root : document.body;
-    const selector = `[data-fancybox="${groupName}"], [data-fancybox="gallery-section"], [data-fancybox]`;
+  const container = root instanceof HTMLElement ? root : document.body;
+  const selector = `[data-fancybox="${groupName}"], [data-fancybox="gallery-section"], [data-fancybox]`;
 
+  let lastTrackedSlideIndex = -1;
+  let lastSlideTrackTime = 0;
+
+  const syncLightboxVideoAudio = (slide: any) => {
+    isLightboxVideoActive = isFancyboxVideoSlide(slide);
+    if (isLightboxVideoActive) {
+      pauseBackgroundAudioForVideo();
+    } else {
+      document.querySelectorAll<HTMLVideoElement>('.fancybox__container video').forEach((v) => {
+        if (!v.paused) v.pause();
+      });
+      resumeBackgroundAudioAfterVideo();
+    }
+  };
+
+  const trackSlideView = (slide: any, index: number, action: string) => {
+    const now = Date.now();
+    if (lastTrackedSlideIndex === index && now - lastSlideTrackTime < 800) return;
+    lastTrackedSlideIndex = index;
+    lastSlideTrackTime = now;
     try {
-      Fancybox.unbind(container, selector);
+      sendAnalyticsEvent('view_gallery', {
+        metadata: {
+          action,
+          slideIndex: index,
+          src: String(slide?.src || slide?.thumb || '').slice(0, 150)
+        }
+      });
     } catch (_) {}
+  };
 
-    let lastTrackedSlideIndex = -1;
-    let lastSlideTrackTime = 0;
-
-    const syncLightboxVideoAudio = (slide: any) => {
-      isLightboxVideoActive = isFancyboxVideoSlide(slide);
-      if (isLightboxVideoActive) {
-        pauseBackgroundAudioForVideo();
-      } else {
-        document.querySelectorAll<HTMLVideoElement>('.fancybox__container video').forEach((v) => {
-          if (!v.paused) v.pause();
-        });
-        resumeBackgroundAudioAfterVideo();
-      }
-    };
-
-    const trackSlideView = (slide: any, index: number, action: string) => {
-      const now = Date.now();
-      if (lastTrackedSlideIndex === index && now - lastSlideTrackTime < 800) return;
-      lastTrackedSlideIndex = index;
-      lastSlideTrackTime = now;
-      try {
-        sendAnalyticsEvent('view_gallery', {
-          metadata: {
-            action,
-            slideIndex: index,
-            src: String(slide?.src || slide?.thumb || '').slice(0, 150)
-          }
-        });
-      } catch (_) {}
-    };
-
-    (Fancybox.bind as any)(container, selector, {
-      groupAll: false,
-      placeFocusBack: false,
-      Fullscreen: false,
+  const options = {
+    groupAll: false,
+    placeFocusBack: false,
+    Hash: false as const,
+    Carousel: {
+      infinite: true,
+      Fullscreen: false as const,
       Toolbar: {
         display: {
           left: ['counter'],
@@ -372,37 +382,85 @@ export async function initGalleryLightbox(root: Element | Document = document, g
       },
       Thumbs: {
         showOnStart: true,
-        type: 'classic',
+        type: 'classic' as const,
       },
-      Carousel: {
-        infinite: true,
-        friction: 0.84,
-        plugins: {
-          Fullscreen: null as any,
-        },
+    },
+    on: {
+      'ready': (fancybox: any) => {
+        const slide = fancybox.getSlide ? fancybox.getSlide() : null;
+        const index = (fancybox.pageIndex ?? fancybox.page ?? 0) + 1;
+        syncLightboxVideoAudio(slide);
+        trackSlideView(slide, index, 'open_lightbox');
       },
-      Images: {
-        zoom: true,
+      'Carousel.change': (fancybox: any, carousel: any, to: number) => {
+        const slide = (carousel?.slides ? carousel.slides[to] : null) || (fancybox.getSlide ? fancybox.getSlide() : null);
+        syncLightboxVideoAudio(slide);
+        trackSlideView(slide, to + 1, 'slide_change');
       },
-      on: {
-        'ready': (fancybox: any) => {
-          const slide = fancybox.getSlide ? fancybox.getSlide() : null;
-          const index = (fancybox.pageIndex ?? fancybox.page ?? 0) + 1;
-          syncLightboxVideoAudio(slide);
-          trackSlideView(slide, index, 'open_lightbox');
-        },
-        'Carousel.change': (fancybox: any, carousel: any, to: number) => {
-          const slide = (carousel?.slides ? carousel.slides[to] : null) || (fancybox.getSlide ? fancybox.getSlide() : null);
-          syncLightboxVideoAudio(slide);
-          trackSlideView(slide, to + 1, 'slide_change');
-        },
-        'close': () => {
-          isLightboxVideoActive = false;
-          resumeBackgroundAudioAfterVideo();
-          lastTrackedSlideIndex = -1;
-        }
+      'close': () => {
+        isLightboxVideoActive = false;
+        resumeBackgroundAudioAfterVideo();
+        lastTrackedSlideIndex = -1;
       }
+    }
+  };
+
+  const prev = lightboxStates.get(container);
+  const state = prev ?? { selector, boundSelector: null, options, guardBound: false };
+  state.selector = selector;
+  state.options = options;
+  lightboxStates.set(container, state);
+
+  // Guard clicks synchronously before async Fancybox chunks finish loading so links never open raw image URLs.
+  if (!state.guardBound) {
+    state.guardBound = true;
+    container.addEventListener('click', (event) => {
+      if (event.defaultPrevented) return;
+      if (!(event instanceof MouseEvent) || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      const current = lightboxStates.get(container);
+      if (!current) return;
+      const targetEl = event.target;
+      const trigger = targetEl instanceof Element ? targetEl.closest(current.selector) : null;
+      if (!trigger) return;
+      if (current.boundSelector === current.selector) return;
+
+      event.preventDefault();
+      void loadFancyboxBundle()
+        .then(({ Fancybox }) => {
+          const latest = lightboxStates.get(container);
+          if (!latest) return;
+          if (latest.boundSelector !== latest.selector) {
+            if (latest.boundSelector) {
+              try {
+                Fancybox.unbind(container, latest.boundSelector);
+              } catch (_) {}
+            }
+            (Fancybox.bind as any)(container, latest.selector, latest.options);
+            latest.boundSelector = latest.selector;
+          }
+          (Fancybox.fromTriggerEl as any)(trigger, latest.options);
+        })
+        .catch((error) => {
+          console.error('Failed to open gallery lightbox:', error);
+        });
     });
+  }
+
+  try {
+    const { Fancybox } = await loadFancyboxBundle();
+    const latest = lightboxStates.get(container);
+    if (!latest || latest.boundSelector === latest.selector) return;
+
+    if (latest.boundSelector) {
+      try {
+        Fancybox.unbind(container, latest.boundSelector);
+      } catch (_) {}
+    }
+
+    (Fancybox.bind as any)(container, latest.selector, latest.options);
+    latest.boundSelector = latest.selector;
   } catch (error) {
     console.error('Failed to initialize gallery lightbox:', error);
   }
