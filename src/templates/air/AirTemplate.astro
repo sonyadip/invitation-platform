@@ -79,6 +79,7 @@ const heroSlides = resolveBgSliderImages<string>({
     ...(isPreview ? [galleryTwo.src, galleryThree.src, galleryFour.src] : [])
   ]
 });
+const coverSlides = (coverImage || heroImage) ? [(coverImage || heroImage) as string] : heroSlides;
 
 const videoUrl =
   themeAssets.videoUrl ||
@@ -221,7 +222,7 @@ const brideParentLines = buildCoupleLines(
 
     <div class="cover-section" data-template-cover>
       <div class="cover-section__slides" data-hero-section-slider>
-        {heroSlides.map((slide, index) => (
+        {coverSlides.map((slide, index) => (
           <img 
             class={`cover-section__slide ${index === 0 ? 'is-active' : ''}`} 
             src={typeof slide === 'string' ? slide : slide.src} 
@@ -259,7 +260,7 @@ const brideParentLines = buildCoupleLines(
       <div class="sidebar-section-wrap">
         <aside class="sidebar-section cover-section">
           <div class="cover-section__slides" data-hero-section-slider>
-            {heroSlides.map((slide, index) => (
+            {coverSlides.map((slide, index) => (
               <img class={`cover-section__slide ${index === 0 ? 'is-active' : ''}`} src={typeof slide === 'string' ? slide : slide.src} alt="" aria-hidden="true" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />
             ))}
           </div>

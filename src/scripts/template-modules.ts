@@ -235,7 +235,88 @@ export function initGiftInteractions(root: Element | Document = document) {
   });
 }
 
+const BACKGROUND_VIDEO_SELECTOR =
+  '[data-template-bg-video], .main-bg-layer__video, video[data-template-autoplay]';
+const pausedAudioByVideo = new Set<HTMLAudioElement>();
+let isVideoMediaObserverBound = false;
+let isLightboxVideoActive = false;
+
+function isBackgroundHeroVideo(video: HTMLVideoElement): boolean {
+  return video.muted || video.matches(BACKGROUND_VIDEO_SELECTOR);
+}
+
+function hasActiveForegroundVideo(): boolean {
+  if (isLightboxVideoActive) return true;
+  return Array.from(document.querySelectorAll('video')).some(
+    (video) =>
+      video instanceof HTMLVideoElement &&
+      !video.paused &&
+      !video.ended &&
+      !isBackgroundHeroVideo(video) &&
+      !video.closest('.fancybox__container')
+  );
+}
+
+function isFancyboxVideoSlide(slide: any): boolean {
+  if (!slide) return false;
+  const type = String(slide.type || '').toLowerCase();
+  if (['html5video', 'video', 'youtube', 'vimeo', 'iframe'].includes(type)) return true;
+  const src = String(slide.src || slide.videoSrc || '').toLowerCase();
+  return /\.(mp4|webm|mov|m4v|ogg)(?:[?#]|$)/i.test(src) || /(youtube\.com|youtu\.be|vimeo\.com)/i.test(src);
+}
+
+/**
+ * Pauses any currently playing invitation background music when a foreground video starts.
+ */
+export function pauseBackgroundAudioForVideo() {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll<HTMLAudioElement>('[data-template-audio]').forEach((audio) => {
+    if (!audio.paused) {
+      pausedAudioByVideo.add(audio);
+      audio.pause();
+    }
+  });
+}
+
+/**
+ * Resumes background music that was paused by foreground video playback once no foreground video remains active.
+ */
+export function resumeBackgroundAudioAfterVideo() {
+  if (typeof document === 'undefined' || hasActiveForegroundVideo()) return;
+  pausedAudioByVideo.forEach((audio) => {
+    pausedAudioByVideo.delete(audio);
+    if (audio.isConnected && audio.paused) {
+      audio.play().catch(() => {});
+    }
+  });
+}
+
+function ensureForegroundVideoAudioCoordination() {
+  if (isVideoMediaObserverBound || typeof document === 'undefined') return;
+  isVideoMediaObserverBound = true;
+
+  document.addEventListener(
+    'play',
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLVideoElement) || isBackgroundHeroVideo(target)) return;
+      pauseBackgroundAudioForVideo();
+    },
+    true
+  );
+
+  const handleVideoStop = (event: Event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLVideoElement) || isBackgroundHeroVideo(target)) return;
+    resumeBackgroundAudioAfterVideo();
+  };
+
+  document.addEventListener('pause', handleVideoStop, true);
+  document.addEventListener('ended', handleVideoStop, true);
+}
+
 export async function initGalleryLightbox(root: Element | Document = document, groupName: string = 'gallery-section') {
+  ensureForegroundVideoAudioCoordination();
   try {
     await import('@fancyapps/ui/dist/fancybox/fancybox.css');
     await import('../styles/fancybox-custom.scss');
@@ -250,6 +331,18 @@ export async function initGalleryLightbox(root: Element | Document = document, g
 
     let lastTrackedSlideIndex = -1;
     let lastSlideTrackTime = 0;
+
+    const syncLightboxVideoAudio = (slide: any) => {
+      isLightboxVideoActive = isFancyboxVideoSlide(slide);
+      if (isLightboxVideoActive) {
+        pauseBackgroundAudioForVideo();
+      } else {
+        document.querySelectorAll<HTMLVideoElement>('.fancybox__container video').forEach((v) => {
+          if (!v.paused) v.pause();
+        });
+        resumeBackgroundAudioAfterVideo();
+      }
+    };
 
     const trackSlideView = (slide: any, index: number, action: string) => {
       const now = Date.now();
@@ -295,13 +388,17 @@ export async function initGalleryLightbox(root: Element | Document = document, g
         'ready': (fancybox: any) => {
           const slide = fancybox.getSlide ? fancybox.getSlide() : null;
           const index = (fancybox.pageIndex ?? fancybox.page ?? 0) + 1;
+          syncLightboxVideoAudio(slide);
           trackSlideView(slide, index, 'open_lightbox');
         },
-        'Carousel.change': (_fancybox: any, carousel: any, to: number) => {
-          const slide = carousel?.slides ? carousel.slides[to] : null;
+        'Carousel.change': (fancybox: any, carousel: any, to: number) => {
+          const slide = (carousel?.slides ? carousel.slides[to] : null) || (fancybox.getSlide ? fancybox.getSlide() : null);
+          syncLightboxVideoAudio(slide);
           trackSlideView(slide, to + 1, 'slide_change');
         },
         'close': () => {
+          isLightboxVideoActive = false;
+          resumeBackgroundAudioAfterVideo();
           lastTrackedSlideIndex = -1;
         }
       }
@@ -312,6 +409,7 @@ export async function initGalleryLightbox(root: Element | Document = document, g
 }
 
 export function initVideoPlayers(root: Element | Document = document) {
+  ensureForegroundVideoAudioCoordination();
   const players = Array.from(root.querySelectorAll('[data-template-video]') || []);
   if (!players.length) return;
 
@@ -328,13 +426,9 @@ export function initVideoPlayers(root: Element | Document = document) {
       video.controls = false;
     };
 
-    playBtn.addEventListener('click', () => {
-      video.controls = true;
-      video.play().catch(showPosterState);
-    });
-
     let lastPlayTrackTime = 0;
     playBtn.addEventListener('click', () => {
+      pauseBackgroundAudioForVideo();
       video.controls = true;
       video.play().catch(showPosterState);
       const now = Date.now();
@@ -351,9 +445,16 @@ export function initVideoPlayers(root: Element | Document = document) {
     video.addEventListener('play', () => {
       player.classList.add('is-playing');
       video.controls = true;
+      pauseBackgroundAudioForVideo();
     });
-    video.addEventListener('pause', showPosterState);
-    video.addEventListener('ended', showPosterState);
+    video.addEventListener('pause', () => {
+      showPosterState();
+      resumeBackgroundAudioAfterVideo();
+    });
+    video.addEventListener('ended', () => {
+      showPosterState();
+      resumeBackgroundAudioAfterVideo();
+    });
   });
 }
 
@@ -444,6 +545,7 @@ export function initBackgroundAudioHandler(
   setIsPlaying?: (playing: boolean) => void
 ) {
   if (!song || typeof document === 'undefined') return;
+  ensureForegroundVideoAudioCoordination();
 
   const updateUI = () => {
     if (audioBtn) {
@@ -476,6 +578,8 @@ export function initBackgroundAudioHandler(
     (audioBtn as any).__audioHandlerBound = true;
     audioBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      pausedAudioByVideo.delete(song);
+      wasPlayingBeforeHidden = false;
       const now = Date.now();
       if (song.paused) {
         song.play().catch(() => {});
