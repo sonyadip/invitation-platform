@@ -1,5 +1,7 @@
 ---
 import PopupDialog from '../components/common/PopupDialog.astro';
+import DashboardThemeInit from '../components/common/DashboardThemeInit.astro';
+import DashboardThemeToggle from '../components/common/DashboardThemeToggle.astro';
 import '../styles/admin-shadcn.scss';
 
 interface Props {
@@ -28,6 +30,7 @@ const session = Astro.locals.session;
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{title} - Admin Console | Senadda</title>
   <meta name="robots" content="noindex, nofollow" />
+  <DashboardThemeInit lightThemeColor="#fafafa" darkThemeColor="#191919" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -156,6 +159,8 @@ const session = Astro.locals.session;
           </a>
 
           <slot name="topbar-right" />
+
+          <DashboardThemeToggle className="btn-shadcn btn-shadcn--outline btn-shadcn--icon admin-theme-toggle" />
         </div>
       </header>
 

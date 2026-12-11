@@ -241,6 +241,12 @@ const showCampaign = Boolean(activeChannel);
     color: #92400e;
     font-size: 12px;
     line-height: 1.45;
+
+    :global(html[data-theme="dark"]) & {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.3);
+      color: #fde68a;
+    }
   }
 
   .acq-grid {
@@ -273,7 +279,7 @@ const showCampaign = Boolean(activeChannel);
     font: inherit;
     font-size: 13px;
     color: var(--admin-zinc-900, #18181b);
-    background: #ffffff;
+    background: var(--admin-input-bg, #ffffff);
   }
 
   .acq-field input:focus,

@@ -13,6 +13,18 @@ import {
 } from '../utils/template-helpers';
 import { ANALYTICS_EVENT_CONFIG, VENDOR_EVENT_TYPE_SET, fetchWeddingViewCountsMap } from './analytics-api';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
+import { toMakassarDateKey } from '../utils/acquisition';
+
+export type DashboardUsageStatus = 'used' | 'claimed' | 'not_claimed';
+
+export function resolveDashboardStatus(
+  clientClaimed: boolean,
+  sentInvitationCount: number
+): DashboardUsageStatus {
+  if (sentInvitationCount > 0) return 'used';
+  if (clientClaimed) return 'claimed';
+  return 'not_claimed';
+}
 
 export interface SlugReport {
   weddingId: string;
@@ -34,6 +46,9 @@ export interface SlugReport {
   passwordProtected: boolean;
   doubleEventEnabled?: boolean;
   privateGuestOnly?: boolean;
+  clientClaimed?: boolean;
+  sentInvitationCount?: number;
+  dashboardStatus?: DashboardUsageStatus;
   viewCount: number;
   rsvpCount: number;
   attendingCount: number;
@@ -78,6 +93,8 @@ export interface PlatformTemplateStat {
   template: string;
   label: string;
   count: number;
+  newOrders: number;
+  activeInPeriodCount: number;
   publishedCount: number;
   paidCount: number;
   revenue: number;
@@ -142,9 +159,26 @@ export interface PlatformInsightsSummary {
   topByRsvps: PlatformLeaderboardItem[];
 }
 
+export type OverviewPeriodPreset = 'today' | '7d' | '30d' | '90d' | 'all' | 'custom';
+
+export interface OverviewPeriodFilter {
+  preset: OverviewPeriodPreset;
+  days: number;
+  isCustom: boolean;
+  seriesGranularity: 'day' | 'hour';
+  startDate: string | null;
+  endDate: string | null;
+  sinceIso: string | null;
+  untilIso: string | null;
+  label: string;
+}
+
 export interface PlatformAnalyticsOverview {
-  days: 0 | 7 | 30 | 90;
+  days: number;
+  seriesGranularity: 'day' | 'hour';
+  period: OverviewPeriodFilter & { chartTruncated?: boolean };
   schemaMissingOverviewRpc: boolean;
+  schemaMissingRangeRpc: boolean;
   totalViews: number;
   totalEvents: number;
   totalRsvps: number;
@@ -201,6 +235,10 @@ export interface PlatformAnalyticsOverview {
     rsvps: number;
     vendorLeads: number;
   }>;
+  rsvpStats: PlatformInsightsSummary['rsvpStats'];
+  templatePerformance: PlatformTemplateStat[];
+  topByViews: PlatformLeaderboardItem[];
+  topByRsvps: PlatformLeaderboardItem[];
 }
 
 export interface SlugReportDetail {
@@ -419,21 +457,21 @@ const ACQUISITION_WEDDING_COLS = [
 const isMissingPurchasePriceColumn = (error: any) =>
   error?.code === '42703' || String(error?.message || '').includes('purchase_price');
 
-async function fetchDashboardWeddings(): Promise<{
+async function fetchDashboardWeddings(adminSupabase: Awaited<ReturnType<typeof getSupabaseAdmin>>): Promise<{
   rows: any[];
   schemaMissingPurchasePrice: boolean;
   schemaMissingAcquisition: boolean;
 }> {
   const fullCols =
-    'id, slug, bride_name, groom_name, wedding_date, template, status, purchase_price, acquisition_channel, acquisition_platform, fg_partner_id, fg_commission, acquisition_campaign, deleted_at, deleted_by, created_at';
+    'id, slug, bride_name, groom_name, wedding_date, template, status, client_password_hash, purchase_price, acquisition_channel, acquisition_platform, fg_partner_id, fg_commission, acquisition_campaign, deleted_at, deleted_by, created_at';
   const withPriceCols =
-    'id, slug, bride_name, groom_name, wedding_date, template, status, purchase_price, deleted_at, deleted_by, created_at';
+    'id, slug, bride_name, groom_name, wedding_date, template, status, client_password_hash, purchase_price, deleted_at, deleted_by, created_at';
   const baseCols =
-    'id, slug, bride_name, groom_name, wedding_date, template, status, deleted_at, deleted_by, created_at';
+    'id, slug, bride_name, groom_name, wedding_date, template, status, client_password_hash, deleted_at, deleted_by, created_at';
 
   try {
     const rows = await fetchAllRows((from, to) =>
-      (supabase
+      (adminSupabase
         .from('weddings')
         .select(fullCols)
         .order('created_at', { ascending: false })
@@ -444,7 +482,7 @@ async function fetchDashboardWeddings(): Promise<{
     if (isMissingColumnError(error, ACQUISITION_WEDDING_COLS)) {
       try {
         const rows = await fetchAllRows((from, to) =>
-          (supabase
+          (adminSupabase
             .from('weddings')
             .select(withPriceCols)
             .order('created_at', { ascending: false })
@@ -454,7 +492,7 @@ async function fetchDashboardWeddings(): Promise<{
       } catch (innerErr) {
         if (!isMissingPurchasePriceColumn(innerErr)) throw innerErr;
         const rows = await fetchAllRows((from, to) =>
-          (supabase
+          (adminSupabase
             .from('weddings')
             .select(baseCols)
             .order('created_at', { ascending: false })
@@ -465,7 +503,7 @@ async function fetchDashboardWeddings(): Promise<{
     }
     if (!isMissingPurchasePriceColumn(error)) throw error;
     const rows = await fetchAllRows((from, to) =>
-      (supabase
+      (adminSupabase
         .from('weddings')
         .select(baseCols)
         .order('created_at', { ascending: false })
@@ -536,14 +574,41 @@ async function fetchDashboardAcquisitionExtras(): Promise<{
   }
 }
 
+async function fetchSentInvitationCountsByWedding(
+  adminSupabase: Awaited<ReturnType<typeof getSupabaseAdmin>>
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  try {
+    const rows = await fetchAllRows<{ wedding_id?: string | null }>((from, to) =>
+      (adminSupabase
+        .from('sent_invitations')
+        .select('wedding_id')
+        .range(from, to) as any)
+    );
+    for (const row of rows) {
+      if (row?.wedding_id) {
+        const key = String(row.wedding_id);
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+    }
+  } catch (error) {
+    if (!isMissingRelationError(error, ['sent_invitations'])) {
+      console.warn(
+        '[DashboardReport] Failed to load sent_invitations counts:',
+        error instanceof Error ? error.message : error
+      );
+    }
+  }
+  return counts;
+}
+
 export async function getDashboardReport(now = new Date()): Promise<DashboardReport> {
-  const [
-    { rows: weddings, schemaMissingPurchasePrice, schemaMissingAcquisition: schemaMissingAcqCols },
-    adminSupabase
-  ] = await Promise.all([
-    fetchDashboardWeddings(),
-    getSupabaseAdmin()
-  ]);
+  const adminSupabase = await getSupabaseAdmin();
+  const {
+    rows: weddings,
+    schemaMissingPurchasePrice,
+    schemaMissingAcquisition: schemaMissingAcqCols
+  } = await fetchDashboardWeddings(adminSupabase);
 
   const weddingIds = weddings.map((w: any) => w.id).filter(Boolean);
 
@@ -552,6 +617,7 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
     domainsData,
     viewCountsByWedding,
     rsvpsData,
+    sentCountsByWedding,
     platformSettings,
     acquisitionExtras
   ] = await Promise.all([
@@ -571,6 +637,7 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
         .order('created_at', { ascending: false })
         .range(from, to) as any)
     ),
+    fetchSentInvitationCountsByWedding(adminSupabase),
     getPlatformSettings(),
     fetchDashboardAcquisitionExtras()
   ]);
@@ -621,13 +688,7 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
     const bucket = bucketByWedding.get(wedding.id) || emptyBucket();
     const isExpired = Boolean(settings?.expiration_date && new Date(settings.expiration_date) < now);
 
-    const isMetatah = Boolean(wedding.template?.includes('metatah'));
-    let coupleName = `${wedding.groom_name} & ${wedding.bride_name}`;
-    if (wedding.groom_name === wedding.bride_name) {
-      coupleName = wedding.groom_full_name || wedding.groom_name;
-    } else if (isMetatah && (wedding.groom_name?.toLowerCase() === 'metatah' || wedding.groom_name?.toLowerCase() === 'mepandes')) {
-      coupleName = `Upacara ${wedding.groom_name} ${wedding.bride_name}`;
-    }
+    const coupleName = formatCoupleName(wedding);
 
     const rawPurchasePrice = (wedding as any).purchase_price;
     const templateKey = String(wedding.template || 'noir').trim().toLowerCase();
@@ -659,6 +720,12 @@ export async function getDashboardReport(now = new Date()): Promise<DashboardRep
       passwordProtected: Boolean(settings?.password_protection_enabled),
       doubleEventEnabled: Boolean(settings?.double_event_enabled),
       privateGuestOnly: Boolean(settings?.private_guest_only),
+      clientClaimed: Boolean(wedding.client_password_hash),
+      sentInvitationCount: sentCountsByWedding.get(String(wedding.id)) || 0,
+      dashboardStatus: resolveDashboardStatus(
+        Boolean(wedding.client_password_hash),
+        sentCountsByWedding.get(String(wedding.id)) || 0
+      ),
       viewCount: bucket.views,
       rsvpCount: bucket.rsvps,
       attendingCount: bucket.attending,
@@ -1118,13 +1185,7 @@ export async function getSlugReportDetail(
 
   const dailyViews: { date: string; count: number }[] = [];
 
-  const isMetatah = Boolean(wedding.template?.includes('metatah'));
-  let coupleName = `${wedding.groom_name} & ${wedding.bride_name}`;
-  if (wedding.groom_name === wedding.bride_name) {
-    coupleName = wedding.groom_full_name || wedding.groom_name;
-  } else if (isMetatah && (wedding.groom_name?.toLowerCase() === 'metatah' || wedding.groom_name?.toLowerCase() === 'mepandes')) {
-    coupleName = `Upacara ${wedding.groom_name} ${wedding.bride_name}`;
-  }
+  const coupleName = formatCoupleName(wedding);
 
   const purchasePrice =
     (wedding as any).purchase_price !== null &&
@@ -1153,6 +1214,12 @@ export async function getSlugReportDetail(
     passwordProtected: Boolean(settings?.password_protection_enabled),
     doubleEventEnabled: Boolean(settings?.double_event_enabled),
     privateGuestOnly: Boolean(settings?.private_guest_only),
+    clientClaimed: Boolean((wedding as any).client_password_hash),
+    sentInvitationCount: sentInvitations.length,
+    dashboardStatus: resolveDashboardStatus(
+      Boolean((wedding as any).client_password_hash),
+      sentInvitations.length
+    ),
     viewCount: totalViewsCount,
     rsvpCount: rsvps.length,
     attendingCount,
@@ -1304,6 +1371,24 @@ export async function getSlugReportDetail(
   };
 }
 
+function formatCoupleName(wedding: {
+  groom_name?: string | null;
+  bride_name?: string | null;
+  groom_full_name?: string | null;
+  template?: string | null;
+}): string {
+  const groom = String(wedding.groom_name || '').trim();
+  const bride = String(wedding.bride_name || '').trim();
+  const isMetatah = Boolean(wedding.template?.includes('metatah'));
+  if (groom && groom === bride) {
+    return String(wedding.groom_full_name || groom).trim();
+  }
+  if (isMetatah && (groom.toLowerCase() === 'metatah' || groom.toLowerCase() === 'mepandes')) {
+    return `Upacara ${groom} ${bride}`.trim();
+  }
+  return `${groom} & ${bride}`.trim();
+}
+
 function roundToTenth(numerator: number, denominator: number, scale = 100): number {
   if (!denominator || denominator <= 0) return 0;
   return Math.round((numerator / denominator) * scale * 10) / 10;
@@ -1321,10 +1406,11 @@ function computeDeviceStats(mobile: number, desktop: number, tablet: number, tot
   };
 }
 
-export function parseOverviewDays(raw?: number | string | null): 0 | 7 | 30 | 90 {
+export function parseOverviewDays(raw?: number | string | null): 0 | 1 | 7 | 30 | 90 {
   if (raw === 0 || raw === '0' || raw === 'all') return 0;
+  if (raw === 1 || raw === '1' || raw === 'today') return 1;
   const parsed = typeof raw === 'number' ? raw : Number.parseInt(String(raw || ''), 10);
-  if (parsed === 7 || parsed === 30 || parsed === 90) return parsed;
+  if (parsed === 1 || parsed === 7 || parsed === 30 || parsed === 90) return parsed;
   return 30;
 }
 
@@ -1362,6 +1448,8 @@ export function buildPlatformInsightsSummary(
         template: templateKey,
         label: templateKey.replace(/-/g, ' '),
         count: 0,
+        newOrders: 0,
+        activeInPeriodCount: 0,
         publishedCount: 0,
         paidCount: 0,
         revenue: 0,
@@ -1379,6 +1467,8 @@ export function buildPlatformInsightsSummary(
     }
 
     bucket.count += 1;
+    bucket.newOrders += 1;
+    if (r.viewCount > 0 || r.rsvpCount > 0) bucket.activeInPeriodCount += 1;
     if (r.status === 'published') bucket.publishedCount += 1;
     if (r.purchasePrice && r.purchasePrice > 0) {
       bucket.paidCount += 1;
@@ -1480,89 +1570,244 @@ function buildFeatureInteractions(eventsMap: Record<string, number>, totalViews:
     .sort((a, b) => b.count - a.count);
 }
 
-function formatWitaShortDate(dateStr: string): string {
+function formatWitaShortDate(dateStr: string, includeYear = false): string {
   const parts = dateStr.split('-');
   if (parts.length !== 3) return dateStr;
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
   const monthIdx = Number.parseInt(parts[1], 10) - 1;
   const day = Number.parseInt(parts[2], 10);
-  return `${day} ${monthNames[monthIdx] || parts[1]}`;
+  const base = `${day} ${monthNames[monthIdx] || parts[1]}`;
+  return includeYear ? `${base} ${parts[0]}` : base;
+}
+
+function isValidYmd(ymd: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return false;
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+function shiftYmd(ymd: string, deltaDays: number): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return dt.toISOString().slice(0, 10);
 }
 
 /**
- * Fetches compact platform-wide visitor funnel, vendor lead, device/browser,
- * and daily WITA trend data using a single server-side RPC (~2-4 KB payload),
- * falling back to zero-body HEAD count queries when the RPC is not yet deployed.
+ * Validates and resolves preset (`7d`, `30d`, `90d`, `all`) or custom WITA date range filters.
+ * Throws on invalid custom date inputs so API routes can return HTTP 400 cleanly.
  */
-export async function getPlatformAnalyticsOverview(
-  daysParam?: number | string | null
-): Promise<PlatformAnalyticsOverview> {
-  const days = parseOverviewDays(daysParam);
-  const adminSupabase = await getSupabaseAdmin();
+export function resolveOverviewPeriodFilter(input?: {
+  days?: number | string | null;
+  preset?: string | null;
+  start?: string | null;
+  end?: string | null;
+  nowMs?: number;
+}): OverviewPeriodFilter {
+  const nowMs = typeof input?.nowMs === 'number' ? input.nowMs : Date.now();
+  const todayWita = toMakassarDateKey(new Date(nowMs));
+  const rawPreset = String(input?.preset || '').trim().toLowerCase();
+  const rawStart = String(input?.start || '').trim();
+  const rawEnd = String(input?.end || '').trim();
+  const isCustomRequest = rawPreset === 'custom' || Boolean(rawStart || rawEnd);
 
-  const { data, error } = await adminSupabase.rpc('get_platform_analytics_overview', {
-    p_days: days
-  });
+  if (isCustomRequest) {
+    if (rawStart && !isValidYmd(rawStart)) {
+      throw new Error('Format tanggal mulai tidak valid (gunakan YYYY-MM-DD).');
+    }
+    if (rawEnd && !isValidYmd(rawEnd)) {
+      throw new Error('Format tanggal selesai tidak valid (gunakan YYYY-MM-DD).');
+    }
 
-  if (!error && data && typeof data === 'object') {
-    const raw = data as any;
-    const totalViews = Number(raw.totalViews || 0);
-    const totalEvents = Number(raw.totalEvents || 0);
-    const totalRsvps = Number(raw.totalRsvps || 0);
-    const rawEvents: Record<string, number> = raw.events && typeof raw.events === 'object' ? raw.events : {};
+    let startDate = rawStart || rawEnd || todayWita;
+    let endDate = rawEnd || (rawStart ? todayWita : startDate);
+    if (startDate > endDate) {
+      [startDate, endDate] = [endDate, startDate];
+    }
 
-    const openCover = Number(rawEvents.open_cover || 0);
-    const whatsapp = Number(rawEvents.click_vendor_whatsapp || 0);
-    const instagram = Number(rawEvents.click_vendor_instagram || 0);
-    const site = Number(rawEvents.click_vendor_site || 0);
-    const fgLogo = Number(rawEvents.click_fg_logo || 0);
-    const totalSenaddaLeads = whatsapp + instagram + site;
-    const totalAllVendorClicks = totalSenaddaLeads + fgLogo;
+    const sinceMs = new Date(`${startDate}T00:00:00.000+08:00`).getTime();
+    const untilMs = new Date(`${endDate}T00:00:00.000+08:00`).getTime() + 86_400_000;
+    const spanDays = Math.max(1, Math.round((untilMs - sinceMs) / 86_400_000));
+    if (spanDays > 366) {
+      throw new Error('Rentang custom maksimal 366 hari. Gunakan opsi "Semua" untuk seluruh periode.');
+    }
 
-    const featureInteractions = buildFeatureInteractions(rawEvents, totalViews);
-    const keyInteractions = Object.entries(rawEvents).reduce((sum, [evType, cnt]) => {
-      if (evType === 'page_view' || VENDOR_EVENT_TYPE_SET.has(evType)) return sum;
-      return sum + Number(cnt || 0);
-    }, 0);
-
-    const mobileCount = Number(raw.devices?.mobile || 0);
-    const desktopCount = Number(raw.devices?.desktop || 0);
-    const tabletCount = Number(raw.devices?.tablet || 0);
-    const deviceStats = computeDeviceStats(mobileCount, desktopCount, tabletCount, totalViews);
-
-    const rawBrowsers = Array.isArray(raw.browsers) ? raw.browsers : [];
-    const browserStats = rawBrowsers.map((b: any) => {
-      const count = Number(b?.count || 0);
-      return {
-        browser: String(b?.browser || 'Other'),
-        count,
-        percent: Math.round((totalViews > 0 ? (count / totalViews) * 100 : 0))
-      };
-    });
-
-    const topVendorSlugs = (Array.isArray(raw.topVendorSlugs) ? raw.topVendorSlugs : []).map((s: any) => ({
-      slug: String(s?.slug || ''),
-      vendorClicks: Number(s?.vendorClicks || 0),
-      waClicks: Number(s?.waClicks || 0),
-      igClicks: Number(s?.igClicks || 0),
-      siteClicks: Number(s?.siteClicks || 0),
-      fgClicks: Number(s?.fgClicks || 0)
-    }));
-
-    const dailySeries = (Array.isArray(raw.dailySeries) ? raw.dailySeries : []).map((d: any) => {
-      const date = String(d?.date || '');
-      return {
-        date,
-        label: formatWitaShortDate(date),
-        views: Number(d?.views || 0),
-        rsvps: Number(d?.rsvps || 0),
-        vendorLeads: Number(d?.vendorLeads || 0)
-      };
-    });
+    const label =
+      startDate === endDate
+        ? formatWitaShortDate(startDate, true)
+        : `${formatWitaShortDate(startDate, startDate.slice(0, 4) !== endDate.slice(0, 4))} – ${formatWitaShortDate(endDate, true)}`;
 
     return {
-      days,
-      schemaMissingOverviewRpc: false,
+      preset: 'custom',
+      days: spanDays,
+      isCustom: true,
+      seriesGranularity: spanDays === 1 ? 'hour' : 'day',
+      startDate,
+      endDate,
+      sinceIso: new Date(sinceMs).toISOString(),
+      untilIso: new Date(untilMs).toISOString(),
+      label
+    };
+  }
+
+  const presetDaysMap: Record<string, 0 | 1 | 7 | 30 | 90> = {
+    today: 1,
+    '1d': 1,
+    '7d': 7,
+    '30d': 30,
+    '90d': 90,
+    all: 0
+  };
+  const days = rawPreset && Object.prototype.hasOwnProperty.call(presetDaysMap, rawPreset)
+    ? presetDaysMap[rawPreset]
+    : parseOverviewDays(input?.days);
+
+  if (days === 0) {
+    return {
+      preset: 'all',
+      days: 0,
+      isCustom: false,
+      seriesGranularity: 'day',
+      startDate: null,
+      endDate: null,
+      sinceIso: null,
+      untilIso: null,
+      label: 'Semua Waktu'
+    };
+  }
+
+  const endDate = todayWita;
+  const startDate = shiftYmd(endDate, -(days - 1));
+  const sinceMs = new Date(`${startDate}T00:00:00.000+08:00`).getTime();
+  const untilMs = new Date(`${endDate}T00:00:00.000+08:00`).getTime() + 86_400_000;
+
+  return {
+    preset: days === 1 ? 'today' : days === 7 ? '7d' : days === 90 ? '90d' : '30d',
+    days,
+    isCustom: false,
+    seriesGranularity: days === 1 ? 'hour' : 'day',
+    startDate,
+    endDate,
+    sinceIso: new Date(sinceMs).toISOString(),
+    untilIso: new Date(untilMs).toISOString(),
+    label: days === 1 ? `Hari Ini · ${formatWitaShortDate(todayWita)}` : `${days} Hari Terakhir`
+  };
+}
+
+function mapLeaderboardFromSql(row: any): PlatformLeaderboardItem {
+  const viewCount = Number(row?.view_count || 0);
+  const rsvpCount = Number(row?.rsvp_count || 0);
+  const template = String(row?.template || 'noir');
+  return {
+    weddingId: String(row?.wedding_id || ''),
+    slug: String(row?.slug || ''),
+    coupleName: formatCoupleName({
+      groom_name: row?.groom_name,
+      bride_name: row?.bride_name,
+      groom_full_name: row?.groom_full_name,
+      template
+    }),
+    template,
+    status: String(row?.status || 'published'),
+    viewCount,
+    rsvpCount,
+    attendingCount: Number(row?.attending_count || 0),
+    guestCount: Number(row?.guest_count || 0),
+    wishesCount: Number(row?.wishes_count || 0),
+    conversionPercent: roundToTenth(rsvpCount, viewCount),
+    acquisitionChannel: row?.acquisition_channel || null,
+    purchasePrice: row?.purchase_price !== null && row?.purchase_price !== undefined ? Number(row.purchase_price) : null
+  };
+}
+
+function buildOverviewFromRpcPayload(
+  raw: any,
+  period: OverviewPeriodFilter & { chartTruncated?: boolean },
+  schemaFlags: { schemaMissingOverviewRpc: boolean; schemaMissingRangeRpc: boolean },
+  fallbackCategoryData?: {
+    rsvpStats: PlatformInsightsSummary['rsvpStats'];
+    templatePerformance: PlatformTemplateStat[];
+    topByViews: PlatformLeaderboardItem[];
+    topByRsvps: PlatformLeaderboardItem[];
+  }
+): PlatformAnalyticsOverview {
+  const totalViews = Number(raw?.totalViews || 0);
+  const totalEvents = Number(raw?.totalEvents || 0);
+  const totalRsvps = Number(raw?.totalRsvps || 0);
+  const rawEvents: Record<string, number> = raw?.events && typeof raw.events === 'object' ? raw.events : {};
+
+  const openCover = Number(rawEvents.open_cover || 0);
+  const whatsapp = Number(rawEvents.click_vendor_whatsapp || 0);
+  const instagram = Number(rawEvents.click_vendor_instagram || 0);
+  const site = Number(rawEvents.click_vendor_site || 0);
+  const fgLogo = Number(rawEvents.click_fg_logo || 0);
+  const totalSenaddaLeads = whatsapp + instagram + site;
+  const totalAllVendorClicks = totalSenaddaLeads + fgLogo;
+
+  const featureInteractions = buildFeatureInteractions(rawEvents, totalViews);
+  const keyInteractions = Object.entries(rawEvents).reduce((sum, [evType, cnt]) => {
+    if (evType === 'page_view' || VENDOR_EVENT_TYPE_SET.has(evType)) return sum;
+    return sum + Number(cnt || 0);
+  }, 0);
+
+  const mobileCount = Number(raw?.devices?.mobile || 0);
+  const desktopCount = Number(raw?.devices?.desktop || 0);
+  const tabletCount = Number(raw?.devices?.tablet || 0);
+  const deviceStats = computeDeviceStats(mobileCount, desktopCount, tabletCount, totalViews);
+
+  const rawBrowsers = Array.isArray(raw?.browsers) ? raw.browsers : [];
+  const browserStats = rawBrowsers.map((b: any) => {
+    const count = Number(b?.count || 0);
+    return {
+      browser: String(b?.browser || 'Other'),
+      count,
+      percent: Math.round(totalViews > 0 ? (count / totalViews) * 100 : 0)
+    };
+  });
+
+  const topVendorSlugs = (Array.isArray(raw?.topVendorSlugs) ? raw.topVendorSlugs : []).map((s: any) => ({
+    slug: String(s?.slug || ''),
+    vendorClicks: Number(s?.vendorClicks || 0),
+    waClicks: Number(s?.waClicks || 0),
+    igClicks: Number(s?.igClicks || 0),
+    siteClicks: Number(s?.siteClicks || 0),
+    fgClicks: Number(s?.fgClicks || 0)
+  }));
+
+  const rawSeries = Array.isArray(raw?.dailySeries) ? raw.dailySeries : [];
+  const seriesGranularity: 'day' | 'hour' =
+    raw?.seriesGranularity === 'hour' ||
+    (period.seriesGranularity === 'hour' && rawSeries.some((d: any) => String(d?.date || '').includes('T')))
+      ? 'hour'
+      : 'day';
+
+  const dailySeries = rawSeries.map((d: any) => {
+    const date = String(d?.date || '');
+    const label = d?.label
+      ? String(d.label)
+      : seriesGranularity === 'hour' && date.includes('T')
+        ? `${date.slice(11, 13)}:00`
+        : formatWitaShortDate(date);
+    return {
+      date,
+      label,
+      views: Number(d?.views || 0),
+      rsvps: Number(d?.rsvps || 0),
+      vendorLeads: Number(d?.vendorLeads || 0)
+    };
+  });
+
+  const resolvedPeriod = {
+    ...period,
+    seriesGranularity
+  };
+
+  if (fallbackCategoryData) {
+    return {
+      days: resolvedPeriod.days,
+      seriesGranularity,
+      period: resolvedPeriod,
+      ...schemaFlags,
       totalViews,
       totalEvents,
       totalRsvps,
@@ -1587,27 +1832,477 @@ export async function getPlatformAnalyticsOverview(
       deviceStats,
       browserStats,
       topVendorSlugs,
-      dailySeries
+      dailySeries,
+      ...fallbackCategoryData
     };
   }
 
-  if (error && !isMissingRpcError(error, ['get_platform_analytics_overview'])) {
-    throw error;
+  const rawRsvpSum = raw?.rsvpSummary || {};
+  const rsvpTotal = Number(rawRsvpSum.totalRsvps ?? totalRsvps);
+  const attending = Number(rawRsvpSum.attending || 0);
+  const declined = Number(rawRsvpSum.declined || 0);
+  const tentative = Number(rawRsvpSum.tentative || 0);
+  const totalGuests = Number(rawRsvpSum.totalGuests || 0);
+  const wishesCount = Number(rawRsvpSum.wishesCount || 0);
+
+  const rawTplRows = Array.isArray(raw?.templateRows) ? raw.templateRows : [];
+  const totalTplRev = rawTplRows.reduce((s: number, r: any) => s + Number(r?.revenue || 0), 0);
+  const totalTplViews = rawTplRows.reduce((s: number, r: any) => s + Number(r?.views || 0), 0);
+  const totalSlugsCount = rawTplRows.reduce((s: number, r: any) => s + Number(r?.totalSlugs || 0), 0);
+
+  const templatePerformance: PlatformTemplateStat[] = rawTplRows.map((item: any) => {
+    const templateKey = String(item?.template || 'noir');
+    const views = Number(item?.views || 0);
+    const rsvps = Number(item?.rsvps || 0);
+    const newOrders = Number(item?.newOrders || 0);
+    const activeInPeriodCount = Number(item?.activeInPeriodCount || 0);
+    const denom = activeInPeriodCount > 0 ? activeInPeriodCount : Number(item?.totalSlugs || 0);
+    const revenue = Number(item?.revenue || 0);
+    return {
+      template: templateKey,
+      label: templateKey.replace(/-/g, ' '),
+      count: Number(item?.totalSlugs || 0),
+      newOrders,
+      activeInPeriodCount,
+      publishedCount: Number(item?.publishedCount || 0),
+      paidCount: newOrders,
+      revenue,
+      revenueSharePercent: roundToTenth(revenue, totalTplRev),
+      views,
+      viewsSharePercent: roundToTenth(views, totalTplViews),
+      avgViews: denom > 0 ? Math.round(views / denom) : 0,
+      rsvps,
+      attending: Number(item?.attending || 0),
+      guests: Number(item?.guests || 0),
+      wishes: Number(item?.wishes || 0),
+      rsvpRatePercent: roundToTenth(rsvps, views)
+    };
+  });
+
+  const topByViews = (Array.isArray(raw?.topByViews) ? raw.topByViews : []).map(mapLeaderboardFromSql);
+  const topByRsvps = (Array.isArray(raw?.topByRsvps) ? raw.topByRsvps : []).map(mapLeaderboardFromSql);
+
+  return {
+    days: resolvedPeriod.days,
+    seriesGranularity,
+    period: resolvedPeriod,
+    ...schemaFlags,
+    totalViews,
+    totalEvents,
+    totalRsvps,
+    funnel: {
+      views: totalViews,
+      openCover,
+      openRatePercent: Math.min(100, roundToTenth(openCover, totalViews)),
+      keyInteractions,
+      rsvps: totalRsvps,
+      rsvpRatePercent: roundToTenth(totalRsvps, totalViews)
+    },
+    vendorLeads: {
+      whatsapp,
+      instagram,
+      site,
+      fgLogo,
+      totalSenaddaLeads,
+      totalAllVendorClicks,
+      leadsPer1kViews: roundToTenth(totalSenaddaLeads, totalViews, 1000)
+    },
+    featureInteractions,
+    deviceStats,
+    browserStats,
+    topVendorSlugs,
+    dailySeries,
+    rsvpStats: {
+      totalRsvps: rsvpTotal,
+      attending,
+      declined,
+      tentative,
+      attendingPercent: roundToTenth(attending, rsvpTotal),
+      declinedPercent: roundToTenth(declined, rsvpTotal),
+      tentativePercent: roundToTenth(tentative, rsvpTotal),
+      totalGuests,
+      avgGuestsPerRsvp: rsvpTotal > 0 ? Math.round((totalGuests / rsvpTotal) * 10) / 10 : 0,
+      wishesCount,
+      wishesRatePercent: roundToTenth(wishesCount, rsvpTotal),
+      viewToRsvpRatePercent: roundToTenth(rsvpTotal, totalViews),
+      avgViewsPerSlug: totalSlugsCount > 0 ? Math.round(totalViews / totalSlugsCount) : 0
+    },
+    templatePerformance,
+    topByViews,
+    topByRsvps
+  };
+}
+
+/**
+ * Fallback period breakdown for Template Performance, RSVP sentiment, and Top Slugs
+ * computed cleanly via existing get_wedding_view_counts RPC + bounded period RSVPs query.
+ */
+async function buildPeriodCategoryBreakdownFallback(
+  adminSupabase: Awaited<ReturnType<typeof getSupabaseAdmin>>,
+  period: OverviewPeriodFilter
+) {
+  const { data: weddingRows } = await adminSupabase
+    .from('weddings')
+    .select('id, slug, groom_name, bride_name, groom_full_name, template, status, purchase_price, acquisition_channel, created_at')
+    .is('deleted_at', null);
+
+  const weddings = (weddingRows || []) as any[];
+  const weddingIds = weddings.map((w) => w.id).filter(Boolean);
+
+  const [viewCountsByWedding, rsvpsRows] = await Promise.all([
+    fetchWeddingViewCountsMap(adminSupabase, weddingIds, {
+      startIso: period.sinceIso,
+      endIso: period.untilIso
+    }),
+    fetchAllRows<any>((from, to) => {
+      let q = adminSupabase
+        .from('rsvps')
+        .select('wedding_id, attendance_status, guest_count, message, created_at');
+      if (period.sinceIso) q = q.gte('created_at', period.sinceIso);
+      if (period.untilIso) q = q.lt('created_at', period.untilIso);
+      return q.range(from, to) as any;
+    }, 1000, 10)
+  ]);
+
+  const activeSet = new Set(weddingIds);
+  const rsvpBucketByWedding = new Map<string, { rsvps: number; attending: number; declined: number; tentative: number; guests: number; wishes: number }>();
+
+  let totalRsvps = 0;
+  let totalAttending = 0;
+  let totalDeclined = 0;
+  let totalTentative = 0;
+  let totalGuests = 0;
+  let totalWishes = 0;
+  let totalViews = 0;
+
+  for (const cnt of viewCountsByWedding.values()) {
+    totalViews += cnt;
   }
 
-  // Fallback when SQL RPC migration 20261210 is not yet applied: zero-body HEAD exact counts only.
-  const sinceIso = days > 0
-    ? (() => {
-        const witaToday = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
-        const startMs = new Date(`${witaToday}T00:00:00.000+08:00`).getTime() - (days - 1) * 86_400_000;
-        return new Date(startMs).toISOString();
-      })()
-    : null;
+  for (const r of rsvpsRows) {
+    if (!activeSet.has(r.wedding_id)) continue;
+    let b = rsvpBucketByWedding.get(r.wedding_id);
+    if (!b) {
+      b = { rsvps: 0, attending: 0, declined: 0, tentative: 0, guests: 0, wishes: 0 };
+      rsvpBucketByWedding.set(r.wedding_id, b);
+    }
+    const g = Number(r.guest_count || 0);
+    b.rsvps += 1;
+    b.guests += Number.isFinite(g) ? g : 0;
+    totalRsvps += 1;
+    totalGuests += Number.isFinite(g) ? g : 0;
+    if (r.attendance_status === 'attending') { b.attending += 1; totalAttending += 1; }
+    if (r.attendance_status === 'declined') { b.declined += 1; totalDeclined += 1; }
+    if (r.attendance_status === 'tentative') { b.tentative += 1; totalTentative += 1; }
+    if (r.message && String(r.message).trim()) { b.wishes += 1; totalWishes += 1; }
+  }
+
+  const sinceMs = period.sinceIso ? Date.parse(period.sinceIso) : null;
+  const untilMs = period.untilIso ? Date.parse(period.untilIso) : null;
+
+  const tplMap = new Map<string, PlatformTemplateStat>();
+  const slugStats: PlatformLeaderboardItem[] = [];
+  let totalOrderRev = 0;
+
+  for (const w of weddings) {
+    const tplKey = String(w.template || 'noir').trim().toLowerCase() || 'noir';
+    const views = viewCountsByWedding.get(w.id) || 0;
+    const rb = rsvpBucketByWedding.get(w.id) || { rsvps: 0, attending: 0, declined: 0, tentative: 0, guests: 0, wishes: 0 };
+    const createdMs = w.created_at ? Date.parse(w.created_at) : 0;
+    const inPeriodOrder =
+      (sinceMs === null || createdMs >= sinceMs) &&
+      (untilMs === null || createdMs < untilMs);
+    const price = w.purchase_price !== null && w.purchase_price !== undefined ? Number(w.purchase_price) : 0;
+
+    let tb = tplMap.get(tplKey);
+    if (!tb) {
+      tb = {
+        template: tplKey,
+        label: tplKey.replace(/-/g, ' '),
+        count: 0,
+        newOrders: 0,
+        activeInPeriodCount: 0,
+        publishedCount: 0,
+        paidCount: 0,
+        revenue: 0,
+        revenueSharePercent: 0,
+        views: 0,
+        viewsSharePercent: 0,
+        avgViews: 0,
+        rsvps: 0,
+        attending: 0,
+        guests: 0,
+        wishes: 0,
+        rsvpRatePercent: 0
+      };
+      tplMap.set(tplKey, tb);
+    }
+
+    tb.count += 1;
+    if (w.status === 'published') tb.publishedCount += 1;
+    if (inPeriodOrder) {
+      tb.newOrders += 1;
+      if (price > 0) {
+        tb.paidCount += 1;
+        tb.revenue += price;
+        totalOrderRev += price;
+      }
+    }
+    if (views > 0 || rb.rsvps > 0) tb.activeInPeriodCount += 1;
+    tb.views += views;
+    tb.rsvps += rb.rsvps;
+    tb.attending += rb.attending;
+    tb.guests += rb.guests;
+    tb.wishes += rb.wishes;
+
+    if (views > 0 || rb.rsvps > 0) {
+      slugStats.push({
+        weddingId: w.id,
+        slug: w.slug,
+        coupleName: formatCoupleName(w),
+        template: w.template || 'noir',
+        status: w.status,
+        viewCount: views,
+        rsvpCount: rb.rsvps,
+        attendingCount: rb.attending,
+        guestCount: rb.guests,
+        wishesCount: rb.wishes,
+        conversionPercent: roundToTenth(rb.rsvps, views),
+        acquisitionChannel: w.acquisition_channel || null,
+        purchasePrice: price || null
+      });
+    }
+  }
+
+  const templatePerformance = Array.from(tplMap.values())
+    .map((item) => {
+      const denom = item.activeInPeriodCount > 0 ? item.activeInPeriodCount : item.count;
+      return {
+        ...item,
+        revenueSharePercent: roundToTenth(item.revenue, totalOrderRev),
+        viewsSharePercent: roundToTenth(item.views, totalViews),
+        avgViews: denom > 0 ? Math.round(item.views / denom) : 0,
+        rsvpRatePercent: roundToTenth(item.rsvps, item.views)
+      };
+    })
+    .sort((a, b) => (b.views !== a.views ? b.views - a.views : b.newOrders - a.newOrders));
+
+  const topByViews = [...slugStats]
+    .sort((a, b) => (b.viewCount !== a.viewCount ? b.viewCount - a.viewCount : b.rsvpCount - a.rsvpCount))
+    .slice(0, 8);
+  const topByRsvps = [...slugStats]
+    .sort((a, b) => (b.rsvpCount !== a.rsvpCount ? b.rsvpCount - a.rsvpCount : b.viewCount - a.viewCount))
+    .slice(0, 8);
+
+  return {
+    activeSet,
+    rsvpStats: {
+      totalRsvps,
+      attending: totalAttending,
+      declined: totalDeclined,
+      tentative: totalTentative,
+      attendingPercent: roundToTenth(totalAttending, totalRsvps),
+      declinedPercent: roundToTenth(totalDeclined, totalRsvps),
+      tentativePercent: roundToTenth(totalTentative, totalRsvps),
+      totalGuests,
+      avgGuestsPerRsvp: totalRsvps > 0 ? Math.round((totalGuests / totalRsvps) * 10) / 10 : 0,
+      wishesCount: totalWishes,
+      wishesRatePercent: roundToTenth(totalWishes, totalRsvps),
+      viewToRsvpRatePercent: roundToTenth(totalRsvps, totalViews),
+      avgViewsPerSlug: weddings.length > 0 ? Math.round(totalViews / weddings.length) : 0
+    },
+    templatePerformance,
+    topByViews,
+    topByRsvps
+  };
+}
+
+/**
+ * Fallback WITA hourly breakdown for single-day windows when the 20261211 RPC is not yet deployed.
+ */
+async function buildHourlySeriesFallback(
+  adminSupabase: Awaited<ReturnType<typeof getSupabaseAdmin>>,
+  period: OverviewPeriodFilter,
+  activeSetArg?: Set<string>,
+  nowMs = Date.now()
+) {
+  if (!period.startDate || !period.sinceIso || !period.untilIso) {
+    return [];
+  }
+
+  const vendorEvents = ['click_vendor_whatsapp', 'click_vendor_instagram', 'click_vendor_site', 'click_fg_logo'];
+  // Cap fallback paging at 10 batches per table to protect Cloudflare Workers subrequest limits on viral H-days.
+  const [activeSetResolved, viewRows, rsvpRows, vendorRows] = await Promise.all([
+    activeSetArg
+      ? Promise.resolve(activeSetArg)
+      : adminSupabase
+          .from('weddings')
+          .select('id')
+          .is('deleted_at', null)
+          .then(({ data }) => new Set((data || []).map((w: any) => String(w.id)))),
+    fetchAllRows<any>(
+      (from, to) =>
+        adminSupabase
+          .from('invitation_views')
+          .select('wedding_id, created_at')
+          .gte('created_at', period.sinceIso!)
+          .lt('created_at', period.untilIso!)
+          .range(from, to) as any,
+      1000,
+      10
+    ),
+    fetchAllRows<any>(
+      (from, to) =>
+        adminSupabase
+          .from('rsvps')
+          .select('wedding_id, created_at')
+          .gte('created_at', period.sinceIso!)
+          .lt('created_at', period.untilIso!)
+          .range(from, to) as any,
+      1000,
+      10
+    ),
+    fetchAllRows<any>(
+      (from, to) =>
+        adminSupabase
+          .from('invitation_events')
+          .select('wedding_id, created_at')
+          .in('event_type', vendorEvents)
+          .gte('created_at', period.sinceIso!)
+          .lt('created_at', period.untilIso!)
+          .range(from, to) as any,
+      1000,
+      10
+    )
+  ]);
+
+  const activeSet = activeSetResolved;
+
+  const todayWita = toMakassarDateKey(new Date(nowMs));
+  const maxHour =
+    period.endDate === todayWita
+      ? Math.min(23, new Date(nowMs + 8 * 3_600_000).getUTCHours())
+      : 23;
+
+  const buckets = Array.from({ length: maxHour + 1 }, (_, h) => {
+    const hh = String(h).padStart(2, '0');
+    return {
+      date: `${period.startDate}T${hh}`,
+      label: `${hh}:00`,
+      views: 0,
+      rsvps: 0,
+      vendorLeads: 0
+    };
+  });
+
+  const getWitaHour = (iso: string) => {
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return -1;
+    return new Date(ms + 8 * 3_600_000).getUTCHours();
+  };
+
+  for (const row of viewRows) {
+    if (!activeSet.has(row.wedding_id)) continue;
+    const h = getWitaHour(row.created_at);
+    if (h >= 0 && h <= maxHour) buckets[h].views += 1;
+  }
+  for (const row of rsvpRows) {
+    if (!activeSet.has(row.wedding_id)) continue;
+    const h = getWitaHour(row.created_at);
+    if (h >= 0 && h <= maxHour) buckets[h].rsvps += 1;
+  }
+  for (const row of vendorRows) {
+    if (!activeSet.has(row.wedding_id)) continue;
+    const h = getWitaHour(row.created_at);
+    if (h >= 0 && h <= maxHour) buckets[h].vendorLeads += 1;
+  }
+
+  return buckets;
+}
+
+/**
+ * Fetches compact platform-wide visitor funnel, vendor lead, device/browser, daily WITA trend,
+ * template performance, RSVP sentiment, and top-slug leaderboards filtered uniformly across all 3 categories.
+ */
+export async function getPlatformAnalyticsOverview(
+  periodInput?:
+    | number
+    | string
+    | null
+    | { days?: number | string | null; preset?: string | null; start?: string | null; end?: string | null }
+): Promise<PlatformAnalyticsOverview> {
+  const normalizedInput =
+    periodInput && typeof periodInput === 'object'
+      ? periodInput
+      : { days: periodInput };
+  const period = resolveOverviewPeriodFilter(normalizedInput);
+  const adminSupabase = await getSupabaseAdmin();
+
+  const { data: rangeData, error: rangeErr } = await adminSupabase.rpc('get_platform_analytics_overview_range', {
+    p_start_date: period.startDate,
+    p_end_date: period.endDate
+  });
+
+  if (!rangeErr && rangeData && typeof rangeData === 'object') {
+    const rawRange = rangeData as any;
+    const enrichedRange =
+      period.seriesGranularity === 'hour' && rawRange.seriesGranularity !== 'hour'
+        ? {
+            ...rawRange,
+            seriesGranularity: 'hour',
+            dailySeries: await buildHourlySeriesFallback(adminSupabase, period)
+          }
+        : rawRange;
+    const enrichedPeriod = {
+      ...period,
+      chartTruncated: Boolean(enrichedRange.chartTruncated)
+    };
+    return buildOverviewFromRpcPayload(enrichedRange, enrichedPeriod, {
+      schemaMissingOverviewRpc: false,
+      schemaMissingRangeRpc: false
+    });
+  }
+
+  if (rangeErr && !isMissingRpcError(rangeErr, ['get_platform_analytics_overview_range'])) {
+    throw rangeErr;
+  }
+
+  const { activeSet, ...categoryData } = await buildPeriodCategoryBreakdownFallback(adminSupabase, period);
+  const hourlyFallbackSeries =
+    period.days === 1 ? await buildHourlySeriesFallback(adminSupabase, period, activeSet) : null;
+
+  if (!period.isCustom) {
+    const { data: legacyData, error: legacyErr } = await adminSupabase.rpc('get_platform_analytics_overview', {
+      p_days: period.days
+    });
+
+    if (!legacyErr && legacyData && typeof legacyData === 'object') {
+      const normalizedLegacy =
+        hourlyFallbackSeries !== null
+          ? {
+              ...(legacyData as any),
+              seriesGranularity: 'hour',
+              dailySeries: hourlyFallbackSeries
+            }
+          : legacyData;
+      return buildOverviewFromRpcPayload(
+        normalizedLegacy,
+        { ...period, chartTruncated: period.days === 0 },
+        { schemaMissingOverviewRpc: false, schemaMissingRangeRpc: true },
+        categoryData
+      );
+    }
+
+    if (legacyErr && !isMissingRpcError(legacyErr, ['get_platform_analytics_overview'])) {
+      throw legacyErr;
+    }
+  }
 
   const countHead = async (table: 'invitation_views' | 'rsvps' | 'invitation_events', eventType?: string) => {
     let q = adminSupabase.from(table).select('id', { count: 'exact', head: true });
     if (eventType) q = q.eq('event_type', eventType);
-    if (sinceIso) q = q.gte('created_at', sinceIso);
+    if (period.sinceIso) q = q.gte('created_at', period.sinceIso);
+    if (period.untilIso) q = q.lt('created_at', period.untilIso);
     const { count } = await q;
     return Number(count || 0);
   };
@@ -1639,42 +2334,20 @@ export async function getPlatformAnalyticsOverview(
     eventsMap[ev] = evCounts[idx] || 0;
   });
 
-  const openCover = eventsMap.open_cover || 0;
-  const whatsapp = eventsMap.click_vendor_whatsapp || 0;
-  const instagram = eventsMap.click_vendor_instagram || 0;
-  const site = eventsMap.click_vendor_site || 0;
-  const fgLogo = eventsMap.click_fg_logo || 0;
-  const totalSenaddaLeads = whatsapp + instagram + site;
-  const featureInteractions = buildFeatureInteractions(eventsMap, totalViews);
-  const keyInteractions = featureInteractions.reduce((sum, item) => sum + item.count, 0);
-
-  return {
-    days,
-    schemaMissingOverviewRpc: true,
-    totalViews,
-    totalEvents,
-    totalRsvps,
-    funnel: {
-      views: totalViews,
-      openCover,
-      openRatePercent: Math.min(100, roundToTenth(openCover, totalViews)),
-      keyInteractions,
-      rsvps: totalRsvps,
-      rsvpRatePercent: roundToTenth(totalRsvps, totalViews)
+  return buildOverviewFromRpcPayload(
+    {
+      totalViews,
+      totalRsvps,
+      totalEvents,
+      events: eventsMap,
+      devices: {},
+      browsers: [],
+      topVendorSlugs: [],
+      seriesGranularity: hourlyFallbackSeries !== null ? 'hour' : 'day',
+      dailySeries: hourlyFallbackSeries ?? []
     },
-    vendorLeads: {
-      whatsapp,
-      instagram,
-      site,
-      fgLogo,
-      totalSenaddaLeads,
-      totalAllVendorClicks: totalSenaddaLeads + fgLogo,
-      leadsPer1kViews: roundToTenth(totalSenaddaLeads, totalViews, 1000)
-    },
-    featureInteractions,
-    deviceStats: computeDeviceStats(0, 0, 0, 0),
-    browserStats: [],
-    topVendorSlugs: [],
-    dailySeries: []
-  };
+    { ...period, chartTruncated: false },
+    { schemaMissingOverviewRpc: true, schemaMissingRangeRpc: true },
+    categoryData
+  );
 }

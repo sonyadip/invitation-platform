@@ -512,12 +512,234 @@ export function initInvitationForm(options: InvitationFormOptions) {
     if (file) attachOgThumbnail(file);
   });
 
+  type FormControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+  interface ValidationIssue {
+    control: FormControl;
+    highlightControls?: FormControl[];
+    label: string;
+    message: string;
+  }
+
+  const validationAlert = document.getElementById('form-validation-alert');
+  const validationSummary = validationAlert?.querySelector<HTMLElement>('[data-validation-summary]');
+  const validationList = validationAlert?.querySelector<HTMLUListElement>('[data-validation-list]');
+
+  const getControlLabel = (control: FormControl): string => {
+    let fieldLabel = '';
+    const wrappedLabel = control.closest('label');
+    const groupLabel = control.closest('.field-group, .acq-field')?.querySelector('label');
+    const explicitLabel = control.id ? document.querySelector<HTMLLabelElement>(`label[for="${CSS.escape(control.id)}"]`) : null;
+    const labelEl = wrappedLabel || groupLabel || explicitLabel;
+
+    if (labelEl) {
+      const clone = labelEl.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('input, select, textarea, .hint, .acq-hint, small, .required').forEach((n) => n.remove());
+      fieldLabel = clone.textContent?.replace(/\s+/g, ' ').trim() || '';
+    }
+
+    if (!fieldLabel) {
+      fieldLabel = control.getAttribute('name') || 'Kolom';
+    }
+
+    const sectionTitle =
+      control.closest('.collapsible-section')?.querySelector('.collapsible-header__title h2')?.textContent?.trim() ||
+      control.closest('.form-card')?.querySelector('.form-card__header h2')?.textContent?.trim() ||
+      '';
+    const cardTitle = control.closest('fieldset')?.querySelector('legend')?.textContent?.replace(/\s+/g, ' ').trim() || '';
+
+    const parts = [sectionTitle, cardTitle, fieldLabel].filter(Boolean);
+    return parts.filter((part, idx) => parts.indexOf(part) === idx).join(' — ');
+  };
+
+  const revealControlSection = (control: HTMLElement) => {
+    control.closest('.collapsible-section')?.classList.remove('is-collapsed');
+    const secondaryGroup = control.closest<HTMLElement>('#secondary_quote_group');
+    if (secondaryGroup?.hidden) {
+      secondaryGroup.hidden = false;
+      const addSecondaryBtn = document.getElementById('add_secondary_quote_btn') as HTMLButtonElement | null;
+      if (addSecondaryBtn) addSecondaryBtn.hidden = true;
+    }
+  };
+
+  const clearInvalidHighlights = () => {
+    if (!form) return;
+    form.querySelectorAll<HTMLElement>('.is-field-invalid, [aria-invalid="true"]').forEach((el) => {
+      el.classList.remove('is-field-invalid');
+      el.removeAttribute('aria-invalid');
+    });
+  };
+
+  const collectValidationIssues = (): ValidationIssue[] => {
+    if (!form) return [];
+    const issues: ValidationIssue[] = [];
+    const seen = new Set<FormControl>();
+
+    const pushIssue = (control: FormControl, message: string, highlightControls?: FormControl[]) => {
+      if (seen.has(control)) return;
+      seen.add(control);
+      issues.push({
+        control,
+        highlightControls,
+        label: getControlLabel(control),
+        message
+      });
+    };
+
+    for (const raw of Array.from(form.elements)) {
+      if (
+        !(raw instanceof HTMLInputElement || raw instanceof HTMLSelectElement || raw instanceof HTMLTextAreaElement) ||
+        raw.disabled
+      ) {
+        continue;
+      }
+
+      if (!raw.checkValidity()) {
+        const msg = raw.validity.valueMissing
+          ? 'wajib diisi.'
+          : (raw.validationMessage || 'nilai tidak valid.');
+        pushIssue(raw, msg);
+      }
+    }
+
+    const slugInput = form.querySelector<HTMLInputElement>('input[name="slug"]');
+    if (slugInput && !slugInput.disabled) {
+      const slugVal = slugInput.value.trim();
+      if (slugVal && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slugVal)) {
+        pushIssue(slugInput, 'hanya boleh huruf kecil, angka, dan tanda hubung (-).');
+      }
+    }
+
+    const statusSelect = form.querySelector<HTMLSelectElement>('select[name="status"]');
+    const isPublished = (statusSelect?.value || '').trim() === 'published';
+    const eventItems = Array.from(form.querySelectorAll<HTMLElement>('#events_container .repeater-item'));
+    eventItems.forEach((item, index) => {
+      const nameInput = item.querySelector<HTMLInputElement>('input[name="eventName"]');
+      const dateInput = item.querySelector<HTMLInputElement>('input[name="eventDate"]');
+      const venueNameInput = item.querySelector<HTMLInputElement>('input[name="eventVenueName"]');
+      const venueAddrInput = item.querySelector<HTMLTextAreaElement>('textarea[name="eventVenueAddress"]');
+      const mapsInput = item.querySelector<HTMLInputElement>('input[name="eventMapsUrl"]');
+
+      const hasAnyValue = [nameInput, dateInput, venueNameInput, venueAddrInput, mapsInput].some(
+        (el) => Boolean(el?.value.trim())
+      );
+      if (index > 0 && !hasAnyValue) return;
+
+      if (nameInput && !nameInput.value.trim()) {
+        pushIssue(nameInput, 'wajib diisi.');
+      }
+      if (dateInput && !dateInput.value.trim()) {
+        pushIssue(dateInput, 'wajib diisi.');
+      }
+      if (venueNameInput && venueAddrInput && !venueNameInput.value.trim() && !venueAddrInput.value.trim()) {
+        pushIssue(
+          venueNameInput,
+          'isi minimal Venue Name atau Venue Full Address.',
+          [venueNameInput, venueAddrInput]
+        );
+      }
+      if (isPublished && mapsInput && !mapsInput.value.trim()) {
+        pushIssue(mapsInput, 'wajib diisi saat status Published.');
+      }
+    });
+
+    return issues;
+  };
+
+  const renderValidationAlert = (issues: ValidationIssue[], shouldScroll = true) => {
+    clearInvalidHighlights();
+
+    if (!issues.length) {
+      if (validationAlert) validationAlert.hidden = true;
+      if (validationSummary) validationSummary.textContent = '';
+      if (validationList) validationList.replaceChildren();
+      return true;
+    }
+
+    issues.forEach((issue) => {
+      revealControlSection(issue.control);
+      const targets = issue.highlightControls || [issue.control];
+      targets.forEach((el) => {
+        el.classList.add('is-field-invalid');
+        el.setAttribute('aria-invalid', 'true');
+      });
+    });
+
+    if (validationAlert && validationSummary && validationList) {
+      validationSummary.textContent =
+        issues.length === 1
+          ? 'Terdapat 1 kolom wajib atau tidak valid yang perlu dilengkapi sebelum menyimpan:'
+          : `Terdapat ${issues.length} kolom wajib atau tidak valid yang perlu dilengkapi sebelum menyimpan:`;
+
+      const items = issues.map((issue) => {
+        const li = document.createElement('li');
+        const jumpBtn = document.createElement('button');
+        jumpBtn.type = 'button';
+        jumpBtn.className = 'validation-jump-btn';
+        jumpBtn.textContent = issue.label;
+        jumpBtn.addEventListener('click', () => {
+          revealControlSection(issue.control);
+          issue.control.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          issue.control.focus({ preventScroll: true });
+        });
+
+        li.appendChild(jumpBtn);
+        li.appendChild(document.createTextNode(` — ${issue.message}`));
+        return li;
+      });
+
+      validationList.replaceChildren(...items);
+      validationAlert.hidden = false;
+      if (shouldScroll) {
+        validationAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    } else if (shouldScroll) {
+      issues[0].control.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      issues[0].control.focus({ preventScroll: true });
+    }
+
+    return false;
+  };
+
+  const validateAndReport = (): boolean => {
+    const issues = collectValidationIssues();
+    return renderValidationAlert(issues, true);
+  };
+
   if (form) {
     bindAutoMediaCompression(form);
+
+    if (validationAlert) {
+      form.noValidate = true;
+    }
+
+    form.addEventListener(
+      'invalid',
+      (e) => {
+        const target = e.target;
+        if (target instanceof HTMLElement) {
+          revealControlSection(target);
+        }
+      },
+      true
+    );
+
+    const syncValidationOnEdit = () => {
+      if (!validationAlert || validationAlert.hidden) return;
+      renderValidationAlert(collectValidationIssues(), false);
+    };
+
+    form.addEventListener('input', syncValidationOnEdit);
+    form.addEventListener('change', syncValidationOnEdit);
 
     let isSubmittingAfterOg = false;
     form.addEventListener('submit', async (e) => {
       if (isSubmittingAfterOg) return;
+      if (!validateAndReport()) {
+        e.preventDefault();
+        return;
+      }
+
       const hasHero = Boolean(heroFileInput?.files?.[0] || heroUrlInput?.value.trim());
       if (hasHero && !ogFileInput?.files?.length && !ogUrlInput?.value.trim()) {
         e.preventDefault();
@@ -530,6 +752,7 @@ export function initInvitationForm(options: InvitationFormOptions) {
 
   if (options.enableSaveShortcut && form) {
     const handleSaveSubmit = async () => {
+      if (!validateAndReport()) return;
       await ensureOgImageGenerated();
       if (typeof form.requestSubmit === 'function') {
         form.requestSubmit();

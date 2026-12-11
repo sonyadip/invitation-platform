@@ -6,7 +6,7 @@ import {
   softDeleteInvitation
 } from '../services/dashboard-crud';
 import { buildPlatformInsightsSummary, getDashboardReport } from '../services/dashboard-report';
-import { formatAcquisitionBadge } from '../utils/acquisition';
+import { formatAcquisitionBadge, toMakassarDateKey } from '../utils/acquisition';
 import AdminLayout from '../layouts/AdminLayout.astro';
 
 export const prerender = false;
@@ -114,14 +114,16 @@ const formatDateTime = (value: string | null) => value
 let report: any = null;
 let insights: ReturnType<typeof buildPlatformInsightsSummary> | null = null;
 let loadError = '';
+const todayWita = toMakassarDateKey(new Date());
 
 const sortableColumns = [
-  { key: 'slug', label: 'Slug', className: 'col-slug', width: '21%' },
-  { key: 'template', label: 'Template', className: 'col-template', width: '13%' },
-  { key: 'status', label: 'Status', className: 'col-status', width: '9%' },
-  { key: 'weddingDate', label: 'Wedding Date', className: 'col-date', width: '11%' },
-  { key: 'viewCount', label: 'Views', className: 'col-views', width: '7%' },
-  { key: 'rsvpCount', label: 'RSVPs', className: 'col-rsvps', width: '8%' },
+  { key: 'slug', label: 'Slug', className: 'col-slug', width: '16%' },
+  { key: 'template', label: 'Template', className: 'col-template', width: '6%' },
+  { key: 'status', label: 'Status', className: 'col-status', width: '8%' },
+  { key: 'dashboardStatus', label: 'Dashboard', className: 'col-dashboard-status', width: '8%' },
+  { key: 'weddingDate', label: 'Wedding Date', className: 'col-date', width: '10%' },
+  { key: 'viewCount', label: 'Views', className: 'col-views', width: '6%' },
+  { key: 'rsvpCount', label: 'RSVPs', className: 'col-rsvps', width: '7%' },
   { key: 'purchasePrice', label: 'Price', className: 'col-price', width: '10%' }
 ];
 
@@ -266,7 +268,7 @@ if (isUnlocked) {
         <div class="metric-card">
           <div class="metric-card__top">
             <span class="metric-card__label">Published</span>
-            <svg class="metric-card__icon" style="color: #10b981;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="metric-card__icon" style="color: var(--admin-accent-green);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path>
               <path d="m9 12 2 2 4-4"></path>
             </svg>
@@ -312,7 +314,7 @@ if (isUnlocked) {
         <div class="metric-card">
           <div class="metric-card__top">
             <span class="metric-card__label">Total Revenue</span>
-            <svg class="metric-card__icon" style="color: #10b981;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="metric-card__icon" style="color: var(--admin-accent-green);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path>
               <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
             </svg>
@@ -412,11 +414,20 @@ if (isUnlocked) {
             </div>
 
             <div class="ov-control-strip__right" id="ov-period-controls">
-              <div class="filter-pills ov-period-pills" role="group" aria-label="Rentang waktu analitik">
-                <button type="button" class="filter-pill" data-ov-days="7">7 Hari</button>
-                <button type="button" class="filter-pill active" data-ov-days="30">30 Hari</button>
-                <button type="button" class="filter-pill" data-ov-days="90">90 Hari</button>
-                <button type="button" class="filter-pill" data-ov-days="0">Semua</button>
+              <div class="filter-pills ov-period-pills" role="group" aria-label="Rentang waktu analitik global">
+                <button type="button" class="filter-pill" data-ov-days="1" data-ov-preset="today">Hari Ini</button>
+                <button type="button" class="filter-pill" data-ov-days="7" data-ov-preset="7d">7 Hari</button>
+                <button type="button" class="filter-pill active" data-ov-days="30" data-ov-preset="30d">30 Hari</button>
+                <button type="button" class="filter-pill" data-ov-days="0" data-ov-preset="all">Semua</button>
+                <button type="button" class="filter-pill ov-custom-pill" data-ov-preset="custom" id="ov-custom-btn" aria-expanded="false" aria-controls="ov-custom-range-bar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                  <span id="ov-custom-btn-label">Custom</span>
+                </button>
               </div>
               <div id="ov-sync-status">
                 <span class="ov-sync-badge">Memuat...</span>
@@ -424,22 +435,43 @@ if (isUnlocked) {
             </div>
           </div>
 
+          <form class="ov-custom-range-bar" id="ov-custom-range-bar" hidden>
+            <div class="ov-custom-range-bar__inputs">
+              <label class="ov-date-field">
+                <span>Dari</span>
+                <input type="date" id="ov-start-date" name="start" max={todayWita} aria-label="Tanggal mulai" required />
+              </label>
+              <span class="ov-date-sep">–</span>
+              <label class="ov-date-field">
+                <span>Sampai</span>
+                <input type="date" id="ov-end-date" name="end" max={todayWita} aria-label="Tanggal selesai" required />
+              </label>
+              <button type="submit" class="btn-shadcn btn-shadcn--primary btn-shadcn--sm">Terapkan</button>
+              <button type="button" id="ov-custom-cancel-btn" class="btn-shadcn btn-shadcn--ghost btn-shadcn--sm">Tutup</button>
+            </div>
+            <div class="ov-custom-range-bar__meta">
+              <span class="ov-custom-hint ov-custom-hint--error" id="ov-custom-error" hidden></span>
+              <span class="ov-custom-hint" id="ov-custom-tip">Zona waktu WITA · Filter berlaku untuk semua tab analitik (maks. 366 hari)</span>
+            </div>
+          </form>
+
           <div class="ov-detail-content">
+          <div id="ov-rpc-missing-alert" class="shadcn-alert shadcn-alert--warning ov-inline-alert" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <div>
+              <strong id="ov-rpc-missing-title">RPC Analitik Custom Period Belum Aktif</strong>
+              <p id="ov-rpc-missing-desc">
+                Jalankan <code>db/migrations/20261211_platform_overview_range_rpc.sql</code> di Supabase SQL Editor untuk mengaktifkan grafik tren harian, device/browser, dan leaderboard lead vendor pada custom date range.
+              </p>
+            </div>
+          </div>
+
           <!-- TAB 1: Engagement, Funnel, Viral Leads & Daily Trend (Lazy fetched via lightweight RPC) -->
           <div class="ov-tab-panel is-active" data-ov-panel="engagement" role="tabpanel">
-            <div id="ov-rpc-missing-alert" class="shadcn-alert shadcn-alert--warning ov-inline-alert" hidden>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
-                <line x1="12" y1="9" x2="12" y2="13"></line>
-                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-              </svg>
-              <div>
-                <strong>RPC Analitik Global Belum Aktif</strong>
-                <p>
-                  Jalankan <code>db/migrations/20261210_platform_overview_analytics.sql</code> di Supabase SQL Editor untuk mengaktifkan grafik tren harian, breakdown device/browser, dan leaderboard lead Senadda per undangan.
-                </p>
-              </div>
-            </div>
 
             <!-- Funnel Strip -->
             <div class="ov-funnel-grid" id="ov-funnel-grid">
@@ -467,24 +499,66 @@ if (isUnlocked) {
 
             <!-- Row 1: Daily Trend Chart + Viral Flywheel Leads -->
             <div class="ov-two-col ov-two-col--wide-left">
-              <div class="ov-subcard">
-                <div class="ov-subcard__head">
+              <div class="ov-subcard ov-graph-card">
+                <div class="ov-subcard__head ov-graph-head">
                   <div>
-                    <h3 class="ov-subcard__title">Tren Aktivitas Harian (WITA)</h3>
+                    <h3 class="ov-subcard__title" id="ov-chart-title">Tren Aktivitas Harian (WITA)</h3>
                     <p class="ov-subcard__sub" id="ov-chart-subtitle">Memuat data grafik harian lintas undangan...</p>
                   </div>
-                  <div class="ov-chart-legend">
-                    <span class="ov-legend-pill"><i style="background: #18181b;"></i> Views</span>
-                    <span class="ov-legend-pill"><i style="background: #10b981;"></i> RSVPs</span>
-                    <span class="ov-legend-pill"><i style="background: #f59e0b;"></i> Vendor CTA</span>
+                  <div class="ov-graph-controls">
+                    <div class="ov-graph-metrics" role="group" aria-label="Metrik grafik harian">
+                      <button type="button" class="ov-graph-metric is-active" data-ov-metric="views" aria-pressed="true">
+                        <i class="ov-metric-dot ov-metric-dot--views"></i>
+                        Views
+                      </button>
+                      <button type="button" class="ov-graph-metric" data-ov-metric="rsvps" aria-pressed="false">
+                        <i class="ov-metric-dot ov-metric-dot--rsvps"></i>
+                        RSVPs
+                      </button>
+                      <button type="button" class="ov-graph-metric" data-ov-metric="vendorLeads" aria-pressed="false">
+                        <i class="ov-metric-dot ov-metric-dot--leads"></i>
+                        Vendor CTA
+                      </button>
+                    </div>
+                    <div class="ov-graph-type-switcher" role="group" aria-label="Tipe grafik">
+                      <button type="button" class="ov-graph-type-btn is-active" data-ov-chart-type="area" title="Grafik Area" aria-pressed="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 17l5-5 4 4 9-9"></path>
+                          <path d="M16 7h5v5"></path>
+                        </svg>
+                      </button>
+                      <button type="button" class="ov-graph-type-btn" data-ov-chart-type="bar" title="Grafik Batang" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <line x1="18" y1="20" x2="18" y2="10"></line>
+                          <line x1="12" y1="20" x2="12" y2="4"></line>
+                          <line x1="6" y1="20" x2="6" y2="14"></line>
+                        </svg>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div class="ov-chart-wrap" id="ov-chart-container">
-                  <div class="ov-skeleton">Menyiapkan grafik harian...</div>
+                <div class="ov-graph-kpi-bar" id="ov-chart-kpis">
+                  <div class="ov-graph-kpi-item">
+                    <span class="ov-graph-kpi-label" id="ov-gkpi-total-label">Total Views</span>
+                    <strong class="ov-graph-kpi-val" id="ov-gkpi-total">—</strong>
+                  </div>
+                  <div class="ov-graph-kpi-item">
+                    <span class="ov-graph-kpi-label" id="ov-gkpi-peak-label">Puncak Harian</span>
+                    <strong class="ov-graph-kpi-val" id="ov-gkpi-peak">—</strong>
+                  </div>
+                  <div class="ov-graph-kpi-item">
+                    <span class="ov-graph-kpi-label" id="ov-gkpi-avg-label">Rata-rata / Hari</span>
+                    <strong class="ov-graph-kpi-val" id="ov-gkpi-avg">—</strong>
+                  </div>
+                  <div class="ov-graph-kpi-item">
+                    <span class="ov-graph-kpi-label" id="ov-gkpi-extra-label">RSVPs · Vendor CTA</span>
+                    <strong class="ov-graph-kpi-val" id="ov-gkpi-extra">—</strong>
+                  </div>
                 </div>
-                <div class="ov-chart-tooltip" id="ov-chart-hover-info">
-                  Arahkan kursor atau ketuk grafik untuk detail angka harian.
+
+                <div class="ov-graph-canvas" id="ov-chart-container">
+                  <div class="ov-skeleton">Menyiapkan grafik harian...</div>
                 </div>
               </div>
 
@@ -545,22 +619,22 @@ if (isUnlocked) {
             </div>
           </div>
 
-          <!-- TAB 2: Template Performance (Instant SSR from getDashboardReport) -->
+          <!-- TAB 2: Template Performance (Synced with active global period filter) -->
           <div class="ov-tab-panel" data-ov-panel="templates" role="tabpanel" hidden>
             {insights.templatePerformance.length > 0 && (() => {
               const topByRev = [...insights.templatePerformance].sort((a, b) => b.revenue - a.revenue)[0];
               const topByEng = [...insights.templatePerformance].filter(t => t.count > 0).sort((a, b) => b.avgViews - a.avgViews)[0];
               return (
-                <div class="ov-insight-banner">
+                <div class="ov-insight-banner" id="ov-template-banner">
                   <div class="ov-insight-item">
-                    <span class="ov-mini-label">Template Revenue Tertinggi</span>
-                    <strong>{topByRev.label}</strong>
-                    <span>{formatCurrency(topByRev.revenue)} ({topByRev.revenueSharePercent}% share · {formatNumber(topByRev.count)} order)</span>
+                    <span class="ov-mini-label">Template Revenue Tertinggi (<span id="ov-tpl-period-tag">Periode Aktif</span>)</span>
+                    <strong id="ov-tpl-top-rev-name">{topByRev.label}</strong>
+                    <span id="ov-tpl-top-rev-meta">{formatCurrency(topByRev.revenue)} ({topByRev.revenueSharePercent}% share · {formatNumber(topByRev.newOrders)} order baru)</span>
                   </div>
                   <div class="ov-insight-item">
-                    <span class="ov-mini-label">Engagement Tertinggi (Avg Views)</span>
-                    <strong>{topByEng?.label || '-'}</strong>
-                    <span>{formatNumber(topByEng?.avgViews || 0)} avg views/slug · {topByEng?.rsvpRatePercent || 0}% conv RSVP</span>
+                    <span class="ov-mini-label">Engagement Tertinggi (Avg Views / Undangan Aktif)</span>
+                    <strong id="ov-tpl-top-eng-name">{topByEng?.label || '-'}</strong>
+                    <span id="ov-tpl-top-eng-meta">{formatNumber(topByEng?.avgViews || 0)} avg views · {topByEng?.rsvpRatePercent || 0}% conv RSVP</span>
                   </div>
                 </div>
               );
@@ -571,24 +645,24 @@ if (isUnlocked) {
                 <thead>
                   <tr>
                     <th>Template</th>
-                    <th class="ov-num">Order</th>
-                    <th class="ov-num">Revenue</th>
-                    <th class="ov-num">Total Views</th>
+                    <th class="ov-num">Order Baru (Aktif)</th>
+                    <th class="ov-num">Revenue Periode</th>
+                    <th class="ov-num">Views Periode</th>
                     <th class="ov-num">Avg Views</th>
                     <th class="ov-num">RSVPs (Pax)</th>
                     <th class="ov-num">RSVP Rate</th>
                     <th class="ov-num">Ucapan</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody id="ov-template-tbody">
                   {insights.templatePerformance.map((tpl) => (
                     <tr>
                       <td>
                         <span class="template-badge">{tpl.label}</span>
                       </td>
                       <td class="ov-num">
-                        <strong>{formatNumber(tpl.count)}</strong>
-                        <span class="ov-sub-num">{formatNumber(tpl.publishedCount)} pub</span>
+                        <strong>{formatNumber(tpl.newOrders)}</strong>
+                        <span class="ov-sub-num">dari {formatNumber(tpl.count)} tema</span>
                       </td>
                       <td class="ov-num">
                         <strong>{formatCurrency(tpl.revenue)}</strong>
@@ -619,50 +693,51 @@ if (isUnlocked) {
             </div>
           </div>
 
-          <!-- TAB 3: Top Invitations, RSVP Sentiment & Inventory Health (Instant SSR) -->
+          <!-- TAB 3: Top Invitations, RSVP Sentiment (Filtered) & Inventory Health (Live Snapshot) -->
           <div class="ov-tab-panel" data-ov-panel="rsvp" role="tabpanel" hidden>
             <div class="ov-two-col">
               <div class="ov-subcard">
                 <div class="ov-subcard__head">
                   <div>
-                    <h3 class="ov-subcard__title">Distribusi Kehadiran RSVP Global</h3>
-                    <p class="ov-subcard__sub">{formatNumber(insights.rsvpStats.totalRsvps)} konfirmasi · {formatNumber(insights.rsvpStats.totalGuests)} total pax</p>
+                    <h3 class="ov-subcard__title">Distribusi Kehadiran RSVP</h3>
+                    <p class="ov-subcard__sub" id="ov-rsvp-sub">{formatNumber(insights.rsvpStats.totalRsvps)} konfirmasi · {formatNumber(insights.rsvpStats.totalGuests)} total pax</p>
                   </div>
+                  <span class="shadcn-badge shadcn-badge--outline" id="ov-rsvp-period-badge">Periode Aktif</span>
                 </div>
 
                 <div class="ov-stacked-bar" aria-label="Distribusi kehadiran RSVP">
-                  <div class="ov-stacked-seg ov-stacked-seg--hadir" style={`width: ${insights.rsvpStats.attendingPercent}%;`} title={`Hadir: ${insights.rsvpStats.attendingPercent}%`}></div>
-                  <div class="ov-stacked-seg ov-stacked-seg--ragu" style={`width: ${insights.rsvpStats.tentativePercent}%;`} title={`Ragu: ${insights.rsvpStats.tentativePercent}%`}></div>
-                  <div class="ov-stacked-seg ov-stacked-seg--tidak" style={`width: ${insights.rsvpStats.declinedPercent}%;`} title={`Tidak Hadir: ${insights.rsvpStats.declinedPercent}%`}></div>
+                  <div class="ov-stacked-seg ov-stacked-seg--hadir" id="ov-rsvp-seg-hadir" style={`width: ${insights.rsvpStats.attendingPercent}%;`} title={`Hadir: ${insights.rsvpStats.attendingPercent}%`}></div>
+                  <div class="ov-stacked-seg ov-stacked-seg--ragu" id="ov-rsvp-seg-ragu" style={`width: ${insights.rsvpStats.tentativePercent}%;`} title={`Ragu: ${insights.rsvpStats.tentativePercent}%`}></div>
+                  <div class="ov-stacked-seg ov-stacked-seg--tidak" id="ov-rsvp-seg-tidak" style={`width: ${insights.rsvpStats.declinedPercent}%;`} title={`Tidak Hadir: ${insights.rsvpStats.declinedPercent}%`}></div>
                 </div>
 
                 <div class="ov-rsvp-legend">
                   <div class="ov-rsvp-pill">
                     <span class="ov-dot ov-dot--hadir"></span>
-                    <span>Hadir: <strong>{formatNumber(insights.rsvpStats.attending)}</strong> ({insights.rsvpStats.attendingPercent}%)</span>
+                    <span>Hadir: <strong id="ov-rsvp-cnt-hadir">{formatNumber(insights.rsvpStats.attending)} ({insights.rsvpStats.attendingPercent}%)</strong></span>
                   </div>
                   <div class="ov-rsvp-pill">
                     <span class="ov-dot ov-dot--ragu"></span>
-                    <span>Ragu: <strong>{formatNumber(insights.rsvpStats.tentative)}</strong> ({insights.rsvpStats.tentativePercent}%)</span>
+                    <span>Ragu: <strong id="ov-rsvp-cnt-ragu">{formatNumber(insights.rsvpStats.tentative)} ({insights.rsvpStats.tentativePercent}%)</strong></span>
                   </div>
                   <div class="ov-rsvp-pill">
                     <span class="ov-dot ov-dot--tidak"></span>
-                    <span>Tidak Hadir: <strong>{formatNumber(insights.rsvpStats.declined)}</strong> ({insights.rsvpStats.declinedPercent}%)</span>
+                    <span>Tidak Hadir: <strong id="ov-rsvp-cnt-tidak">{formatNumber(insights.rsvpStats.declined)} ({insights.rsvpStats.declinedPercent}%)</strong></span>
                   </div>
                 </div>
 
                 <div class="ov-mini-metrics">
                   <div class="ov-mini-box">
                     <span>Avg Pax / RSVP</span>
-                    <strong>{insights.rsvpStats.avgGuestsPerRsvp} pax</strong>
+                    <strong id="ov-rsvp-avg-pax">{insights.rsvpStats.avgGuestsPerRsvp} pax</strong>
                   </div>
                   <div class="ov-mini-box">
                     <span>View-to-RSVP</span>
-                    <strong>{insights.rsvpStats.viewToRsvpRatePercent}%</strong>
+                    <strong id="ov-rsvp-conv">{insights.rsvpStats.viewToRsvpRatePercent}%</strong>
                   </div>
                   <div class="ov-mini-box">
                     <span>Wishes Rate</span>
-                    <strong>{insights.rsvpStats.wishesRatePercent}%</strong>
+                    <strong id="ov-rsvp-wishes-rate">{insights.rsvpStats.wishesRatePercent}%</strong>
                   </div>
                 </div>
               </div>
@@ -673,6 +748,7 @@ if (isUnlocked) {
                     <h3 class="ov-subcard__title">Kesehatan &amp; Mode Undangan</h3>
                     <p class="ov-subcard__sub">Status aksesibilitas dan fitur aktif di {formatNumber(insights.inventoryHealth.total)} undangan</p>
                   </div>
+                  <span class="shadcn-badge shadcn-badge--outline">Snapshot Saat Ini</span>
                 </div>
                 <div class="ov-health-grid">
                   <div class={`ov-health-chip ${insights.inventoryHealth.liveAccessible === 0 ? 'is-zero' : ''}`}><span>Live Dapat Dibuka</span><strong>{formatNumber(insights.inventoryHealth.liveAccessible)}</strong></div>
@@ -692,7 +768,7 @@ if (isUnlocked) {
               <div class="ov-subcard__head">
                 <div>
                   <h3 class="ov-subcard__title">Leaderboard Top Undangan</h3>
-                  <p class="ov-subcard__sub">Urutan undangan dengan traffic dan interaksi tamu tertinggi</p>
+                  <p class="ov-subcard__sub" id="ov-lb-subtitle">Urutan undangan dengan traffic dan interaksi tamu tertinggi pada periode terpilih</p>
                 </div>
                 <div class="filter-pills ov-lb-switch">
                   <button type="button" class="filter-pill active" data-ov-lb="views">Top Views</button>
@@ -713,7 +789,7 @@ if (isUnlocked) {
                       <th style="text-align: right;">Detail</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody id="ov-lb-views-tbody">
                     {insights.topByViews.map((row, idx) => (
                       <tr>
                         <td class="ov-rank">#{idx + 1}</td>
@@ -726,7 +802,7 @@ if (isUnlocked) {
                         <td class="ov-num">{formatNumber(row.rsvpCount)} <span class="ov-sub-num">({formatNumber(row.guestCount)} pax)</span></td>
                         <td class="ov-num">{row.conversionPercent}%</td>
                         <td style="text-align: right;">
-                          <a href={`/dashboard/${row.slug}`} class="btn-shadcn btn-shadcn--outline btn-shadcn--sm">Analytics</a>
+                          <a href={`/dashboard/${row.slug}`} target="_blank" rel="noopener noreferrer" class="btn-shadcn btn-shadcn--outline btn-shadcn--sm">Analytics</a>
                         </td>
                       </tr>
                     ))}
@@ -747,7 +823,7 @@ if (isUnlocked) {
                       <th style="text-align: right;">Detail</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody id="ov-lb-rsvps-tbody">
                     {insights.topByRsvps.map((row, idx) => (
                       <tr>
                         <td class="ov-rank">#{idx + 1}</td>
@@ -760,7 +836,7 @@ if (isUnlocked) {
                         <td class="ov-num">{formatNumber(row.guestCount)}</td>
                         <td class="ov-num">{formatNumber(row.viewCount)}</td>
                         <td style="text-align: right;">
-                          <a href={`/dashboard/${row.slug}`} class="btn-shadcn btn-shadcn--outline btn-shadcn--sm">Analytics</a>
+                          <a href={`/dashboard/${row.slug}`} target="_blank" rel="noopener noreferrer" class="btn-shadcn btn-shadcn--outline btn-shadcn--sm">Analytics</a>
                         </td>
                       </tr>
                     ))}
@@ -818,6 +894,9 @@ if (isUnlocked) {
               <button type="button" class="filter-pill" data-filter="published">Published</button>
               <button type="button" class="filter-pill" data-filter="draft">Draft</button>
               <button type="button" class="filter-pill" data-filter="archived">Archived</button>
+              <button type="button" class="filter-pill" data-filter="used">Used</button>
+              <button type="button" class="filter-pill" data-filter="claimed">Claimed</button>
+              <button type="button" class="filter-pill" data-filter="not_claimed">Not Claimed</button>
               <button type="button" class="filter-pill" data-filter="double_event">Double Event</button>
               <button type="button" class="filter-pill" data-filter="private">Private</button>
               <button type="button" class="filter-pill" data-filter="ads">Ads</button>
@@ -862,12 +941,20 @@ if (isUnlocked) {
                     </button>
                   </th>
                 ))}
-                <th style="width: 21%; text-align: right;" class="col-actions">Actions</th>
+                <th style="width: 20%; text-align: right;" class="col-actions">Actions</th>
               </tr>
             </thead>
             <tbody id="invitations-tbody">
               {report.reports.map((item: any, index: number) => {
                 const acqBadge = formatAcquisitionBadge(item);
+                const sentGuestCount = Number(item.sentInvitationCount || 0);
+                const dashStatus = item.dashboardStatus || (sentGuestCount > 0 ? 'used' : item.clientClaimed ? 'claimed' : 'not_claimed');
+                const dashStatusLabel = dashStatus === 'used' ? 'Used' : dashStatus === 'claimed' ? 'Claimed' : 'Not Claimed';
+                const dashStatusText = dashStatus === 'used'
+                  ? `used kirim undangan ${sentGuestCount} tamu ${item.clientClaimed ? 'claimed' : ''}`
+                  : dashStatus === 'claimed'
+                    ? 'claimed client password set sudah claim'
+                    : 'not claimed unclaimed belum claim setup link';
                 return (
                 <tr
                   class="invitation-row"
@@ -876,6 +963,9 @@ if (isUnlocked) {
                   data-couple={(item.coupleName || '').toLowerCase()}
                   data-domain={(item.customDomain || '').toLowerCase()}
                   data-status={(item.status || '').toLowerCase()}
+                  data-dashboard-status={dashStatus}
+                  data-sent-count={String(sentGuestCount)}
+                  data-claim-text={dashStatusText}
                   data-double-event={item.doubleEventEnabled ? 'true' : 'false'}
                   data-private-guest={item.privateGuestOnly ? 'true' : 'false'}
                   data-acquisition={(item.acquisitionChannel || 'unassigned').toLowerCase()}
@@ -926,6 +1016,34 @@ if (isUnlocked) {
                       {item.status}
                     </span>
                   </td>
+                  <td class="col-dashboard-status">
+                    {dashStatus === 'not_claimed' ? (
+                      <span
+                        class="ov-dash-empty"
+                        title="Client belum mengklaim dashboard (setup link masih aktif)"
+                        aria-label="Not Claimed"
+                      >
+                        -
+                      </span>
+                    ) : (
+                      <div class="ov-dash-status">
+                        <span
+                          class={`shadcn-badge ${
+                            dashStatus === 'used' ? 'badge-tone--blue' : 'badge-tone--green'
+                          }`}
+                          title={dashStatus === 'used'
+                            ? `Menggunakan Kirim Undangan (${sentGuestCount} tamu)${item.clientClaimed ? ' · Password aktif' : ''}`
+                            : 'Client sudah mengklaim dashboard (belum menggunakan Kirim Undangan)'}
+                        >
+                          <span class="shadcn-badge__dot"></span>
+                          {dashStatusLabel}
+                        </span>
+                        {dashStatus === 'used' && (
+                          <span class="ov-table-sub">{formatNumber(sentGuestCount)} tamu</span>
+                        )}
+                      </div>
+                    )}
+                  </td>
                   <td class="col-date">
                     <span class="date-cell">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -969,6 +1087,8 @@ if (isUnlocked) {
 
                       <a
                         href={`/dashboard/${item.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         class="btn-shadcn btn-shadcn--outline btn-shadcn--sm"
                         title="View Analytics"
                       >
@@ -995,7 +1115,7 @@ if (isUnlocked) {
                         </button>
 
                         <div id={`dropdown-${item.slug}`} class="dropdown-menu">
-                          <a href={`/dashboard/${item.slug}/edit`} class="dropdown-item">
+                          <a href={`/dashboard/${item.slug}/edit`} target="_blank" rel="noopener noreferrer" class="dropdown-item">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                               <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
                             </svg>
@@ -1094,7 +1214,7 @@ if (isUnlocked) {
                 <th style="width: 16%;">Wedding Date</th>
                 <th style="width: 18%;">Deleted At</th>
                 <th style="width: 14%;">Deleted By</th>
-                <th style="width: 21%; text-align: right;" class="col-actions">Actions</th>
+                <th style="width: 20%; text-align: right;" class="col-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -1198,10 +1318,12 @@ if (isUnlocked) {
     const totalCount = rows.length;
 
     const STATUS_ORDER = { published: 0, draft: 1, archived: 2 };
+    const DASHBOARD_STATUS_ORDER = { used: 0, claimed: 1, not_claimed: 2 };
     const SORT_LABELS = {
       slug: 'Slug',
       template: 'Template',
       status: 'Status',
+      dashboardStatus: 'Dashboard',
       weddingDate: 'Wedding Date',
       viewCount: 'Views',
       rsvpCount: 'RSVPs',
@@ -1264,6 +1386,20 @@ if (isUnlocked) {
         return diff !== 0 ? diff * factor : compareByIndex(a, b);
       }
 
+      if (currentSortCol === 'dashboardStatus') {
+        const aDash = a.getAttribute('data-dashboard-status') || 'not_claimed';
+        const bDash = b.getAttribute('data-dashboard-status') || 'not_claimed';
+        const aRank = Object.prototype.hasOwnProperty.call(DASHBOARD_STATUS_ORDER, aDash) ? DASHBOARD_STATUS_ORDER[aDash] : 99;
+        const bRank = Object.prototype.hasOwnProperty.call(DASHBOARD_STATUS_ORDER, bDash) ? DASHBOARD_STATUS_ORDER[bDash] : 99;
+        let diff = aRank - bRank;
+        if (diff === 0 && aDash === 'used') {
+          const aSent = Number(a.getAttribute('data-sent-count') || 0);
+          const bSent = Number(b.getAttribute('data-sent-count') || 0);
+          diff = bSent - aSent;
+        }
+        return diff !== 0 ? diff * factor : compareByIndex(a, b);
+      }
+
       const isTemplate = currentSortCol === 'template';
       const attr = isTemplate ? 'data-template' : 'data-slug';
       const rawA = a.getAttribute(attr) || '';
@@ -1316,6 +1452,8 @@ if (isUnlocked) {
         const couple = row.getAttribute('data-couple') || '';
         const domain = row.getAttribute('data-domain') || '';
         const status = row.getAttribute('data-status') || '';
+        const dashStatus = row.getAttribute('data-dashboard-status') || 'not_claimed';
+        const claimText = row.getAttribute('data-claim-text') || '';
         const isDoubleEvent = row.getAttribute('data-double-event') === 'true';
         const isPrivateGuest = row.getAttribute('data-private-guest') === 'true';
         const acquisition = row.getAttribute('data-acquisition') || 'unassigned';
@@ -1327,18 +1465,21 @@ if (isUnlocked) {
           slug.includes(currentSearch) ||
           couple.includes(currentSearch) ||
           domain.includes(currentSearch) ||
+          claimText.includes(currentSearch) ||
           acquisitionText.includes(currentSearch) ||
           template.includes(currentSearch) ||
           templateLabel.includes(currentSearch);
         const matchesStatus =
           currentFilter === 'all' ||
-          (currentFilter === 'double_event'
-            ? isDoubleEvent
-            : currentFilter === 'private'
-              ? isPrivateGuest
-              : (currentFilter === 'ads' || currentFilter === 'fg' || currentFilter === 'unassigned')
-                ? acquisition === currentFilter
-                : status === currentFilter);
+          (currentFilter === 'used' || currentFilter === 'claimed' || currentFilter === 'not_claimed'
+            ? dashStatus === currentFilter
+            : currentFilter === 'double_event'
+              ? isDoubleEvent
+              : currentFilter === 'private'
+                ? isPrivateGuest
+                : (currentFilter === 'ads' || currentFilter === 'fg' || currentFilter === 'unassigned')
+                  ? acquisition === currentFilter
+                  : status === currentFilter);
 
         if (matchesSearch && matchesStatus) {
           row.style.display = '';
@@ -1410,11 +1551,7 @@ if (isUnlocked) {
         }
         const editUrl = row.getAttribute('data-edit-url');
         if (editUrl) {
-          if (e.ctrlKey || e.metaKey) {
-            window.open(editUrl, '_blank');
-          } else {
-            window.location.href = editUrl;
-          }
+          window.open(editUrl, '_blank', 'noopener,noreferrer');
         }
       });
 
@@ -1425,7 +1562,7 @@ if (isUnlocked) {
           }
           const editUrl = row.getAttribute('data-edit-url');
           if (editUrl) {
-            window.open(editUrl, '_blank');
+            window.open(editUrl, '_blank', 'noopener,noreferrer');
           }
         }
       });
@@ -1458,7 +1595,7 @@ if (isUnlocked) {
         return;
       }
 
-      if (!openMenu) {
+      if (!openMenu || e.target.closest('.dropdown-menu a.dropdown-item')) {
         document.querySelectorAll('.dropdown-menu.show').forEach(m => {
           m.classList.remove('show');
           m.closest('tr')?.classList.remove('dropdown-active');
@@ -1485,15 +1622,90 @@ if (isUnlocked) {
     const tabButtons = Array.from(document.querySelectorAll('[data-ov-tab]'));
     const tabPanels = Array.from(document.querySelectorAll('[data-ov-panel]'));
     const dayButtons = Array.from(document.querySelectorAll('[data-ov-days]'));
+    const customBtn = document.getElementById('ov-custom-btn');
+    const customBtnLabel = document.getElementById('ov-custom-btn-label');
+    const customRangeBar = document.getElementById('ov-custom-range-bar');
+    const customStartInput = document.getElementById('ov-start-date');
+    const customEndInput = document.getElementById('ov-end-date');
+    const customCancelBtn = document.getElementById('ov-custom-cancel-btn');
+    const customErrorEl = document.getElementById('ov-custom-error');
+    const customTipEl = document.getElementById('ov-custom-tip');
     const lbButtons = Array.from(document.querySelectorAll('[data-ov-lb]'));
     const lbPanels = Array.from(document.querySelectorAll('[data-ov-lb-panel]'));
     const quickJumpButtons = Array.from(document.querySelectorAll('[data-open-analytics-tab]'));
 
     const COLLAPSE_KEY = 'senadda_overview_detail_collapsed';
     const numFmt = new Intl.NumberFormat('en-US');
+    const idFmt = new Intl.NumberFormat('id-ID');
+    const formatRp = (val) => `Rp ${idFmt.format(Math.round(Number(val || 0)))}`;
     const overviewCache = {};
-    let currentDays = '30';
+    let ovFilter = { preset: '30d', days: '30', start: '', end: '' };
     let isCollapsed = false;
+    const chartState = {
+      metric: 'views',
+      type: 'area',
+      lastSeries: [],
+      lastPeriod: null,
+      renderedWidth: 0
+    };
+    const chartMetricBtns = Array.from(document.querySelectorAll('[data-ov-metric]'));
+    const chartTypeBtns = Array.from(document.querySelectorAll('[data-ov-chart-type]'));
+    const CHART_METRICS = {
+      views: {
+        label: 'Views',
+        totalLabel: 'Total Views',
+        color: 'var(--ov-chart-line)',
+        dotColor: 'var(--ov-chart-dot)',
+        gradId: 'ovChartGradViews'
+      },
+      rsvps: {
+        label: 'RSVPs',
+        totalLabel: 'Total RSVPs',
+        color: 'var(--admin-accent-green)',
+        dotColor: 'var(--admin-accent-green)',
+        gradId: 'ovChartGradRsvps'
+      },
+      vendorLeads: {
+        label: 'Vendor CTA',
+        totalLabel: 'Total Vendor CTA',
+        color: 'var(--admin-accent-amber)',
+        dotColor: 'var(--admin-accent-amber)',
+        gradId: 'ovChartGradLeads'
+      }
+    };
+
+    function getFilterCacheKey(filter) {
+      if (filter.preset === 'custom') return `custom:${filter.start}:${filter.end}`;
+      return `${filter.preset}:${filter.days}`;
+    }
+
+    function showCustomError(msg) {
+      if (customErrorEl) {
+        customErrorEl.textContent = msg || '';
+        customErrorEl.hidden = !msg;
+      }
+      if (customTipEl) customTipEl.hidden = Boolean(msg);
+    }
+
+    function syncPeriodPills() {
+      dayButtons.forEach((btn) => {
+        const isMatch =
+          ovFilter.preset !== 'custom' &&
+          (btn.getAttribute('data-ov-preset') === String(ovFilter.preset) ||
+            btn.getAttribute('data-ov-days') === String(ovFilter.days));
+        btn.classList.toggle('active', isMatch);
+      });
+      if (customBtn) {
+        const isCustom = ovFilter.preset === 'custom';
+        customBtn.classList.toggle('active', isCustom);
+      }
+      if (customBtnLabel) {
+        customBtnLabel.textContent =
+          ovFilter.preset === 'custom' && ovFilter.start && ovFilter.end
+            ? (overviewCache[getFilterCacheKey(ovFilter)]?.period?.label || `${ovFilter.start} – ${ovFilter.end}`)
+            : 'Custom';
+      }
+    }
 
     try {
       isCollapsed = localStorage.getItem(COLLAPSE_KEY) === 'true';
@@ -1536,9 +1748,8 @@ if (isUnlocked) {
         panel.classList.toggle('is-active', active);
         panel.hidden = !active;
       });
-      const periodControls = document.getElementById('ov-period-controls');
-      if (periodControls) {
-        periodControls.hidden = tabName !== 'engagement';
+      if (tabName === 'engagement' && chartState.lastSeries.length) {
+        requestAnimationFrame(() => renderDailyChart(chartState.lastSeries, chartState.lastPeriod));
       }
     }
 
@@ -1577,173 +1788,360 @@ if (isUnlocked) {
       });
     }
 
-    function renderDailyChart(series, daysValue) {
+    function buildSmoothChartPaths(pts, baseBottom, padLeft, rightEdge) {
+      if (!pts.length) return { lineD: '', areaD: '' };
+      if (pts.length === 1) {
+        const y = pts[0].y.toFixed(1);
+        const lineD = `M ${padLeft.toFixed(1)} ${y} L ${rightEdge.toFixed(1)} ${y}`;
+        const areaD = `M ${padLeft.toFixed(1)} ${baseBottom.toFixed(1)} L ${padLeft.toFixed(1)} ${y} L ${rightEdge.toFixed(1)} ${y} L ${rightEdge.toFixed(1)} ${baseBottom.toFixed(1)} Z`;
+        return { lineD, areaD };
+      }
+      let lineD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      let areaD = `M ${pts[0].x.toFixed(1)} ${baseBottom.toFixed(1)} L ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 1; i < pts.length; i++) {
+        const prev = pts[i - 1];
+        const curr = pts[i];
+        const midX = ((prev.x + curr.x) / 2).toFixed(1);
+        const seg = ` C ${midX} ${prev.y.toFixed(1)}, ${midX} ${curr.y.toFixed(1)}, ${curr.x.toFixed(1)} ${curr.y.toFixed(1)}`;
+        lineD += seg;
+        areaD += seg;
+      }
+      areaD += ` L ${pts[pts.length - 1].x.toFixed(1)} ${baseBottom.toFixed(1)} Z`;
+      return { lineD, areaD };
+    }
+
+    function formatHourlyTooltipHeader(dateKey, timeLabel) {
+      const ymd = String(dateKey || '').slice(0, 10);
+      const parts = ymd.split('-');
+      const fallbackHour = timeLabel || (String(dateKey || '').includes('T') ? `${String(dateKey).slice(11, 13)}:00` : String(dateKey || ''));
+      if (parts.length !== 3) return `${fallbackHour} WITA`;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+      const mon = months[Number.parseInt(parts[1], 10) - 1] || parts[1];
+      const day = Number.parseInt(parts[2], 10);
+      return `${day} ${mon} ${parts[0]} · ${fallbackHour} WITA`;
+    }
+
+    function renderDailyChart(series, periodInfo) {
       const container = document.getElementById('ov-chart-container');
+      const titleEl = document.getElementById('ov-chart-title');
       const subtitle = document.getElementById('ov-chart-subtitle');
-      const hoverInfo = document.getElementById('ov-chart-hover-info');
+      const setKpi = (id, text) => {
+        const node = document.getElementById(id);
+        if (node) node.textContent = text;
+      };
       if (!container) return;
+
+      chartState.lastSeries = Array.isArray(series) ? series : [];
+      chartState.lastPeriod = periodInfo || null;
       container.replaceChildren();
 
+      const metricKey = CHART_METRICS[chartState.metric] ? chartState.metric : 'views';
+      const cfg = CHART_METRICS[metricKey];
+      const isHourly =
+        periodInfo?.seriesGranularity === 'hour' ||
+        (Array.isArray(series) && series.some((d) => String(d?.date || '').includes('T')));
+
+      if (titleEl) {
+        titleEl.textContent = isHourly ? 'Tren Aktivitas Per Jam (WITA)' : 'Tren Aktivitas Harian (WITA)';
+      }
+      setKpi('ov-gkpi-peak-label', isHourly ? 'Puncak Per Jam' : 'Puncak Harian');
+      setKpi('ov-gkpi-avg-label', isHourly ? 'Rata-rata / Jam' : 'Rata-rata / Hari');
+
       if (!series || !series.length) {
-        if (subtitle) subtitle.textContent = 'Grafik harian tersedia setelah migrasi SQL RPC dijalankan.';
-        container.appendChild(el('div', 'ov-empty-inline', 'Belum ada data deret waktu harian pada periode ini.'));
+        if (subtitle) {
+          subtitle.textContent = isHourly
+            ? 'Belum ada aktivitas pada tanggal ini.'
+            : 'Grafik harian tersedia setelah migrasi SQL RPC dijalankan.';
+        }
+        setKpi('ov-gkpi-total-label', cfg.totalLabel);
+        setKpi('ov-gkpi-total', '—');
+        setKpi('ov-gkpi-peak', '—');
+        setKpi('ov-gkpi-avg', '—');
+        setKpi('ov-gkpi-extra', '—');
+        container.appendChild(
+          el('div', 'ov-empty-inline', isHourly ? 'Belum ada data per jam pada tanggal ini.' : 'Belum ada data deret waktu harian pada periode ini.')
+        );
         return;
       }
 
       const sumViews = series.reduce((s, d) => s + Number(d.views || 0), 0);
       const sumRsvps = series.reduce((s, d) => s + Number(d.rsvps || 0), 0);
       const sumLeads = series.reduce((s, d) => s + Number(d.vendorLeads || 0), 0);
-      if (subtitle) {
-        const rangeLabel = String(daysValue) === '0' ? '30 hari terakhir (tampilan grafik)' : `${daysValue} hari terakhir`;
-        subtitle.textContent = `${rangeLabel}: ${numFmt.format(sumViews)} views · ${numFmt.format(sumRsvps)} RSVPs · ${numFmt.format(sumLeads)} klik vendor`;
+
+      let activeTotal = 0;
+      let maxVal = 1;
+      let peakPoint = null;
+      series.forEach((d) => {
+        const v = Number(d[metricKey] || 0);
+        activeTotal += v;
+        if (v > maxVal) maxVal = v;
+        if (!peakPoint || v > Number(peakPoint[metricKey] || 0)) peakPoint = d;
+      });
+
+      const avgVal = series.length > 0 ? activeTotal / series.length : 0;
+      const avgText = avgVal >= 100
+        ? numFmt.format(Math.round(avgVal))
+        : (Math.round(avgVal * 10) / 10).toLocaleString('id-ID');
+      const peakVal = peakPoint ? Number(peakPoint[metricKey] || 0) : 0;
+
+      setKpi('ov-gkpi-total-label', cfg.totalLabel);
+      setKpi('ov-gkpi-total', numFmt.format(activeTotal));
+      setKpi('ov-gkpi-peak', peakVal > 0 && peakPoint ? `${numFmt.format(peakVal)} (${peakPoint.label || peakPoint.date})` : '—');
+      setKpi('ov-gkpi-avg', avgText);
+
+      if (metricKey === 'views') {
+        setKpi('ov-gkpi-extra-label', 'RSVPs · Vendor CTA');
+        setKpi('ov-gkpi-extra', `${numFmt.format(sumRsvps)} · ${numFmt.format(sumLeads)}`);
+      } else if (metricKey === 'rsvps') {
+        setKpi('ov-gkpi-extra-label', 'Views · Vendor CTA');
+        setKpi('ov-gkpi-extra', `${numFmt.format(sumViews)} · ${numFmt.format(sumLeads)}`);
+      } else {
+        setKpi('ov-gkpi-extra-label', 'Views · RSVPs');
+        setKpi('ov-gkpi-extra', `${numFmt.format(sumViews)} · ${numFmt.format(sumRsvps)}`);
       }
 
-      const W = 640;
+      if (subtitle) {
+        const baseLabel = periodInfo?.label || 'Periode terpilih';
+        const suffix = periodInfo?.chartTruncated ? ' · 90 hari terakhir' : '';
+        subtitle.textContent = isHourly
+          ? `${baseLabel} — distribusi ${cfg.label.toLowerCase()} per jam lintas seluruh undangan`
+          : `${baseLabel}${suffix} — tren ${cfg.label.toLowerCase()} harian lintas seluruh undangan`;
+      }
+
+      const svgWrap = el('div', 'ov-graph-svg-wrap');
+      const measuredW = container.clientWidth || 640;
+      chartState.renderedWidth = measuredW;
+      const W = Math.max(300, Math.round(measuredW));
       const H = 200;
-      const pad = { top: 14, right: 14, bottom: 28, left: 46 };
+      const pad = { top: 20, right: 16, bottom: 12, left: 16 };
       const plotW = W - pad.left - pad.right;
       const plotH = H - pad.top - pad.bottom;
-      const maxViews = Math.max(1, ...series.map((d) => Number(d.views || 0)));
-      const maxSec = Math.max(1, ...series.map((d) => Math.max(Number(d.rsvps || 0), Number(d.vendorLeads || 0))));
+      const baseBottom = pad.top + plotH;
 
       const svg = svgEl('svg', {
         viewBox: `0 0 ${W} ${H}`,
-        class: 'ov-svg-chart',
+        class: 'ov-graph-svg',
         role: 'img',
-        'aria-label': 'Grafik tren harian Views, RSVPs, dan Vendor Leads'
+        'aria-label': isHourly ? `Grafik tren per jam ${cfg.label}` : `Grafik tren harian ${cfg.label}`
       });
 
       const defs = svgEl('defs');
-      const grad = svgEl('linearGradient', { id: 'ovViewsGrad', x1: '0', y1: '0', x2: '0', y2: '1' });
-      grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#18181b', 'stop-opacity': '0.18' }));
-      grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#18181b', 'stop-opacity': '0.01' }));
+      const grad = svgEl('linearGradient', { id: cfg.gradId, x1: '0', y1: '0', x2: '0', y2: '1' });
+      grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': cfg.color, 'stop-opacity': '0.24' }));
+      grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': cfg.color, 'stop-opacity': '0.01' }));
       defs.appendChild(grad);
       svg.appendChild(defs);
 
-      [0, 0.5, 1].forEach((ratio) => {
-        const y = pad.top + plotH * (1 - ratio);
-        svg.appendChild(svgEl('line', {
+      const gridGroup = svgEl('g');
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (plotH / 4) * i;
+        gridGroup.appendChild(svgEl('line', {
+          class: 'ov-graph-grid-line',
           x1: pad.left,
-          y1: y,
-          x2: W - pad.right,
-          y2: y,
-          stroke: '#e4e4e7',
-          'stroke-dasharray': ratio === 0 ? '' : '3 3',
-          'stroke-width': 1
+          y1: y.toFixed(1),
+          x2: (W - pad.right).toFixed(1),
+          y2: y.toFixed(1)
         }));
-        const lbl = svgEl('text', {
-          x: pad.left - 8,
-          y: ratio === 0 ? y - 2 : y + 3,
-          'text-anchor': 'end',
-          fill: '#71717a',
-          'font-size': 10
-        });
-        lbl.textContent = numFmt.format(Math.round(maxViews * ratio));
-        svg.appendChild(lbl);
-      });
-
-      const stepX = series.length > 1 ? plotW / (series.length - 1) : 0;
-      const points = series.map((d, i) => {
-        const x = series.length > 1 ? pad.left + i * stepX : pad.left + plotW / 2;
-        const yV = pad.top + plotH * (1 - Number(d.views || 0) / maxViews);
-        const yR = pad.top + plotH * (1 - Number(d.rsvps || 0) / Math.max(maxViews, maxSec * 2));
-        return { x, yV, yR, d };
-      });
-
-      const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.yV.toFixed(1)}`).join(' ');
-      const areaPath = `${linePath} L${points[points.length - 1].x.toFixed(1)},${(pad.top + plotH).toFixed(1)} L${points[0].x.toFixed(1)},${(pad.top + plotH).toFixed(1)} Z`;
-
-      svg.appendChild(svgEl('path', { d: areaPath, fill: 'url(#ovViewsGrad)' }));
-      svg.appendChild(svgEl('path', {
-        d: linePath,
-        fill: 'none',
-        stroke: '#18181b',
-        'stroke-width': 2,
-        'stroke-linejoin': 'round',
-        'stroke-linecap': 'round'
-      }));
-
-      const barW = Math.max(2, Math.min(8, (plotW / Math.max(1, series.length)) * 0.42));
-      points.forEach((p) => {
-        const rsvpVal = Number(p.d.rsvps || 0);
-        const leadVal = Number(p.d.vendorLeads || 0);
-        if (rsvpVal > 0) {
-          const hR = Math.max(2, (rsvpVal / maxSec) * (plotH * 0.42));
-          svg.appendChild(svgEl('rect', {
-            x: (p.x - barW * 0.9).toFixed(1),
-            y: (pad.top + plotH - hR).toFixed(1),
-            width: barW.toFixed(1),
-            height: hR.toFixed(1),
-            rx: 1.5,
-            fill: '#10b981',
-            opacity: '0.85'
-          }));
-        }
-        if (leadVal > 0) {
-          const hL = Math.max(2, (leadVal / maxSec) * (plotH * 0.36));
-          svg.appendChild(svgEl('rect', {
-            x: (p.x + 1).toFixed(1),
-            y: (pad.top + plotH - hL).toFixed(1),
-            width: barW.toFixed(1),
-            height: hL.toFixed(1),
-            rx: 1.5,
-            fill: '#f59e0b',
-            opacity: '0.9'
-          }));
-        }
-      });
-
-      const labelIndices = series.length <= 2
-        ? series.map((_, idx) => idx)
-        : [0, Math.floor((series.length - 1) / 2), series.length - 1];
-      Array.from(new Set(labelIndices)).forEach((idx) => {
-        const p = points[idx];
-        const anchor = idx === 0 ? 'start' : idx === series.length - 1 ? 'end' : 'middle';
-        const txt = svgEl('text', {
-          x: p.x.toFixed(1),
-          y: H - 6,
-          'text-anchor': anchor,
-          fill: '#71717a',
-          'font-size': 10
-        });
-        txt.textContent = p.d.label || p.d.date;
-        svg.appendChild(txt);
-      });
-
-      const hitW = series.length > 1 ? Math.max(10, plotW / series.length) : plotW;
-      const focusLine = svgEl('line', {
-        x1: -10, y1: pad.top, x2: -10, y2: pad.top + plotH,
-        stroke: '#a1a1aa', 'stroke-width': 1, 'stroke-dasharray': '2 2', visibility: 'hidden'
-      });
-      svg.appendChild(focusLine);
-
-      points.forEach((p) => {
-        const hit = svgEl('rect', {
-          x: Math.max(pad.left, p.x - hitW / 2).toFixed(1),
-          y: pad.top,
-          width: hitW.toFixed(1),
-          height: plotH,
-          fill: 'transparent',
-          class: 'ov-chart-hit'
-        });
-        const announce = () => {
-          focusLine.setAttribute('x1', p.x.toFixed(1));
-          focusLine.setAttribute('x2', p.x.toFixed(1));
-          focusLine.setAttribute('visibility', 'visible');
-          if (hoverInfo) {
-            hoverInfo.textContent = `${p.d.label} (${p.d.date}) — Views: ${numFmt.format(p.d.views)} · RSVPs: ${numFmt.format(p.d.rsvps)} · Vendor CTA: ${numFmt.format(p.d.vendorLeads)}`;
-          }
-        };
-        hit.addEventListener('mouseenter', announce);
-        hit.addEventListener('click', announce);
-        svg.appendChild(hit);
-      });
-
-      container.appendChild(svg);
-      const last = series[series.length - 1];
-      if (hoverInfo && last) {
-        hoverInfo.textContent = `Terbaru ${last.label}: ${numFmt.format(last.views)} views · ${numFmt.format(last.rsvps)} RSVPs · ${numFmt.format(last.vendorLeads)} vendor CTA (arahkan kursor ke grafik untuk tanggal lain)`;
       }
+      svg.appendChild(gridGroup);
+
+      const n = series.length;
+      const pts = series.map((d, i) => {
+        const val = Number(d[metricKey] || 0);
+        const x = n > 1 ? pad.left + (i / (n - 1)) * plotW : pad.left + plotW / 2;
+        const y = baseBottom - (val / maxVal) * plotH;
+        const yr = d.date ? String(d.date).slice(0, 4) : '';
+        return {
+          x,
+          y,
+          val,
+          d,
+          fullLabel: isHourly
+            ? formatHourlyTooltipHeader(d.date, d.label)
+            : (yr ? `${d.label || d.date} ${yr}` : (d.label || d.date))
+        };
+      });
+
+      const barCols = [];
+      if (chartState.type === 'bar') {
+        const barsGroup = svgEl('g');
+        const colW = Math.max(8, plotW / Math.max(1, n));
+        const barW = Math.max(4, Math.min(28, colW * 0.64));
+        pts.forEach((p) => {
+          const g = svgEl('g', { class: 'ov-graph-bar-col' });
+          const track = svgEl('rect', {
+            class: 'ov-graph-bar-track',
+            x: (p.x - colW / 2).toFixed(1),
+            y: pad.top,
+            width: colW.toFixed(1),
+            height: plotH,
+            rx: 4
+          });
+          const bh = p.val > 0 ? Math.max(3, baseBottom - p.y) : 0;
+          const bar = svgEl('rect', {
+            class: 'ov-graph-bar',
+            x: (p.x - barW / 2).toFixed(1),
+            y: (baseBottom - bh).toFixed(1),
+            width: barW.toFixed(1),
+            height: bh.toFixed(1),
+            rx: 3,
+            fill: cfg.color
+          });
+          g.appendChild(track);
+          g.appendChild(bar);
+          barsGroup.appendChild(g);
+          barCols.push(g);
+        });
+        svg.appendChild(barsGroup);
+      } else {
+        const { lineD, areaD } = buildSmoothChartPaths(pts, baseBottom, pad.left, W - pad.right);
+        svg.appendChild(svgEl('path', {
+          class: 'ov-graph-area-path',
+          d: areaD,
+          fill: `url(#${cfg.gradId})`
+        }));
+        svg.appendChild(svgEl('path', {
+          class: 'ov-graph-line-path',
+          d: lineD,
+          fill: 'none',
+          stroke: cfg.color,
+          'stroke-width': 2.5,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round'
+        }));
+
+        if (n <= 31) {
+          const dotsGroup = svgEl('g');
+          pts.forEach((p) => {
+            if (p.val > 0 || n <= 14) {
+              dotsGroup.appendChild(svgEl('circle', {
+                class: 'ov-graph-dot',
+                cx: p.x.toFixed(1),
+                cy: p.y.toFixed(1),
+                r: n === 1 ? 4.5 : 3,
+                fill: cfg.dotColor
+              }));
+            }
+          });
+          svg.appendChild(dotsGroup);
+        }
+      }
+
+      const trackerGroup = svgEl('g', { style: 'display: none;' });
+      const trackerLine = svgEl('line', {
+        class: 'ov-graph-tracker-line',
+        x1: 0,
+        y1: pad.top,
+        x2: 0,
+        y2: baseBottom
+      });
+      const trackerCircle = svgEl('circle', {
+        class: 'ov-graph-tracker-circle',
+        cx: 0,
+        cy: 0,
+        r: 5.5,
+        fill: cfg.dotColor
+      });
+      trackerGroup.appendChild(trackerLine);
+      if (chartState.type === 'area') trackerGroup.appendChild(trackerCircle);
+      svg.appendChild(trackerGroup);
+
+      svgWrap.appendChild(svg);
+      container.appendChild(svgWrap);
+
+      const xAxis = el('div', 'ov-graph-xaxis');
+      const targetCount = W < 400 ? 4 : W < 620 ? 5 : 7;
+      const labelIndices = n <= targetCount
+        ? Array.from({ length: n }, (_, i) => i)
+        : Array.from(new Set(
+            Array.from({ length: targetCount }, (_, k) => Math.round((k * (n - 1)) / (targetCount - 1)))
+          ));
+      labelIndices.forEach((idx) => {
+        const d = series[idx];
+        if (d) xAxis.appendChild(el('span', '', d.label || d.date));
+      });
+      container.appendChild(xAxis);
+
+      const tooltip = el('div', 'ov-graph-tooltip');
+      tooltip.style.display = 'none';
+      const tipHeader = el('div', 'ov-graph-tooltip__header');
+      const tipBody = el('div', 'ov-graph-tooltip__body');
+      const tipDot = el('span', 'ov-graph-tooltip__dot');
+      tipDot.style.background = cfg.dotColor;
+      const tipBadge = el('span', 'ov-graph-tooltip__badge');
+      const tipSub = el('div', 'ov-graph-tooltip__sub');
+      tipBody.appendChild(tipDot);
+      tipBody.appendChild(tipBadge);
+      tooltip.appendChild(tipHeader);
+      tooltip.appendChild(tipBody);
+      tooltip.appendChild(tipSub);
+      container.appendChild(tooltip);
+
+      const showPointAtClientX = (clientX) => {
+        if (!pts.length) return;
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width) return;
+        const mouseX = ((clientX - rect.left) / rect.width) * W;
+
+        let closestIdx = 0;
+        let minDiff = Math.abs(pts[0].x - mouseX);
+        for (let i = 1; i < pts.length; i++) {
+          const diff = Math.abs(pts[i].x - mouseX);
+          if (diff < minDiff) {
+            minDiff = diff;
+            closestIdx = i;
+          }
+        }
+        const closest = pts[closestIdx];
+
+        trackerGroup.style.display = 'block';
+        trackerLine.setAttribute('x1', closest.x.toFixed(1));
+        trackerLine.setAttribute('x2', closest.x.toFixed(1));
+        trackerCircle.setAttribute('cx', closest.x.toFixed(1));
+        trackerCircle.setAttribute('cy', closest.y.toFixed(1));
+
+        barCols.forEach((col, i) => col.classList.toggle('is-active', i === closestIdx));
+
+        tipHeader.textContent = closest.fullLabel;
+        tipBadge.textContent = `${numFmt.format(closest.val)} ${cfg.label}`;
+        const extras = [];
+        if (metricKey !== 'views') extras.push(`${numFmt.format(closest.d.views || 0)} views`);
+        if (metricKey !== 'rsvps') extras.push(`${numFmt.format(closest.d.rsvps || 0)} RSVPs`);
+        if (metricKey !== 'vendorLeads') extras.push(`${numFmt.format(closest.d.vendorLeads || 0)} vendor CTA`);
+        tipSub.textContent = extras.join(' · ');
+
+        tooltip.style.display = 'block';
+        const svgW = rect.width || W;
+        const svgH = rect.height || H;
+        const pointX = (closest.x / W) * svgW;
+        const pointY = (closest.y / H) * svgH;
+        const tipW = tooltip.offsetWidth || 168;
+        const halfTip = tipW / 2;
+        const clampedX = Math.max(halfTip + 8, Math.min(svgW - halfTip - 8, pointX));
+        const arrowOffset = Math.max(12, Math.min(tipW - 12, halfTip + (pointX - clampedX)));
+
+        tooltip.style.setProperty('--arrow-left', `${arrowOffset}px`);
+        tooltip.classList.toggle('is-below', pointY < 56);
+        tooltip.style.left = `${clampedX}px`;
+        tooltip.style.top = `${pointY < 56 ? pointY + 12 : pointY - 10}px`;
+      };
+
+      const hidePoint = () => {
+        trackerGroup.style.display = 'none';
+        tooltip.style.display = 'none';
+        tooltip.classList.remove('is-below');
+        barCols.forEach((col) => col.classList.remove('is-active'));
+      };
+
+      svgWrap.addEventListener('mousemove', (e) => showPointAtClientX(e.clientX));
+      svgWrap.addEventListener('click', (e) => showPointAtClientX(e.clientX));
+      svgWrap.addEventListener('touchstart', (e) => {
+        if (e.touches?.[0]) showPointAtClientX(e.touches[0].clientX);
+      }, { passive: true });
+      svgWrap.addEventListener('touchmove', (e) => {
+        if (e.touches?.[0]) showPointAtClientX(e.touches[0].clientX);
+      }, { passive: true });
+      svgWrap.addEventListener('mouseleave', hidePoint);
     }
 
     function renderDeviceAndBrowsers(deviceStats, browserStats) {
@@ -1800,19 +2198,209 @@ if (isUnlocked) {
       }
     }
 
+    function renderTemplateTab(overview) {
+      const periodLabel = overview.period?.label || 'Periode Aktif';
+      const setTxt = (id, text) => {
+        const node = document.getElementById(id);
+        if (node) node.textContent = text;
+      };
+      setTxt('ov-tpl-period-tag', periodLabel);
+
+      const list = Array.isArray(overview.templatePerformance) ? overview.templatePerformance : [];
+      if (list.length > 0) {
+        const topByRev = [...list].sort((a, b) => (b.revenue - a.revenue) || (b.newOrders - a.newOrders) || (b.views - a.views))[0];
+        const activePool = list.filter((t) => t.views > 0 || t.count > 0);
+        const topByEng = [...activePool].sort((a, b) => (b.avgViews - a.avgViews) || (b.rsvpRatePercent - a.rsvpRatePercent))[0];
+        setTxt('ov-tpl-top-rev-name', topByRev?.label || '-');
+        setTxt('ov-tpl-top-rev-meta', `${formatRp(topByRev?.revenue || 0)} (${topByRev?.revenueSharePercent || 0}% share · ${numFmt.format(topByRev?.newOrders || 0)} order baru)`);
+        setTxt('ov-tpl-top-eng-name', topByEng?.label || '-');
+        setTxt('ov-tpl-top-eng-meta', `${numFmt.format(topByEng?.avgViews || 0)} avg views · ${topByEng?.rsvpRatePercent || 0}% conv RSVP`);
+      }
+
+      const tbody = document.getElementById('ov-template-tbody');
+      if (!tbody) return;
+      tbody.replaceChildren();
+
+      if (!list.length) {
+        const tr = el('tr');
+        const td = el('td', 'ov-empty-td', 'Belum ada data template aktif pada periode ini.');
+        td.colSpan = 8;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      list.forEach((tpl) => {
+        const tr = el('tr');
+
+        const tdName = el('td');
+        tdName.appendChild(el('span', 'template-badge', tpl.label));
+        tr.appendChild(tdName);
+
+        const tdOrder = el('td', 'ov-num');
+        tdOrder.appendChild(el('strong', '', numFmt.format(tpl.newOrders || 0)));
+        tdOrder.appendChild(el('span', 'ov-sub-num', `dari ${numFmt.format(tpl.count || 0)} tema`));
+        tr.appendChild(tdOrder);
+
+        const tdRev = el('td', 'ov-num');
+        tdRev.appendChild(el('strong', '', formatRp(tpl.revenue || 0)));
+        tdRev.appendChild(el('span', 'ov-sub-num', `${tpl.revenueSharePercent || 0}%`));
+        tr.appendChild(tdRev);
+
+        const tdViews = el('td', 'ov-num');
+        tdViews.appendChild(el('strong', '', numFmt.format(tpl.views || 0)));
+        const bar = el('div', 'ov-mini-bar');
+        const fill = el('span');
+        fill.style.width = `${Math.min(100, Number(tpl.viewsSharePercent || 0))}%`;
+        bar.appendChild(fill);
+        tdViews.appendChild(bar);
+        tr.appendChild(tdViews);
+
+        tr.appendChild(el('td', 'ov-num', numFmt.format(tpl.avgViews || 0)));
+
+        const tdRsvp = el('td', 'ov-num');
+        tdRsvp.appendChild(el('strong', '', numFmt.format(tpl.rsvps || 0)));
+        tdRsvp.appendChild(el('span', 'ov-sub-num', `${numFmt.format(tpl.guests || 0)} pax`));
+        tr.appendChild(tdRsvp);
+
+        const tdRate = el('td', 'ov-num');
+        tdRate.appendChild(el('span', 'shadcn-badge shadcn-badge--outline', `${tpl.rsvpRatePercent || 0}%`));
+        tr.appendChild(tdRate);
+
+        tr.appendChild(el('td', 'ov-num', numFmt.format(tpl.wishes || 0)));
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderLeaderboardRows(tbodyId, rows, mode) {
+      const tbody = document.getElementById(tbodyId);
+      if (!tbody) return;
+      tbody.replaceChildren();
+
+      if (!rows || !rows.length) {
+        const tr = el('tr');
+        const td = el('td', 'ov-empty-td', 'Belum ada aktivitas undangan pada periode yang dipilih.');
+        td.colSpan = 7;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      rows.forEach((row, idx) => {
+        const tr = el('tr');
+        tr.appendChild(el('td', 'ov-rank', `#${idx + 1}`));
+
+        const tdSlug = el('td');
+        tdSlug.appendChild(el('strong', '', row.slug));
+        tdSlug.appendChild(el('span', 'ov-sub-num', row.coupleName || ''));
+        tr.appendChild(tdSlug);
+
+        const tdTpl = el('td');
+        tdTpl.appendChild(el('span', 'template-badge', String(row.template || 'noir').replace(/-/g, ' ')));
+        tr.appendChild(tdTpl);
+
+        if (mode === 'views') {
+          const tdV = el('td', 'ov-num');
+          tdV.appendChild(el('strong', '', numFmt.format(row.viewCount || 0)));
+          tr.appendChild(tdV);
+
+          const tdR = el('td', 'ov-num');
+          tdR.appendChild(document.createTextNode(`${numFmt.format(row.rsvpCount || 0)} `));
+          tdR.appendChild(el('span', 'ov-sub-num', `(${numFmt.format(row.guestCount || 0)} pax)`));
+          tr.appendChild(tdR);
+
+          tr.appendChild(el('td', 'ov-num', `${row.conversionPercent || 0}%`));
+        } else {
+          const tdR = el('td', 'ov-num');
+          tdR.appendChild(el('strong', '', `${numFmt.format(row.rsvpCount || 0)} `));
+          tdR.appendChild(el('span', 'ov-sub-num', `(${numFmt.format(row.attendingCount || 0)} hadir)`));
+          tr.appendChild(tdR);
+
+          tr.appendChild(el('td', 'ov-num', numFmt.format(row.guestCount || 0)));
+          tr.appendChild(el('td', 'ov-num', numFmt.format(row.viewCount || 0)));
+        }
+
+        const tdAct = el('td');
+        tdAct.style.textAlign = 'right';
+        const link = el('a', 'btn-shadcn btn-shadcn--outline btn-shadcn--sm', 'Analytics');
+        link.href = `/dashboard/${row.slug}`;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        tdAct.appendChild(link);
+        tr.appendChild(tdAct);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderRsvpAndLeaderboardsTab(overview) {
+      const stats = overview.rsvpStats;
+      if (!stats) return;
+      const periodLabel = overview.period?.label || 'Periode Aktif';
+
+      const setTxt = (id, text) => {
+        const node = document.getElementById(id);
+        if (node) node.textContent = text;
+      };
+
+      setTxt('ov-rsvp-period-badge', periodLabel);
+      setTxt('ov-rsvp-sub', `${numFmt.format(stats.totalRsvps || 0)} konfirmasi · ${numFmt.format(stats.totalGuests || 0)} total pax`);
+
+      const segH = document.getElementById('ov-rsvp-seg-hadir');
+      const segR = document.getElementById('ov-rsvp-seg-ragu');
+      const segT = document.getElementById('ov-rsvp-seg-tidak');
+      if (segH) segH.style.width = `${stats.attendingPercent || 0}%`;
+      if (segR) segR.style.width = `${stats.tentativePercent || 0}%`;
+      if (segT) segT.style.width = `${stats.declinedPercent || 0}%`;
+
+      setTxt('ov-rsvp-cnt-hadir', `${numFmt.format(stats.attending || 0)} (${stats.attendingPercent || 0}%)`);
+      setTxt('ov-rsvp-cnt-ragu', `${numFmt.format(stats.tentative || 0)} (${stats.tentativePercent || 0}%)`);
+      setTxt('ov-rsvp-cnt-tidak', `${numFmt.format(stats.declined || 0)} (${stats.declinedPercent || 0}%)`);
+      setTxt('ov-rsvp-avg-pax', `${stats.avgGuestsPerRsvp || 0} pax`);
+      setTxt('ov-rsvp-conv', `${stats.viewToRsvpRatePercent || 0}%`);
+      setTxt('ov-rsvp-wishes-rate', `${stats.wishesRatePercent || 0}%`);
+      setTxt('ov-lb-subtitle', `Urutan undangan dengan traffic dan interaksi tamu tertinggi (${periodLabel})`);
+
+      renderLeaderboardRows('ov-lb-views-tbody', overview.topByViews || [], 'views');
+      renderLeaderboardRows('ov-lb-rsvps-tbody', overview.topByRsvps || [], 'rsvps');
+    }
+
     function renderOverviewData(overview) {
+      syncPeriodPills();
+
       const rpcAlert = document.getElementById('ov-rpc-missing-alert');
-      if (rpcAlert) rpcAlert.hidden = !overview.schemaMissingOverviewRpc;
+      const rpcTitle = document.getElementById('ov-rpc-missing-title');
+      const rpcDesc = document.getElementById('ov-rpc-missing-desc');
+      if (rpcAlert) {
+        const showAlert = Boolean(overview.schemaMissingOverviewRpc || (overview.period?.isCustom && overview.schemaMissingRangeRpc));
+        rpcAlert.hidden = !showAlert;
+        if (showAlert && rpcTitle && rpcDesc) {
+          if (overview.period?.isCustom && overview.schemaMissingRangeRpc) {
+            rpcTitle.textContent = 'RPC Custom Date Range Belum Aktif';
+            rpcDesc.replaceChildren(
+              document.createTextNode('Tab Performa Template & Top Undangan sudah difilter, namun grafik harian dan breakdown device/browser untuk custom range memerlukan migrasi '),
+              el('code', '', 'db/migrations/20261211_platform_overview_range_rpc.sql'),
+              document.createTextNode('.')
+            );
+          } else {
+            rpcTitle.textContent = 'RPC Analitik Global Belum Aktif';
+            rpcDesc.replaceChildren(
+              document.createTextNode('Jalankan '),
+              el('code', '', 'db/migrations/20261211_platform_overview_range_rpc.sql'),
+              document.createTextNode(' di Supabase SQL Editor untuk mengaktifkan grafik tren harian, breakdown device/browser, dan analitik periode kustom lintas semua kategori.')
+            );
+          }
+        }
+      }
 
       const syncStatus = document.getElementById('ov-sync-status');
       if (syncStatus) {
+        const periodLabel = overview.period?.label || (overview.days === 0 ? 'Semua Waktu' : `${overview.days} Hari Terakhir`);
         syncStatus.replaceChildren(
           el(
             'span',
             'ov-sync-badge',
-            overview.days === 0
-              ? `Semua waktu · ${numFmt.format(overview.totalEvents)} events tercatat`
-              : `${overview.days} hari terakhir · ${numFmt.format(overview.totalEvents)} events tercatat`
+            `${periodLabel} · ${numFmt.format(overview.totalEvents || 0)} events`
           )
         );
       }
@@ -1849,13 +2437,15 @@ if (isUnlocked) {
         list.slice(0, 5).forEach((row) => {
           const link = el('a', 'ov-vendor-slug-chip');
           link.href = `/dashboard/${row.slug}`;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
           link.appendChild(el('span', '', row.slug));
           link.appendChild(el('strong', '', `${numFmt.format(row.vendorClicks)}x`));
           topVendorBox.appendChild(link);
         });
       }
 
-      renderDailyChart(overview.dailySeries || [], overview.days);
+      renderDailyChart(overview.dailySeries || [], overview.period || { label: `${overview.days} hari terakhir` });
       renderBarList(
         document.getElementById('ov-interaction-bars'),
         (overview.featureInteractions || []).slice(0, 8).map((item) => ({
@@ -1863,20 +2453,32 @@ if (isUnlocked) {
           icon: item.icon,
           count: item.count,
           sub: `${item.percentOfViews}%`,
-          color: '#18181b'
+          color: 'var(--admin-chart-views)'
         }))
       );
       renderDeviceAndBrowsers(overview.deviceStats || {}, overview.browserStats || []);
+      renderTemplateTab(overview);
+      renderRsvpAndLeaderboardsTab(overview);
     }
 
-    async function loadOverview(daysValue) {
-      currentDays = String(daysValue);
-      dayButtons.forEach((btn) => {
-        btn.classList.toggle('active', btn.getAttribute('data-ov-days') === currentDays);
-      });
+    async function loadOverview(nextFilter) {
+      if (typeof nextFilter === 'string' || typeof nextFilter === 'number') {
+        const d = String(nextFilter);
+        ovFilter = {
+          preset: d === '0' ? 'all' : d === '1' ? 'today' : `${d}d`,
+          days: d,
+          start: '',
+          end: ''
+        };
+      } else if (nextFilter && typeof nextFilter === 'object') {
+        ovFilter = { ...nextFilter };
+      }
 
-      if (overviewCache[currentDays]) {
-        renderOverviewData(overviewCache[currentDays]);
+      syncPeriodPills();
+      const cacheKey = getFilterCacheKey(ovFilter);
+
+      if (overviewCache[cacheKey]) {
+        renderOverviewData(overviewCache[cacheKey]);
         return;
       }
 
@@ -1886,21 +2488,30 @@ if (isUnlocked) {
       }
 
       try {
-        const res = await fetch(`/api/analytics/overview?days=${encodeURIComponent(currentDays)}`, {
+        const params = new URLSearchParams();
+        if (ovFilter.preset === 'custom') {
+          params.set('preset', 'custom');
+          params.set('start', ovFilter.start);
+          params.set('end', ovFilter.end);
+        } else {
+          params.set('days', String(ovFilter.days));
+          params.set('preset', String(ovFilter.preset));
+        }
+        const res = await fetch(`/api/analytics/overview?${params.toString()}`, {
           credentials: 'same-origin'
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const payload = await res.json();
+        if (!res.ok) throw new Error(payload?.error || `HTTP ${res.status}`);
         if (!payload?.overview) throw new Error('Invalid analytics response');
-        overviewCache[currentDays] = payload.overview;
+        overviewCache[cacheKey] = payload.overview;
         renderOverviewData(payload.overview);
       } catch (err) {
+        const errMsg = err instanceof Error ? err.message : 'Gagal memuat analitik';
         if (syncStatus) {
-          syncStatus.replaceChildren(el('span', 'ov-sync-badge ov-sync-badge--error', 'Gagal memuat analitik'));
+          syncStatus.replaceChildren(el('span', 'ov-sync-badge ov-sync-badge--error', errMsg));
         }
-        const chartContainer = document.getElementById('ov-chart-container');
-        if (chartContainer) {
-          chartContainer.replaceChildren(el('div', 'ov-empty-inline', 'Terjadi kendala saat mengambil data analitik global.'));
+        if (ovFilter.preset === 'custom') {
+          showCustomError(errMsg);
         }
       }
     }
@@ -1908,10 +2519,56 @@ if (isUnlocked) {
     collapseBtn?.addEventListener('click', () => {
       const next = !isCollapsed;
       setCollapseState(next);
-      if (!next && !overviewCache[currentDays]) {
-        loadOverview(currentDays);
+      if (!next && !overviewCache[getFilterCacheKey(ovFilter)]) {
+        loadOverview(ovFilter);
+      } else if (!next && chartState.lastSeries.length) {
+        requestAnimationFrame(() => renderDailyChart(chartState.lastSeries, chartState.lastPeriod));
       }
     });
+
+    chartMetricBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMetric = btn.getAttribute('data-ov-metric');
+        if (!nextMetric || !CHART_METRICS[nextMetric] || chartState.metric === nextMetric) return;
+        chartState.metric = nextMetric;
+        chartMetricBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (chartState.lastSeries.length) {
+          renderDailyChart(chartState.lastSeries, chartState.lastPeriod);
+        }
+      });
+    });
+
+    chartTypeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextType = btn.getAttribute('data-ov-chart-type');
+        if (!nextType || chartState.type === nextType) return;
+        chartState.type = nextType;
+        chartTypeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        if (chartState.lastSeries.length) {
+          renderDailyChart(chartState.lastSeries, chartState.lastPeriod);
+        }
+      });
+    });
+
+    const chartContainerNode = document.getElementById('ov-chart-container');
+    if (chartContainerNode && typeof ResizeObserver !== 'undefined') {
+      let resizeRaf = 0;
+      const ro = new ResizeObserver((entries) => {
+        const w = entries[0]?.contentRect?.width || 0;
+        if (!w || Math.abs(w - chartState.renderedWidth) < 6 || !chartState.lastSeries.length) return;
+        if (resizeRaf) cancelAnimationFrame(resizeRaf);
+        resizeRaf = requestAnimationFrame(() => renderDailyChart(chartState.lastSeries, chartState.lastPeriod));
+      });
+      ro.observe(chartContainerNode);
+    }
 
     tabButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1923,8 +2580,62 @@ if (isUnlocked) {
     dayButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const days = btn.getAttribute('data-ov-days') || '30';
-        loadOverview(days);
+        const preset = btn.getAttribute('data-ov-preset') || (days === '0' ? 'all' : `${days}d`);
+        if (customRangeBar) customRangeBar.hidden = true;
+        if (customBtn) customBtn.setAttribute('aria-expanded', 'false');
+        showCustomError('');
+        loadOverview({ preset, days, start: '', end: '' });
       });
+    });
+
+    customBtn?.addEventListener('click', () => {
+      if (!customRangeBar) return;
+      const willOpen = customRangeBar.hidden;
+      customRangeBar.hidden = !willOpen;
+      customBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      showCustomError('');
+      if (willOpen && customStartInput && customEndInput && !customStartInput.value) {
+        const activePeriod = overviewCache[getFilterCacheKey(ovFilter)]?.period;
+        const maxDate = customEndInput.getAttribute('max') || new Date().toISOString().slice(0, 10);
+        if (activePeriod?.startDate && activePeriod?.endDate) {
+          customStartInput.value = activePeriod.startDate;
+          customEndInput.value = activePeriod.endDate;
+        } else {
+          const endMs = Date.parse(`${maxDate}T00:00:00Z`);
+          const startIso = Number.isFinite(endMs) ? new Date(endMs - 6 * 86_400_000).toISOString().slice(0, 10) : maxDate;
+          customStartInput.value = startIso;
+          customEndInput.value = maxDate;
+        }
+      }
+      if (willOpen) customStartInput?.focus();
+    });
+
+    customCancelBtn?.addEventListener('click', () => {
+      if (customRangeBar) customRangeBar.hidden = true;
+      if (customBtn) customBtn.setAttribute('aria-expanded', 'false');
+      showCustomError('');
+    });
+
+    customRangeBar?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      let startVal = String(customStartInput?.value || '').trim();
+      let endVal = String(customEndInput?.value || '').trim();
+      if (!startVal || !endVal) {
+        showCustomError('Isi tanggal mulai dan tanggal selesai.');
+        return;
+      }
+      if (startVal > endVal) {
+        [startVal, endVal] = [endVal, startVal];
+        if (customStartInput) customStartInput.value = startVal;
+        if (customEndInput) customEndInput.value = endVal;
+      }
+      const spanDays = Math.round((Date.parse(`${endVal}T00:00:00Z`) - Date.parse(`${startVal}T00:00:00Z`)) / 86_400_000) + 1;
+      if (spanDays > 366) {
+        showCustomError('Rentang custom maksimal 366 hari. Gunakan tombol "Semua" untuk seluruh periode.');
+        return;
+      }
+      showCustomError('');
+      loadOverview({ preset: 'custom', days: String(spanDays), start: startVal, end: endVal });
     });
 
     lbButtons.forEach((btn) => {
@@ -1942,7 +2653,7 @@ if (isUnlocked) {
         const targetTab = btn.getAttribute('data-open-analytics-tab') || 'engagement';
         if (isCollapsed) {
           setCollapseState(false);
-          if (!overviewCache[currentDays]) loadOverview(currentDays);
+          if (!overviewCache[getFilterCacheKey(ovFilter)]) loadOverview(ovFilter);
         }
         switchTab(targetTab);
         const section = document.getElementById('platform-analytics-detail');
@@ -1955,7 +2666,7 @@ if (isUnlocked) {
 
     setCollapseState(isCollapsed);
     if (!isCollapsed && detailBody) {
-      loadOverview(currentDays);
+      loadOverview(ovFilter);
     }
   });
 </script>
@@ -1986,6 +2697,14 @@ if (isUnlocked) {
   }
 
   #platform-analytics-detail {
+    min-width: 0;
+    max-width: 100%;
+
+    .shadcn-card__title-wrap {
+      min-width: 0;
+      max-width: 100%;
+    }
+
     .shadcn-card__title {
       flex-wrap: wrap;
       row-gap: 6px;
@@ -1999,6 +2718,7 @@ if (isUnlocked) {
     .ov-detail-card__header {
       flex-wrap: nowrap;
       align-items: center;
+      min-width: 0;
     }
 
     .ov-collapse-btn {
@@ -2007,6 +2727,7 @@ if (isUnlocked) {
 
     .ov-detail-body {
       padding: 0;
+      min-width: 0;
     }
 
     .ov-control-strip {
@@ -2018,6 +2739,8 @@ if (isUnlocked) {
       padding: 12px 24px;
       background-color: var(--admin-zinc-50);
       border-bottom: 1px solid var(--admin-border);
+      min-width: 0;
+      max-width: 100%;
     }
 
     .ov-control-strip__right {
@@ -2025,10 +2748,30 @@ if (isUnlocked) {
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .ov-detail-content {
       padding: 20px 24px 24px;
+      min-width: 0;
+    }
+
+    .ov-tab-panel {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .ov-inline-alert {
+      margin-bottom: 16px;
+      min-width: 0;
+      max-width: 100%;
+
+      p,
+      code {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
     }
 
     .ov-tabs {
@@ -2042,6 +2785,11 @@ if (isUnlocked) {
       max-width: 100%;
       overflow-x: auto;
       scrollbar-width: none;
+
+      html[data-theme="dark"] & {
+        background-color: var(--admin-bg);
+        border: 1px solid var(--admin-border);
+      }
     }
 
     .ov-tab {
@@ -2065,10 +2813,10 @@ if (isUnlocked) {
       }
 
       &.is-active {
-        background-color: #ffffff;
+        background-color: var(--admin-pill-active-bg);
         color: var(--admin-zinc-950);
         font-weight: 600;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        box-shadow: var(--admin-shadow-pill);
       }
     }
 
@@ -2078,6 +2826,88 @@ if (isUnlocked) {
       overflow-x: auto;
       scrollbar-width: none;
       background-color: var(--admin-zinc-200);
+
+      html[data-theme="dark"] & {
+        background-color: var(--admin-bg);
+        border: 1px solid var(--admin-border);
+      }
+    }
+
+    .ov-custom-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+
+      svg {
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+      }
+    }
+
+    .ov-custom-range-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+      padding: 10px 24px;
+      background-color: var(--admin-card-bg);
+      border-bottom: 1px solid var(--admin-border);
+
+      &__inputs {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      &__meta {
+        display: flex;
+        align-items: center;
+      }
+    }
+
+    .ov-date-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--admin-text-muted);
+
+      span {
+        font-weight: 500;
+      }
+
+      input[type="date"] {
+        height: 32px;
+        padding: 4px 8px;
+        border: 1px solid var(--admin-border);
+        border-radius: var(--admin-radius-sm);
+        font: inherit;
+        font-size: 12px;
+        background: var(--admin-input-bg, var(--admin-card-bg));
+        color: var(--admin-zinc-900);
+      }
+    }
+
+    .ov-date-sep {
+      font-size: 12px;
+      color: var(--admin-text-muted);
+    }
+
+    .ov-custom-hint {
+      font-size: 11.5px;
+      color: var(--admin-text-muted);
+
+      &--error {
+        color: #dc2626;
+        font-weight: 500;
+
+        html[data-theme="dark"] & {
+          color: #f87171;
+        }
+      }
     }
 
     .ov-sync-badge {
@@ -2085,7 +2915,7 @@ if (isUnlocked) {
       align-items: center;
       padding: 5px 10px;
       border-radius: 9999px;
-      background: #ffffff;
+      background: var(--admin-card-bg);
       border: 1px solid var(--admin-border);
       color: var(--admin-zinc-700);
       font-size: 11px;
@@ -2096,6 +2926,12 @@ if (isUnlocked) {
         background: #fef2f2;
         border-color: #fecaca;
         color: #b91c1c;
+
+        html[data-theme="dark"] & {
+          background: rgba(239, 68, 68, 0.14);
+          border-color: rgba(239, 68, 68, 0.32);
+          color: #f87171;
+        }
       }
     }
 
@@ -2161,13 +2997,13 @@ if (isUnlocked) {
       border: 1px solid var(--admin-border);
       border-radius: var(--admin-radius-md);
       padding: 18px 20px;
-      background: #ffffff;
+      background: var(--admin-card-bg);
       min-width: 0;
       display: flex;
       flex-direction: column;
 
       &--highlight {
-        background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+        background: linear-gradient(180deg, var(--admin-card-bg) 0%, var(--admin-surface-subtle) 100%);
       }
 
       &__head {
@@ -2193,53 +3029,332 @@ if (isUnlocked) {
       }
     }
 
-    .ov-chart-legend {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .ov-graph-card {
+      --ov-chart-line: #18181b;
+      --ov-chart-dot: #18181b;
+      --ov-bar-track-hover: rgba(15, 23, 42, 0.04);
 
-    .ov-legend-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      color: var(--admin-zinc-600);
-      font-weight: 500;
-
-      i {
-        display: inline-block;
-        width: 8px;
-        height: 8px;
-        border-radius: 2px;
+      html[data-theme="dark"] & {
+        --ov-chart-line: #9e9e9e;
+        --ov-chart-dot: #c8c8c8;
+        --ov-bar-track-hover: rgba(255, 255, 255, 0.05);
       }
     }
 
-    .ov-chart-wrap {
-      width: 100%;
+    .ov-graph-head {
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .ov-graph-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ov-graph-metrics,
+    .ov-graph-type-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: var(--admin-radius-md);
+      background-color: var(--admin-zinc-200);
+
+      html[data-theme="dark"] & {
+        background-color: var(--admin-bg);
+        border: 1px solid var(--admin-border);
+      }
+    }
+
+    .ov-graph-metric {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--admin-zinc-600);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: var(--admin-radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      line-height: 1.3;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+
+      &:hover:not(.is-active) {
+        color: var(--admin-zinc-950);
+      }
+
+      &.is-active {
+        background-color: var(--admin-pill-active-bg);
+        color: var(--admin-zinc-950);
+        font-weight: 600;
+        box-shadow: var(--admin-shadow-pill);
+      }
+    }
+
+    .ov-metric-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+
+      &--views { background: var(--ov-chart-dot); }
+      &--rsvps { background: var(--admin-accent-green); }
+      &--leads { background: var(--admin-accent-amber); }
+    }
+
+    .ov-graph-type-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--admin-zinc-500);
+      width: 26px;
+      height: 24px;
+      padding: 0;
+      border-radius: var(--admin-radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, color 0.15s ease;
+
+      svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      &:hover:not(.is-active) {
+        color: var(--admin-zinc-950);
+      }
+
+      &.is-active {
+        background-color: var(--admin-pill-active-bg);
+        color: var(--admin-zinc-950);
+        box-shadow: var(--admin-shadow-pill);
+      }
+    }
+
+    .ov-graph-kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      border-radius: var(--admin-radius-md);
+      background: var(--admin-zinc-50);
+      border: 1px solid var(--admin-border);
+    }
+
+    .ov-graph-kpi-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .ov-graph-kpi-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--admin-text-muted);
+      white-space: nowrap;
       overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .ov-svg-chart {
+    .ov-graph-kpi-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--admin-zinc-950);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ov-graph-canvas {
+      position: relative;
       width: 100%;
-      height: auto;
-      display: block;
+      margin-top: 2px;
     }
 
-    .ov-chart-hit {
+    .ov-graph-svg-wrap {
+      width: 100%;
+      height: 200px;
+      position: relative;
       cursor: crosshair;
     }
 
-    .ov-chart-tooltip {
-      margin-top: auto;
-      padding: 8px 10px;
-      border-radius: var(--admin-radius-sm);
-      background: var(--admin-zinc-50);
-      border: 1px solid var(--admin-border-subtle);
-      font-size: 11.5px;
-      color: var(--admin-zinc-700);
-      font-variant-numeric: tabular-nums;
+    .ov-graph-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+      cursor: crosshair;
+      touch-action: pan-y;
+    }
+
+    .ov-graph-grid-line {
+      stroke: var(--admin-chart-grid);
+      stroke-width: 1;
+      stroke-dasharray: 3, 3;
+      opacity: 0.85;
+    }
+
+    .ov-graph-dot {
+      stroke: var(--admin-card-bg);
+      stroke-width: 1.5;
+      transition: r 0.15s ease;
+    }
+
+    .ov-graph-bar-track {
+      fill: transparent;
+      transition: fill 0.15s ease;
+    }
+
+    .ov-graph-bar {
+      opacity: 0.85;
+      transition: opacity 0.15s ease;
+    }
+
+    .ov-graph-bar-col:hover .ov-graph-bar-track,
+    .ov-graph-bar-col.is-active .ov-graph-bar-track {
+      fill: var(--ov-bar-track-hover);
+    }
+
+    .ov-graph-bar-col:hover .ov-graph-bar,
+    .ov-graph-bar-col.is-active .ov-graph-bar {
+      opacity: 1;
+    }
+
+    .ov-graph-tracker-line {
+      stroke: var(--admin-chart-focus);
+      stroke-width: 1.5;
+      stroke-dasharray: 3, 3;
+    }
+
+    .ov-graph-tracker-circle {
+      stroke: var(--admin-card-bg);
+      stroke-width: 2.5;
+    }
+
+    .ov-graph-xaxis {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 22px;
+      padding: 0 16px;
+      pointer-events: none;
+
+      span {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--admin-text-muted);
+        white-space: nowrap;
+        line-height: 1;
+      }
+    }
+
+    .ov-graph-tooltip {
+      position: absolute;
+      background: #0f172a;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 7px 11px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      z-index: 30;
+      white-space: nowrap;
+      will-change: left, top;
+
+      html[data-theme="dark"] & {
+        background: #282828;
+        color: #e5e5e5;
+        border: 1px solid #3c3c3c;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+      }
+
+      &::after {
+        content: '';
+        position: absolute;
+        bottom: -4px;
+        left: var(--arrow-left, 50%);
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 4.5px solid transparent;
+        border-right: 4.5px solid transparent;
+        border-top: 4.5px solid #0f172a;
+
+        html[data-theme="dark"] & {
+          border-top-color: #282828;
+        }
+      }
+
+      &.is-below {
+        transform: translate(-50%, 0);
+
+        &::after {
+          bottom: auto;
+          top: -4px;
+          border-top: none;
+          border-bottom: 4.5px solid #0f172a;
+
+          html[data-theme="dark"] & {
+            border-bottom-color: #282828;
+          }
+        }
+      }
+
+      &__header {
+        font-size: 10.5px;
+        color: #94a3b8;
+        margin-bottom: 2px;
+        font-weight: 500;
+      }
+
+      &__body {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      &__dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        flex-shrink: 0;
+      }
+
+      &__badge {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #f8fafc;
+
+        html[data-theme="dark"] & {
+          color: #e5e5e5;
+        }
+      }
+
+      &__sub {
+        font-size: 11px;
+        color: #cbd5e1;
+        margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+
+        html[data-theme="dark"] & {
+          color: #a3a3a3;
+        }
+      }
     }
 
     .ov-lead-kpis {
@@ -2329,7 +3444,7 @@ if (isUnlocked) {
     .ov-bar-fill {
       height: 100%;
       border-radius: 9999px;
-      background: var(--admin-zinc-900);
+      background: var(--admin-chart-views);
       transition: width 0.25s ease;
     }
 
@@ -2388,13 +3503,13 @@ if (isUnlocked) {
       transition: width 0.25s ease;
     }
 
-    .ov-device-seg--mobile { background: #18181b; }
-    .ov-device-seg--desktop { background: #2563eb; }
-    .ov-device-seg--tablet { background: #f59e0b; }
+    .ov-device-seg--mobile { background: var(--admin-chart-views); }
+    .ov-device-seg--desktop { background: var(--admin-accent-blue); }
+    .ov-device-seg--tablet { background: var(--admin-accent-amber); }
 
-    .ov-stacked-seg--hadir { background: #10b981; }
-    .ov-stacked-seg--ragu { background: #f59e0b; }
-    .ov-stacked-seg--tidak { background: #ef4444; }
+    .ov-stacked-seg--hadir { background: var(--admin-accent-green); }
+    .ov-stacked-seg--ragu { background: var(--admin-accent-amber); }
+    .ov-stacked-seg--tidak { background: var(--admin-accent-red); }
 
     .ov-rsvp-legend {
       display: flex;
@@ -2423,12 +3538,12 @@ if (isUnlocked) {
       display: inline-block;
       flex-shrink: 0;
 
-      &--dark { background: #18181b; }
-      &--blue { background: #2563eb; }
-      &--amber { background: #f59e0b; }
-      &--hadir { background: #10b981; }
-      &--ragu { background: #f59e0b; }
-      &--tidak { background: #ef4444; }
+      &--dark { background: var(--admin-chart-views); }
+      &--blue { background: var(--admin-accent-blue); }
+      &--amber { background: var(--admin-accent-amber); }
+      &--hadir { background: var(--admin-accent-green); }
+      &--ragu { background: var(--admin-accent-amber); }
+      &--tidak { background: var(--admin-accent-red); }
     }
 
     .ov-browser-heading {
@@ -2589,7 +3704,7 @@ if (isUnlocked) {
       span {
         display: block;
         height: 100%;
-        background: var(--admin-zinc-900);
+        background: var(--admin-chart-views);
         border-radius: 9999px;
       }
     }
@@ -2626,32 +3741,60 @@ if (isUnlocked) {
       white-space: nowrap;
     }
 
+    .ov-dash-empty {
+      font-size: 13px;
+      color: var(--admin-zinc-400);
+    }
+
     @media (min-width: 769px) {
       th,
       td {
-        padding-left: 10px;
-        padding-right: 10px;
+        padding-left: 5px;
+        padding-right: 5px;
       }
 
       th:first-child,
       td:first-child {
-        padding-left: 20px;
+        padding-left: 14px;
       }
 
       th:last-child,
       td:last-child {
-        padding-right: 20px;
+        padding-right: 14px;
+      }
+
+      .sort-header-btn {
+        padding: 4px 5px;
+        margin-left: -5px;
+        gap: 3px;
       }
 
       .col-slug {
-        min-width: 175px;
+        min-width: 140px;
+      }
+
+      .ov-dash-status {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+
+      .col-dashboard-status .shadcn-badge,
+      .col-status .shadcn-badge {
+        white-space: nowrap;
+        padding: 2px 7px;
       }
 
       .col-actions {
+        .row-actions-group {
+          gap: 4px;
+        }
+
         .btn-shadcn--sm {
-          padding: 0 9px;
-          font-size: 12px;
-          gap: 5px;
+          padding: 0 6px;
+          font-size: 11px;
+          gap: 3px;
         }
       }
 
@@ -2707,12 +3850,67 @@ if (isUnlocked) {
       }
 
       .ov-control-strip {
-        padding: 10px 16px;
+        padding: 10px 14px;
         gap: 10px;
       }
 
+      .ov-tabs {
+        width: 100%;
+        height: auto;
+        flex-wrap: wrap;
+        gap: 4px;
+        overflow-x: visible;
+      }
+
+      .ov-tab {
+        flex: 1 1 auto;
+        text-align: center;
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+
+      .ov-control-strip__right {
+        width: 100%;
+      }
+
+      .ov-period-pills {
+        width: 100%;
+        height: auto;
+        flex-wrap: wrap;
+        gap: 4px;
+        overflow-x: visible;
+      }
+
+      .ov-custom-range-bar {
+        padding: 10px 14px;
+
+        &__inputs {
+          width: 100%;
+          gap: 8px;
+        }
+      }
+
+      .ov-date-field {
+        flex: 1 1 165px;
+        min-width: 0;
+
+        span {
+          min-width: 48px;
+        }
+
+        input[type="date"] {
+          flex: 1;
+          width: 100%;
+          min-width: 0;
+        }
+      }
+
+      .ov-date-sep {
+        display: none;
+      }
+
       .ov-detail-content {
-        padding: 14px 16px 18px;
+        padding: 14px 14px 18px;
       }
 
       .ov-funnel-step {
@@ -2734,6 +3932,16 @@ if (isUnlocked) {
       .ov-mini-metrics {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
+      }
+
+      .ov-graph-kpi-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .ov-graph-controls {
+        width: 100%;
+        justify-content: space-between;
       }
     }
   }

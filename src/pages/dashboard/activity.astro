@@ -36,68 +36,68 @@ const [stats, logsResponse, report] = await Promise.all([
 const totalPages = Math.ceil(logsResponse.total / pageSize) || 1;
 const allSlugs = (report?.reports || []).map(r => r.slug).sort();
 
-function getActionBadge(action: string): { label: string; bg: string; color: string; border: string; icon: string } {
+function getActionBadge(action: string): { label: string; toneClass: string; icon: string } {
   switch (action) {
     case 'invitation.create':
-      return { label: 'Create Invitation', bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0', icon: '✨' };
+      return { label: 'Create Invitation', toneClass: 'badge-tone--green', icon: '✨' };
     case 'invitation.update':
-      return { label: 'Update Data', bg: '#f0f9ff', color: '#0369a1', border: '#bae6fd', icon: '✏️' };
+      return { label: 'Update Data', toneClass: 'badge-tone--sky', icon: '✏️' };
     case 'invitation.duplicate':
-      return { label: 'Duplicate', bg: '#fefce8', color: '#a16207', border: '#fef08a', icon: '📋' };
+      return { label: 'Duplicate', toneClass: 'badge-tone--yellow', icon: '📋' };
     case 'invitation.soft_delete':
-      return { label: 'Soft Delete', bg: '#fef2f2', color: '#b91c1c', border: '#fecaca', icon: '🗑️' };
+      return { label: 'Soft Delete', toneClass: 'badge-tone--red', icon: '🗑️' };
     case 'invitation.restore':
-      return { label: 'Restore Invitation', bg: '#faf5ff', color: '#7e22ce', border: '#e9d5ff', icon: '♻️' };
+      return { label: 'Restore Invitation', toneClass: 'badge-tone--purple', icon: '♻️' };
     case 'invitation.permanent_delete':
-      return { label: 'Permanent Delete', bg: '#fef2f2', color: '#991b1b', border: '#fca5a5', icon: '🔥' };
+      return { label: 'Permanent Delete', toneClass: 'badge-tone--red', icon: '🔥' };
     case 'invitation.reset_activities':
     case 'invitation.reset_views':
-      return { label: 'Reset Aktivitas', bg: '#f4f4f5', color: '#3f3f46', border: '#e4e4e7', icon: '🔄' };
+      return { label: 'Reset Aktivitas', toneClass: 'badge-tone--zinc', icon: '🔄' };
     case 'invitation.reset_rsvps':
-      return { label: 'Reset RSVPs', bg: '#fef2f2', color: '#991b1b', border: '#fecaca', icon: '🧹' };
+      return { label: 'Reset RSVPs', toneClass: 'badge-tone--red', icon: '🧹' };
     case 'rsvp.submit':
-      return { label: 'Guest RSVP', bg: '#f0fdf4', color: '#166534', border: '#bbf7d0', icon: '💌' };
+      return { label: 'Guest RSVP', toneClass: 'badge-tone--green', icon: '💌' };
     case 'rsvp.delete':
-      return { label: 'Delete RSVP', bg: '#fef2f2', color: '#991b1b', border: '#fecaca', icon: '❌' };
+      return { label: 'Delete RSVP', toneClass: 'badge-tone--red', icon: '❌' };
     case 'platform.update':
-      return { label: 'Platform Settings', bg: '#fff7ed', color: '#c2410c', border: '#fed7aa', icon: '⚙️' };
+      return { label: 'Platform Settings', toneClass: 'badge-tone--orange', icon: '⚙️' };
     case 'revision.restore':
-      return { label: 'Rollback Revision', bg: '#fdf4ff', color: '#86198f', border: '#f5d0fe', icon: '⏪' };
+      return { label: 'Rollback Revision', toneClass: 'badge-tone--fuchsia', icon: '⏪' };
     case 'revision.checkpoint':
-      return { label: 'Checkpoint', bg: '#eef2ff', color: '#3730a3', border: '#c7d2fe', icon: '🔖' };
+      return { label: 'Checkpoint', toneClass: 'badge-tone--indigo', icon: '🔖' };
     case 'auth.login':
-      return { label: 'Login Success', bg: '#f4f4f5', color: '#18181b', border: '#e4e4e7', icon: '🔑' };
+      return { label: 'Login Success', toneClass: 'badge-tone--zinc', icon: '🔑' };
     case 'auth.login_failed':
-      return { label: 'Login Failed', bg: '#fef2f2', color: '#991b1b', border: '#fecaca', icon: '⚠️' };
+      return { label: 'Login Failed', toneClass: 'badge-tone--red', icon: '⚠️' };
     case 'auth.logout':
-      return { label: 'Logout', bg: '#f4f4f5', color: '#71717a', border: '#e4e4e7', icon: '🚪' };
+      return { label: 'Logout', toneClass: 'badge-tone--zinc', icon: '🚪' };
     case 'auth.setup':
-      return { label: 'Client Setup', bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe', icon: '🎉' };
+      return { label: 'Client Setup', toneClass: 'badge-tone--blue', icon: '🎉' };
     case 'ad_spend.create':
     case 'ad_spend.update':
     case 'ad_spend.delete':
-      return { label: 'Ad Spend', bg: '#fff7ed', color: '#c2410c', border: '#fed7aa', icon: '💸' };
+      return { label: 'Ad Spend', toneClass: 'badge-tone--orange', icon: '💸' };
     case 'fg_partner.create':
     case 'fg_partner.update':
     case 'fg_partner.delete':
-      return { label: 'FG Partner', bg: '#f5f3ff', color: '#6d28d9', border: '#ddd6fe', icon: '📷' };
+      return { label: 'FG Partner', toneClass: 'badge-tone--purple', icon: '📷' };
     case 'acquisition.assign':
-      return { label: 'Assign Source', bg: '#ecfeff', color: '#0e7490', border: '#a5f3fc', icon: '📣' };
+      return { label: 'Assign Source', toneClass: 'badge-tone--cyan', icon: '📣' };
     default:
-      return { label: action, bg: '#f4f4f5', color: '#52525b', border: '#e4e4e7', icon: '📌' };
+      return { label: action, toneClass: 'badge-tone--zinc', icon: '📌' };
   }
 }
 
-function getActorBadge(actorType: string): { label: string; bg: string; color: string; border: string } {
+function getActorBadge(actorType: string): { label: string; toneClass: string } {
   switch (actorType) {
     case 'admin':
-      return { label: 'Admin', bg: '#18181b', color: '#ffffff', border: '#18181b' };
+      return { label: 'Admin', toneClass: 'badge-tone--solid' };
     case 'client':
-      return { label: 'Client', bg: '#f3e8ff', color: '#6b21a8', border: '#d8b4fe' };
+      return { label: 'Client', toneClass: 'badge-tone--purple' };
     case 'guest':
-      return { label: 'Guest', bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' };
+      return { label: 'Guest', toneClass: 'badge-tone--green' };
     default:
-      return { label: 'System', bg: '#f4f4f5', color: '#52525b', border: '#e4e4e7' };
+      return { label: 'System', toneClass: 'badge-tone--zinc' };
   }
 }
 
@@ -346,18 +346,12 @@ function formatFullDate(dateStr: string): string {
                     </div>
                   </td>
                   <td>
-                    <span
-                      class="shadcn-badge"
-                      style={`background: ${actorBadge.bg}; color: ${actorBadge.color}; border: 1px solid ${actorBadge.border};`}
-                    >
+                    <span class={`shadcn-badge ${actorBadge.toneClass}`}>
                       {log.actor_name || actorBadge.label}
                     </span>
                   </td>
                   <td>
-                    <span
-                      class="shadcn-badge"
-                      style={`background: ${actionBadge.bg}; color: ${actionBadge.color}; border: 1px solid ${actionBadge.border};`}
-                    >
+                    <span class={`shadcn-badge ${actionBadge.toneClass}`}>
                       <span>{actionBadge.icon}</span>
                       <span>{actionBadge.label}</span>
                     </span>
@@ -365,11 +359,11 @@ function formatFullDate(dateStr: string): string {
                   <td>
                     {log.slug ? (
                       <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <a href={`/dashboard/${log.slug}`} style="font-weight: 600; color: var(--admin-zinc-900); text-decoration: none;">
+                        <a href={`/dashboard/${log.slug}`} target="_blank" rel="noopener noreferrer" style="font-weight: 600; color: var(--admin-zinc-900); text-decoration: none;">
                           {log.slug}
                         </a>
                         <div style="display: flex; align-items: center; gap: 6px; font-size: 11px;">
-                          <a href={`/dashboard/${log.slug}/edit`} style="color: var(--admin-text-muted); text-decoration: none;">Edit</a>
+                          <a href={`/dashboard/${log.slug}/edit`} target="_blank" rel="noopener noreferrer" style="color: var(--admin-text-muted); text-decoration: none;">Edit</a>
                           <span style="color: var(--admin-zinc-300);">•</span>
                           <a href={`/dashboard/${log.slug}/revisions`} style="color: var(--admin-text-muted); text-decoration: none;">Revisions</a>
                         </div>
@@ -392,8 +386,8 @@ function formatFullDate(dateStr: string): string {
                         >
                           JSON
                         </summary>
-                        <div style="position: absolute; right: 0; top: 100%; margin-top: 6px; z-index: 50; width: 320px; background: #ffffff; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md); box-shadow: var(--admin-shadow-md); padding: 12px; text-align: left; max-height: 240px; overflow: auto;">
-                          <pre style="margin: 0; font-size: 11px; color: var(--admin-zinc-800); font-family: monospace; white-space: pre-wrap;">{JSON.stringify(log.metadata, null, 2)}</pre>
+                        <div class="activity-json-popover">
+                          <pre>{JSON.stringify(log.metadata, null, 2)}</pre>
                         </div>
                       </details>
                     ) : (

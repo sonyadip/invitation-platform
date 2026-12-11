@@ -107,7 +107,7 @@ const originUrl = Astro.url.origin;
 
         <div class="stats-grid" style="margin-top: 16px;">
           <div class="stat-card">
-            <div class="stat-card__icon" style="background: #f4f4f5; color: #111827;">
+            <div class="stat-card__icon stat-card__icon--default">
               <span class="material-symbols-outlined">visibility</span>
             </div>
             <div class="stat-card__label">TOTAL KUNJUNGAN</div>
@@ -115,7 +115,7 @@ const originUrl = Astro.url.origin;
           </div>
 
           <div class="stat-card">
-            <div class="stat-card__icon" style="background: rgba(22, 163, 74, 0.12); color: #16a34a;">
+            <div class="stat-card__icon stat-card__icon--green">
               <span class="material-symbols-outlined">touch_app</span>
             </div>
             <div class="stat-card__label">TOTAL INTERAKSI</div>
@@ -123,7 +123,7 @@ const originUrl = Astro.url.origin;
           </div>
 
           <div class="stat-card">
-            <div class="stat-card__icon" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;">
+            <div class="stat-card__icon stat-card__icon--blue">
               <span class="material-symbols-outlined">person_pin</span>
             </div>
             <div class="stat-card__label">TAMU TERIDENTIFIKASI</div>
@@ -131,7 +131,7 @@ const originUrl = Astro.url.origin;
           </div>
 
           <div class="stat-card">
-            <div class="stat-card__icon" style="background: rgba(217, 119, 6, 0.12); color: #d97706;">
+            <div class="stat-card__icon stat-card__icon--amber">
               <span class="material-symbols-outlined">storefront</span>
             </div>
             <div class="stat-card__label">LEADS VENDOR</div>
@@ -344,7 +344,7 @@ const originUrl = Astro.url.origin;
 
           <div class="analytics-subcard" style="margin-bottom: 0;">
             <h4 class="analytics-section-title" style="margin-bottom: 10px;">
-              <span class="material-symbols-outlined" style="font-size: 18px; color: #3b82f6;">devices</span>
+              <span class="material-symbols-outlined devices-section-icon" style="font-size: 18px; color: #3b82f6;">devices</span>
               Perangkat Pengunjung & Browser Terpopuler
             </h4>
 
@@ -356,15 +356,15 @@ const originUrl = Astro.url.origin;
 
             <div class="analytics-legend" style="margin-top: 8px;">
               <div class="analytics-legend-item">
-                <span class="analytics-legend-dot" style="background-color: var(--color-primary, #6366f1);"></span>
+                <span class="analytics-legend-dot analytics-legend-dot--mobile"></span>
                 <span>Smartphone: <strong id="lblDeviceMobile">-</strong></span>
               </div>
               <div class="analytics-legend-item">
-                <span class="analytics-legend-dot" style="background-color: #06b6d4;"></span>
+                <span class="analytics-legend-dot analytics-legend-dot--desktop"></span>
                 <span>Desktop: <strong id="lblDeviceDesktop">-</strong></span>
               </div>
               <div class="analytics-legend-item">
-                <span class="analytics-legend-dot" style="background-color: #f59e0b;"></span>
+                <span class="analytics-legend-dot analytics-legend-dot--tablet"></span>
                 <span>Tablet: <strong id="lblDeviceTablet">-</strong></span>
               </div>
             </div>

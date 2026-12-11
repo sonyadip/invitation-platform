@@ -130,7 +130,7 @@ const settings = await getPlatformSettings();
           <label>Logo URL (Light Theme)</label>
           <input name="logo_url" value={settings.logo_url} placeholder="/images/senadda-logo.png" />
           {settings.logo_url && (
-            <div style="margin-top: 8px; padding: 8px; background: #fafafa; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); display: inline-block;">
+            <div class="settings-logo-preview--light">
               <img src={settings.logo_url} alt="Logo Preview" style="height: 24px; width: auto; object-fit: contain; display: block;" />
             </div>
           )}
@@ -139,7 +139,7 @@ const settings = await getPlatformSettings();
           <label>Logo URL (Dark / Alternative)</label>
           <input name="logo_dark_url" value={settings.logo_dark_url} placeholder="https://example.com/logo-dark.png" />
           {settings.logo_dark_url && (
-            <div style="margin-top: 8px; padding: 8px; background: #18181b; border: 1px solid var(--admin-zinc-800); border-radius: var(--admin-radius-sm); display: inline-block;">
+            <div style="margin-top: 8px; padding: 8px; background: #18181b; border: 1px solid var(--admin-border-strong); border-radius: var(--admin-radius-sm); display: inline-block;">
               <img src={settings.logo_dark_url} alt="Dark Logo Preview" style="height: 24px; width: auto; object-fit: contain; display: block;" />
             </div>
           )}
@@ -385,7 +385,7 @@ const settings = await getPlatformSettings();
       container.innerHTML = '';
       cards.forEach((card, index) => {
         const row = document.createElement('div');
-        row.style.cssText = 'background: #fafafa; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md); padding: 16px; position: relative;';
+        row.style.cssText = 'background: var(--admin-surface-subtle); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md); padding: 16px; position: relative;';
         row.innerHTML = `
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px;">
             <div class="field-group">
@@ -458,3 +458,19 @@ const settings = await getPlatformSettings();
     render();
   });
 </script>
+
+<style>
+  .settings-logo-preview--light {
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: #fafafa;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius-sm);
+    display: inline-block;
+  }
+
+  :global(html[data-theme="dark"]) .settings-logo-preview--light {
+    background: #c6c6c6;
+    border-color: var(--admin-border-strong);
+  }
+</style>

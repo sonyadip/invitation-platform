@@ -1,0 +1,93 @@
+---
+interface Props {
+  className?: string;
+}
+
+const { className = 'theme-toggle-btn' } = Astro.props;
+---
+
+<button
+  type="button"
+  class={`senadda-theme-toggle ${className}`}
+  data-theme-toggle
+  aria-label="Aktifkan Mode Gelap"
+  aria-pressed="false"
+  title="Switch to Dark Mode"
+>
+  <svg
+    class="senadda-theme-toggle__icon senadda-theme-toggle__icon--moon"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+  </svg>
+  <svg
+    class="senadda-theme-toggle__icon senadda-theme-toggle__icon--sun"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4"></circle>
+    <path d="M12 2v2"></path>
+    <path d="M12 20v2"></path>
+    <path d="m4.93 4.93 1.41 1.41"></path>
+    <path d="m17.66 17.66 1.41 1.41"></path>
+    <path d="M2 12h2"></path>
+    <path d="M20 12h2"></path>
+    <path d="m6.34 17.66-1.41 1.41"></path>
+    <path d="m19.07 4.93-1.41 1.41"></path>
+  </svg>
+</button>
+
+<style>
+  .senadda-theme-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .senadda-theme-toggle__icon {
+    width: 17px;
+    height: 17px;
+    display: block;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
+  }
+
+  :global(.client-theme-toggle) .senadda-theme-toggle__icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .senadda-theme-toggle__icon--sun {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .senadda-theme-toggle {
+    color: #e2e2e2;
+  }
+
+  :global(html[data-theme="dark"]) .senadda-theme-toggle__icon--moon {
+    display: none;
+  }
+
+  :global(html[data-theme="dark"]) .senadda-theme-toggle__icon--sun {
+    display: block;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .senadda-theme-toggle__icon {
+      transition: none;
+    }
+  }
+</style>

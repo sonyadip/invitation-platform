@@ -6,6 +6,8 @@ const session = Astro.locals.session;
 const isAdmin = session?.role === 'admin';
 import "../styles/dashboard.scss";
 import PopupDialog from "../components/common/PopupDialog.astro";
+import DashboardThemeInit from "../components/common/DashboardThemeInit.astro";
+import DashboardThemeToggle from "../components/common/DashboardThemeToggle.astro";
 ---
 <!DOCTYPE html>
 <html lang="id">
@@ -13,6 +15,7 @@ import PopupDialog from "../components/common/PopupDialog.astro";
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{title} - Senadda</title>
+  <DashboardThemeInit lightThemeColor="#ffffff" darkThemeColor="#191919" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -34,6 +37,7 @@ import PopupDialog from "../components/common/PopupDialog.astro";
     </div>
     
     <div class="dashboard-header__right">
+      <DashboardThemeToggle className="icon-btn client-theme-toggle" />
       <a href="/api/auth/logout" class="icon-btn" title="Logout" data-logout>
         <span class="material-symbols-outlined" data-icon="logout">logout</span>
       </a>
@@ -167,16 +171,13 @@ import PopupDialog from "../components/common/PopupDialog.astro";
 
       document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
 
-      window.addEventListener('scroll', () => {
-          const header = document.getElementById('dashboard-header');
-          if (window.scrollY > 20) {
-              header.style.backgroundColor = '#ffffff';
-              header.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)';
-          } else {
-              header.style.backgroundColor = 'var(--color-surface)';
-              header.style.boxShadow = '0 1px 2px 0 rgba(0, 0, 0, 0.05)';
-          }
-      });
+      const dashboardHeader = document.getElementById('dashboard-header');
+      const syncHeaderScrollState = () => {
+        if (!dashboardHeader) return;
+        dashboardHeader.classList.toggle('dashboard-header--scrolled', window.scrollY > 20);
+      };
+      syncHeaderScrollState();
+      window.addEventListener('scroll', syncHeaderScrollState, { passive: true });
       
       document.querySelectorAll('button, a').forEach(el => {
           el.addEventListener('click', () => {

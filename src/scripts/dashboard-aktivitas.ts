@@ -442,7 +442,7 @@ function initInteractiveChartEngine() {
       let gridHtml = '';
       for (let i = 0; i <= 4; i++) {
         const y = padT + (plotH / 4) * i;
-        gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(226, 232, 240, 0.6)" stroke-width="1" stroke-dasharray="2,2" />`;
+        gridHtml += `<line class="graph-grid-line" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(226, 232, 240, 0.6)" stroke-width="1" stroke-dasharray="2,2" />`;
       }
       gridGroup.innerHTML = gridHtml;
     }
@@ -483,7 +483,7 @@ function initInteractiveChartEngine() {
           .filter((p) => p.bucket.count > 0 || pts.length <= 12)
           .map(
             (p) =>
-              `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#111827" stroke="#ffffff" stroke-width="1.5" />`
+              `<circle class="graph-svg-dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#111827" stroke="#ffffff" stroke-width="1.5" />`
           )
           .join('');
       }
@@ -737,7 +737,7 @@ export function initAktivitasPage() {
         data-search="${escapeHtml(searchIndex)}"
       >
         <div class="act-row">
-          <div class="act-row__icon-box" style="background: ${item.iconBg}; color: ${item.iconColor};">
+          <div class="act-row__icon-box${item.badgeClass ? ` act-tone--${escapeHtml(item.badgeClass.replace('act-badge--', ''))}` : ''}" style="background: ${item.iconBg}; color: ${item.iconColor};">
             <span class="material-symbols-outlined">${item.icon}</span>
           </div>
 
@@ -840,7 +840,7 @@ export function initAktivitasPage() {
         }
         return `
           <div class="guest-timeline-item">
-            <div class="guest-timeline-item__icon" style="color: ${it.iconColor || '#64748b'};">
+            <div class="guest-timeline-item__icon${it.badgeClass ? ` act-tone--${escapeHtml(it.badgeClass.replace('act-badge--', ''))}` : ''}" style="color: ${it.iconColor || '#64748b'};">
               <span class="material-symbols-outlined">${it.icon || 'touch_app'}</span>
             </div>
             <div class="guest-timeline-item__content">
@@ -856,7 +856,7 @@ export function initAktivitasPage() {
       })
       .join('');
 
-    const avatarStyle = isGuest ? 'background: #e0e7ff; color: #3730a3;' : 'background: #f1f5f9; color: #64748b;';
+    const avatarClass = isGuest ? 'guest-card__avatar--guest' : 'guest-card__avatar--anon';
 
     return `
       <div
@@ -871,7 +871,7 @@ export function initAktivitasPage() {
         data-time="${escapeHtml(guest.lastActive)}"
       >
         <div class="guest-card__header">
-          <div class="guest-card__avatar" style="${avatarStyle}">${escapeHtml(initials)}</div>
+          <div class="guest-card__avatar ${avatarClass}">${escapeHtml(initials)}</div>
           <div class="guest-card__body">
             <div class="guest-card__top-bar">
               <div class="guest-card__name-row">

@@ -274,7 +274,7 @@ const invitationUrl = `${Astro.url.origin}/${slug}`;
             {venueName && <strong style="font-size: 14px;">{venueName}</strong>}
             <span style="font-size: 13px; color: var(--color-on-surface-variant);">{venueAddress || '-'}</span>
             {mapsUrl && (
-              <a href={mapsUrl} target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 13px; font-weight: 500; color: #111827; text-decoration: underline; text-underline-offset: 3px;">
+              <a href={mapsUrl} target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 13px; font-weight: 500; color: var(--cd-text-main, #111827); text-decoration: underline; text-underline-offset: 3px;">
                 <span class="material-symbols-outlined" style="font-size: 16px;">location_on</span>
                 Buka di Google Maps
               </a>
@@ -425,9 +425,9 @@ const invitationUrl = `${Astro.url.origin}/${slug}`;
       border-radius: 9999px;
       font-size: 12px;
       font-weight: 500;
-      background: #f4f4f5;
-      color: #111827;
-      border: 1px solid #e4e4e7;
+      background: var(--cd-hover-bg, #f4f4f5);
+      color: var(--cd-text-main, #111827);
+      border: 1px solid var(--cd-border-subtle, #e4e4e7);
     }
 
     .participant-item-card {
@@ -435,8 +435,8 @@ const invitationUrl = `${Astro.url.origin}/${slug}`;
       align-items: flex-start;
       gap: 14px;
       padding: 12px 14px;
-      background-color: #ffffff;
-      border: 1px solid #e5e7eb;
+      background-color: var(--cd-card-bg, #ffffff);
+      border: 1px solid var(--cd-border, #e5e7eb);
       border-radius: 10px;
       transition: border-color 0.15s ease;
     }
@@ -449,9 +449,9 @@ const invitationUrl = `${Astro.url.origin}/${slug}`;
       align-items: center;
       justify-content: center;
       border-radius: 8px;
-      background: #f4f4f5;
-      color: #111827;
-      border: 1px solid #e4e4e7;
+      background: var(--cd-hover-bg, #f4f4f5);
+      color: var(--cd-text-main, #111827);
+      border: 1px solid var(--cd-border-subtle, #e4e4e7);
       font-size: 12px;
       font-weight: 600;
     }
@@ -466,33 +466,33 @@ const invitationUrl = `${Astro.url.origin}/${slug}`;
     .participant-item-name {
       font-size: 14px;
       font-weight: 600;
-      color: #111827;
+      color: var(--cd-text-main, #111827);
     }
 
     .participant-item-nickname {
       font-size: 13px;
       font-weight: 500;
-      color: #71717a;
+      color: var(--cd-text-muted, #71717a);
     }
 
     .participant-item-role {
       font-size: 12px;
       font-weight: 500;
-      color: #71717a;
+      color: var(--cd-text-muted, #71717a);
       display: inline-block;
     }
 
     .participant-item-parents {
       font-size: 12px;
-      color: #71717a;
+      color: var(--cd-text-muted, #71717a);
       line-height: 1.4;
       margin-top: 2px;
     }
 
     .gift-account-card {
       padding: 14px 16px;
-      background-color: #ffffff;
-      border: 1px solid #e5e7eb;
+      background-color: var(--cd-card-bg, #ffffff);
+      border: 1px solid var(--cd-border, #e5e7eb);
       border-radius: 10px;
     }
 
@@ -503,9 +503,9 @@ const invitationUrl = `${Astro.url.origin}/${slug}`;
       letter-spacing: 0.5px;
       padding: 2px 8px;
       border-radius: 4px;
-      background: #f4f4f5;
-      color: #111827;
-      border: 1px solid #e4e4e7;
+      background: var(--cd-hover-bg, #f4f4f5);
+      color: var(--cd-text-main, #111827);
+      border: 1px solid var(--cd-border-subtle, #e4e4e7);
       margin-bottom: 4px;
     }
 
@@ -514,12 +514,12 @@ const invitationUrl = `${Astro.url.origin}/${slug}`;
       font-size: 16px;
       font-weight: 600;
       letter-spacing: 1px;
-      color: #111827;
+      color: var(--cd-text-main, #111827);
     }
 
     .gift-account-holder {
       font-size: 12px;
-      color: #71717a;
+      color: var(--cd-text-muted, #71717a);
       margin-top: 2px;
     }
   </style>

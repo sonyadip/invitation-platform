@@ -339,7 +339,7 @@ const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => 
           {totals.grossRevenue > 0 ? `${Math.round((totals.netProfit / totals.grossRevenue) * 100)}% margin` : '-'}
         </span>
       </div>
-      <div class="metric-card__value" style={totals.netProfit < 0 ? 'color: #dc2626;' : 'color: #059669;'}>
+      <div class={`metric-card__value ${totals.netProfit < 0 ? 'acq-net--neg' : 'acq-net--pos'}`}>
         {formatRp(totals.netProfit)}
       </div>
       <p class="metric-card__note">
@@ -759,7 +759,7 @@ const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => 
               <td>
                 <div style="display: flex; align-items: center; gap: 10px;">
                   {partner.logo_url && (
-                    <div style="width: 48px; height: 26px; background: #18181b; border-radius: 4px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    <div style="width: 48px; height: 26px; background: #18181b; border: 1px solid var(--admin-border); border-radius: 4px; padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                       <img
                         src={toCdnUrl(partner.logo_url)}
                         alt={partner.name}
@@ -957,7 +957,7 @@ const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => 
       border-radius: var(--admin-radius-sm);
       font: inherit;
       font-size: 12px;
-      background: #ffffff;
+      background: var(--admin-input-bg);
       color: var(--admin-zinc-900);
     }
   }
@@ -965,6 +965,22 @@ const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => 
   .acq-range-sep {
     color: var(--admin-text-muted);
     font-size: 12px;
+  }
+
+  .acq-net--pos {
+    color: #059669;
+
+    :global(html[data-theme="dark"]) & {
+      color: #76bfa0;
+    }
+  }
+
+  .acq-net--neg {
+    color: #dc2626;
+
+    :global(html[data-theme="dark"]) & {
+      color: #d68b8b;
+    }
   }
 
   .acq-kpi-tag {
@@ -980,11 +996,21 @@ const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => 
     &--good {
       background: #dcfce7;
       color: #15803d;
+
+      :global(html[data-theme="dark"]) & {
+        background: rgba(16, 185, 129, 0.1);
+        color: #76bfa0;
+      }
     }
 
     &--bad {
       background: #fee2e2;
       color: #b91c1c;
+
+      :global(html[data-theme="dark"]) & {
+        background: rgba(239, 68, 68, 0.1);
+        color: #d68b8b;
+      }
     }
   }
 
@@ -1030,7 +1056,7 @@ const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => 
       border-radius: var(--admin-radius-sm);
       font: inherit;
       font-size: 13px;
-      background: #ffffff;
+      background: var(--admin-input-bg);
       color: var(--admin-zinc-900);
     }
   }
@@ -1092,12 +1118,17 @@ const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => 
     border-radius: var(--admin-radius-sm);
     font: inherit;
     font-size: 12px;
-    background: #ffffff;
+    background: var(--admin-input-bg);
+    color: var(--admin-zinc-900);
     max-width: 190px;
   }
 
   .required {
     color: #dc2626;
+
+    :global(html[data-theme="dark"]) & {
+      color: #f87171;
+    }
   }
 
   @media (max-width: 1024px) {
@@ -1115,7 +1146,6 @@ const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => 
 
 <script is:inline>
   document.addEventListener('DOMContentLoaded', () => {
-    // 1. PPN 11% quick calculator
     const amountInput = document.getElementById('spend-amount');
     const taxInput = document.getElementById('spend-tax');
     document.getElementById('calc-ppn-btn')?.addEventListener('click', () => {
@@ -1125,7 +1155,6 @@ const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => 
       }
     });
 
-    // 2. Edit Ad Spend row -> populate form
     const spendIdInput = document.getElementById('spend-id-input');
     const spendFormTitle = document.getElementById('spend-form-title');
     const spendResetBtn = document.getElementById('spend-reset-btn');
@@ -1163,7 +1192,6 @@ const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => 
       });
     });
 
-    // 3. Edit FG Partner row -> populate form
     const fgIdInput = document.getElementById('fg-id-input');
     const fgFormTitle = document.getElementById('fg-form-title');
     const fgResetBtn = document.getElementById('fg-reset-btn');
@@ -1201,7 +1229,6 @@ const makePresetHref = (nextPreset: string, nextIncludeDraft = includeDraft) => 
       });
     });
 
-    // 4. Quick-assign row dynamic inputs
     document.querySelectorAll('[data-quick-assign-row]').forEach((row) => {
       const form = row.querySelector('form');
       const chSelect = row.querySelector('[data-qa-channel]');

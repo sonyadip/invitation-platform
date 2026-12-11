@@ -1,0 +1,137 @@
+---
+interface Props {
+  lightThemeColor?: string;
+  darkThemeColor?: string;
+}
+
+const {
+  lightThemeColor = '#fafafa',
+  darkThemeColor = '#191919'
+} = Astro.props;
+---
+
+<meta name="theme-color" content={lightThemeColor} id="dashboard-theme-color" />
+
+<script is:inline define:vars={{ lightThemeColor, darkThemeColor }}>
+  (function () {
+    const STORAGE_KEY = 'senadda_dashboard_theme';
+    const root = document.documentElement;
+    const mediaQuery = typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
+
+    function getStoredTheme() {
+      try {
+        const val = localStorage.getItem(STORAGE_KEY);
+        return val === 'dark' || val === 'light' ? val : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function getSystemTheme() {
+      return mediaQuery && mediaQuery.matches ? 'dark' : 'light';
+    }
+
+    function resolveTheme() {
+      return getStoredTheme() || getSystemTheme();
+    }
+
+    function syncButtons(theme) {
+      const isDark = theme === 'dark';
+      const label = isDark ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap';
+      const title = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('title', title);
+        btn.setAttribute('data-theme-state', theme);
+      });
+    }
+
+    let transitionTimer = null;
+
+    function applyTheme(theme, animate) {
+      const normalized = theme === 'dark' ? 'dark' : 'light';
+      const reduceMotion = typeof window.matchMedia === 'function'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (animate && !reduceMotion) {
+        root.classList.add('theme-transitioning');
+        if (transitionTimer) clearTimeout(transitionTimer);
+        transitionTimer = setTimeout(() => {
+          root.classList.remove('theme-transitioning');
+        }, 240);
+      }
+
+      root.setAttribute('data-theme', normalized);
+      root.style.colorScheme = normalized;
+
+      const meta = document.getElementById('dashboard-theme-color');
+      if (meta) {
+        meta.setAttribute('content', normalized === 'dark' ? darkThemeColor : lightThemeColor);
+      }
+
+      syncButtons(normalized);
+
+      try {
+        document.dispatchEvent(new CustomEvent('senadda:theme-change', { detail: { theme: normalized } }));
+      } catch {}
+    }
+
+    function setTheme(theme) {
+      const normalized = theme === 'dark' ? 'dark' : 'light';
+      try {
+        localStorage.setItem(STORAGE_KEY, normalized);
+      } catch {}
+      applyTheme(normalized, true);
+    }
+
+    function toggleTheme() {
+      const current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      setTheme(current === 'dark' ? 'light' : 'dark');
+    }
+
+    window.__senaddaTheme = {
+      get: () => (root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'),
+      set: setTheme,
+      toggle: toggleTheme,
+      isExplicit: () => getStoredTheme() !== null
+    };
+
+    // Apply synchronously in <head> before CSS/body paints to prevent FOUC.
+    applyTheme(resolveTheme(), false);
+
+    document.addEventListener('DOMContentLoaded', () => {
+      syncButtons(window.__senaddaTheme.get());
+    });
+
+    document.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const btn = target.closest('[data-theme-toggle]');
+      if (!btn) return;
+      event.preventDefault();
+      toggleTheme();
+    });
+
+    if (mediaQuery) {
+      const onSystemChange = (event) => {
+        if (getStoredTheme() === null) {
+          applyTheme(event.matches ? 'dark' : 'light', true);
+        }
+      };
+      if (typeof mediaQuery.addEventListener === 'function') {
+        mediaQuery.addEventListener('change', onSystemChange);
+      } else if (typeof mediaQuery.addListener === 'function') {
+        mediaQuery.addListener(onSystemChange);
+      }
+    }
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY) {
+        applyTheme(resolveTheme(), true);
+      }
+    });
+  })();
+</script>

@@ -426,7 +426,7 @@ export function validateInvitationForm(input: InvitationFormInput) {
     ['bride full name', input.brideFullName],
     ['groom full name', input.groomFullName],
     ['wedding date', input.weddingDate],
-    ['venue address', input.venueAddress],
+    ['venue name or address', input.venueName || input.venueAddress],
     ...(isPublished ? [['maps URL', input.mapsUrl]] : [])
   ];
 
@@ -455,7 +455,7 @@ export function validateInvitationForm(input: InvitationFormInput) {
     const requiredEventFields = [
       [`event ${eventNumber} name`, event.name],
       [`event ${eventNumber} date`, event.date],
-      [`event ${eventNumber} venue address`, event.venueAddress],
+      [`event ${eventNumber} venue name or address`, event.venueName || event.venueAddress],
       ...(isPublished ? [[`event ${eventNumber} maps URL`, event.mapsUrl]] : [])
     ];
 
