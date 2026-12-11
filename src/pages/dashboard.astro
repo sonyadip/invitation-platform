@@ -1639,6 +1639,8 @@ if (isUnlocked) {
     const idFmt = new Intl.NumberFormat('id-ID');
     const formatRp = (val) => `Rp ${idFmt.format(Math.round(Number(val || 0)))}`;
     const overviewCache = {};
+    let latestOverviewRequestId = 0;
+    let activeOverviewController = null;
     let ovFilter = { preset: '30d', days: '30', start: '', end: '' };
     let isCollapsed = false;
     const chartState = {
@@ -2462,6 +2464,12 @@ if (isUnlocked) {
     }
 
     async function loadOverview(nextFilter) {
+      const reqId = ++latestOverviewRequestId;
+      if (activeOverviewController) {
+        activeOverviewController.abort();
+        activeOverviewController = null;
+      }
+
       if (typeof nextFilter === 'string' || typeof nextFilter === 'number') {
         const d = String(nextFilter);
         ovFilter = {
@@ -2487,6 +2495,9 @@ if (isUnlocked) {
         syncStatus.replaceChildren(el('span', 'ov-sync-badge', 'Memuat data...'));
       }
 
+      const controller = new AbortController();
+      activeOverviewController = controller;
+
       try {
         const params = new URLSearchParams();
         if (ovFilter.preset === 'custom') {
@@ -2498,20 +2509,29 @@ if (isUnlocked) {
           params.set('preset', String(ovFilter.preset));
         }
         const res = await fetch(`/api/analytics/overview?${params.toString()}`, {
-          credentials: 'same-origin'
+          credentials: 'same-origin',
+          signal: controller.signal
         });
         const payload = await res.json();
+        if (reqId !== latestOverviewRequestId) return;
         if (!res.ok) throw new Error(payload?.error || `HTTP ${res.status}`);
         if (!payload?.overview) throw new Error('Invalid analytics response');
         overviewCache[cacheKey] = payload.overview;
         renderOverviewData(payload.overview);
       } catch (err) {
+        if (controller.signal.aborted || err?.name === 'AbortError' || reqId !== latestOverviewRequestId) {
+          return;
+        }
         const errMsg = err instanceof Error ? err.message : 'Gagal memuat analitik';
         if (syncStatus) {
           syncStatus.replaceChildren(el('span', 'ov-sync-badge ov-sync-badge--error', errMsg));
         }
         if (ovFilter.preset === 'custom') {
           showCustomError(errMsg);
+        }
+      } finally {
+        if (activeOverviewController === controller) {
+          activeOverviewController = null;
         }
       }
     }
