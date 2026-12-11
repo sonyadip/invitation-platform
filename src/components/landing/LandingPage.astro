@@ -14,6 +14,16 @@ import allureCover from "../../templates/allure/assets/cover.webp";
 import nocturneCover from "../../templates/nocturne/assets/cover.webp";
 import serenadeCover from "../../templates/serenade/assets/cover.webp";
 import memoireCover from "../../templates/memoire/assets/cover.webp";
+import clientYudhaNinda from "../../assets/clients/yudha-ninda-serenade.webp";
+import clientYudhaNindaHover from "../../assets/clients/yudha-ninda-serenade-hover.webp";
+import clientKrisnaSetiani from "../../assets/clients/krisna-setiani-lumiere.webp";
+import clientKrisnaSetianiHover from "../../assets/clients/krisna-setiani-lumiere-hover.webp";
+import clientWahyuAmelia from "../../assets/clients/wahyu-amelia-memoire.webp";
+import clientWahyuAmeliaHover from "../../assets/clients/wahyu-amelia-memoire-hover.webp";
+import clientYandreFenni from "../../assets/clients/yandre-fenni-deauville.webp";
+import clientYandreFenniHover from "../../assets/clients/yandre-fenni-deauville-hover.webp";
+import clientTuAdeSuaryani from "../../assets/clients/tu-ade-suaryani-air.webp";
+import clientTuAdeSuaryaniHover from "../../assets/clients/tu-ade-suaryani-air-hover.webp";
 import GoogleAnalytics from "../common/GoogleAnalytics.astro";
 import { getPlatformSettings } from "../../services/platform-settings";
 import {
@@ -37,6 +47,13 @@ interface Props {
 const { variant = "home" } = Astro.props;
 const isFlashSale = variant === "flash-sale";
 const isSpecialDeal = variant !== "home";
+const requestHost = Astro.url.hostname.toLowerCase();
+const isLocalHost =
+  import.meta.env.DEV ||
+  requestHost === "localhost" ||
+  requestHost === "127.0.0.1" ||
+  requestHost.endsWith(".local");
+const hideClientsOnLive = !isLocalHost || Astro.url.searchParams.get("preview") === "live";
 
 const siteSettings = await getPlatformSettings();
 const getWaUrl = (templateName?: string, promoPrice?: string | null) =>
@@ -89,6 +106,57 @@ const stats = [[statNumber, siteSettings.home_stat_label || "Koleksi\nEksklusif"
 
 const midFaq = Math.ceil(LANDING_FAQS.length / 2);
 const faqColumns = [LANDING_FAQS.slice(0, midFaq), LANDING_FAQS.slice(midFaq)];
+
+const clientShowcaseTop = [
+  {
+    src: clientKrisnaSetiani.src,
+    hoverSrc: clientKrisnaSetianiHover.src,
+    href: "/krisna-setiani/ads",
+    ariaLabel: "Lihat undangan digital Krisna & Setiani (Tema Lumiere)",
+    alt: "Undangan Digital Pernikahan Bali Krisna & Setiani - Tema Lumiere - Senadda",
+    className: "clients-collage__card clients-collage__card--1",
+    parallax: "-75"
+  },
+  {
+    src: clientYudhaNinda.src,
+    hoverSrc: clientYudhaNindaHover.src,
+    href: "/yudha-ninda/ads",
+    ariaLabel: "Lihat undangan digital Yudha & Ninda (Tema Serenade)",
+    alt: "Undangan Digital Pernikahan Bali Yudha & Ninda - Tema Serenade - Senadda",
+    className: "clients-collage__card clients-collage__card--2",
+    parallax: "-35"
+  },
+  {
+    src: clientYandreFenni.src,
+    hoverSrc: clientYandreFenniHover.src,
+    href: "/yandre-fenni/ads",
+    ariaLabel: "Lihat undangan digital Yandre & Fenni (Tema Deauville)",
+    alt: "Undangan Digital Pernikahan Bali Yandre & Fenni - Tema Deauville - Senadda",
+    className: "clients-collage__card clients-collage__card--3",
+    parallax: "-110"
+  }
+];
+
+const clientShowcaseBottom = [
+  {
+    src: clientWahyuAmelia.src,
+    hoverSrc: clientWahyuAmeliaHover.src,
+    href: "/wahyu-amelia/ads",
+    ariaLabel: "Lihat undangan digital Wahyu & Amelia (Tema Memoire)",
+    alt: "Undangan Digital Pernikahan Bali Wahyu & Amelia - Tema Memoire - Senadda",
+    className: "clients-collage__card clients-collage__card--4",
+    parallax: "95"
+  },
+  {
+    src: clientTuAdeSuaryani.src,
+    hoverSrc: clientTuAdeSuaryaniHover.src,
+    href: "/tu-ade-suaryani/ads",
+    ariaLabel: "Lihat undangan digital Tu Ade & Suaryani (Tema Air)",
+    alt: "Undangan Digital Pernikahan Bali Tu Ade & Suaryani - Tema Air - Senadda",
+    className: "clients-collage__card clients-collage__card--5",
+    parallax: "145"
+  }
+];
 
 const pageTitle = siteSettings.meta_title || "Senadda - Undangan Digital Bali";
 const pageDescription =
@@ -325,7 +393,7 @@ const schemaData = buildHomeJsonLd({
 
               <div class="bottom-content__main">
                 <p class="description motion-up" style="--i: 7">
-                  {siteSettings.home_description || "Bagikan momen bahagia lewat undangan digital yang minimalis, tanpa batas jarak dan waktu."}
+                  Bagikan momen bahagia lewat undangan pernikahan digital yang simple, clean, dan minimalis.
                 </p>
                 <h1 aria-label={headingWords.join(" ")}>
                   {
@@ -353,7 +421,9 @@ const schemaData = buildHomeJsonLd({
           <div class="section-heading">
             <p>{siteSettings.home_templates_eyebrow || "Koleksi Desain"}</p>
             <h2>{siteSettings.home_templates_heading || "Pilih Tema."}</h2>
-            <p class="section-subheading">Koleksi undangan digital yang simple, clean, dan minimalis untuk pernikahan modern, Pawiwahan adat Hindu Bali, hingga Upacara Metatah / Mepandes dari Senadda.</p>
+            <p class="section-subheading">
+              Pilihan desain bersih dengan gaya minimalis. Setiap tema sudah termasuk <a href="#features" class="section-subheading__link">fitur lengkap</a>.
+            </p>
           </div>
 
           <div class="template-filter-bar reveal-blur" role="tablist" aria-label="Filter kategori tema">
@@ -441,6 +511,99 @@ const schemaData = buildHomeJsonLd({
 
           <div class="template-empty hidden" id="template-empty">
             <p>Belum ada template pada kategori ini.</p>
+          </div>
+        </section>
+
+        <section
+          class={`clients-section${hideClientsOnLive ? " clients-section--hidden" : ""} section-observe`}
+          id="clients"
+          aria-labelledby="clients-heading"
+          aria-hidden={hideClientsOnLive ? "true" : undefined}
+          data-section={hideClientsOnLive ? undefined : ""}
+        >
+          <div class="section-heading-centered section-heading-centered--dark section-heading-centered--clients reveal-blur">
+            <h2 id="clients-heading">Karya Kami.</h2>
+          </div>
+
+          <div class="clients-collage" data-parallax-root>
+            <div class="clients-collage__row clients-collage__row--top">
+              {clientShowcaseTop.map((item) => (
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={item.ariaLabel}
+                  class={item.className}
+                  data-parallax={item.parallax}
+                >
+                  <span class="clients-collage__inner">
+                    <span class="clients-collage__face clients-collage__face--front">
+                      <img
+                        src={item.src}
+                        alt={item.alt}
+                        width={1080}
+                        height={1350}
+                        loading="lazy"
+                        decoding="async"
+                        draggable="false"
+                        class="clients-collage__img"
+                      />
+                    </span>
+                    <span class="clients-collage__face clients-collage__face--back" aria-hidden="true">
+                      <img
+                        src={item.hoverSrc}
+                        alt=""
+                        width={1080}
+                        height={1350}
+                        loading="lazy"
+                        decoding="async"
+                        draggable="false"
+                        class="clients-collage__img"
+                      />
+                    </span>
+                  </span>
+                </a>
+              ))}
+            </div>
+            <div class="clients-collage__row clients-collage__row--bottom">
+              {clientShowcaseBottom.map((item) => (
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={item.ariaLabel}
+                  class={item.className}
+                  data-parallax={item.parallax}
+                >
+                  <span class="clients-collage__inner">
+                    <span class="clients-collage__face clients-collage__face--front">
+                      <img
+                        src={item.src}
+                        alt={item.alt}
+                        width={1080}
+                        height={1350}
+                        loading="lazy"
+                        decoding="async"
+                        draggable="false"
+                        class="clients-collage__img"
+                      />
+                    </span>
+                    <span class="clients-collage__face clients-collage__face--back" aria-hidden="true">
+                      <img
+                        src={item.hoverSrc}
+                        alt=""
+                        width={1080}
+                        height={1350}
+                        loading="lazy"
+                        decoding="async"
+                        draggable="false"
+                        class="clients-collage__img"
+                      />
+                    </span>
+                  </span>
+                </a>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -586,42 +749,100 @@ const schemaData = buildHomeJsonLd({
         >
           <div class="features-container">
             <div class="section-heading-centered reveal-blur">
+              <p class="section-heading-centered__eyebrow">Sudah Termasuk di Semua Tema</p>
               <h2>Features</h2>
             </div>
 
             <ul class="features-grid-simple">
               {
-                LANDING_FEATURES.map((feature, index) => (
-                  <li class="feature-item dark-item" style={`--feature-i: ${index}`}>
-                    <div class="addon-left">
-                      <svg viewBox="0 0 24 24" class="check-box-icon" fill="none" stroke="currentColor" aria-hidden="true">
-                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                        <path d="M9 12l2 2 4-4" />
-                      </svg>
-                      {feature}
-                    </div>
-                  </li>
-                ))
+                LANDING_FEATURES.map((feature, index) => {
+                  const triggerId = `feature-trigger-${index}`;
+                  const panelId = `feature-desc-${index}`;
+                  return (
+                    <li class="feature-item dark-item feature-expand-item" style={`--feature-i: ${index}`}>
+                      <button
+                        type="button"
+                        class="addon-trigger"
+                        id={triggerId}
+                        aria-expanded="false"
+                        aria-controls={panelId}
+                      >
+                        <span class="addon-left">
+                          <svg viewBox="0 0 24 24" class="check-box-icon" fill="none" stroke="currentColor" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                            <path d="M9 12l2 2 4-4" />
+                          </svg>
+                          {feature.name}
+                        </span>
+                        <svg
+                          viewBox="0 0 24 24"
+                          class="addon-chevron"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m6 9 6 6 6-6" />
+                        </svg>
+                      </button>
+                      <div class="addon-content" id={panelId} role="region" aria-labelledby={triggerId} aria-hidden="true">
+                        <p class="addon-desc">{feature.desc}</p>
+                      </div>
+                    </li>
+                  );
+                })
               }
             </ul>
 
             <div class="section-heading-centered section-heading-centered--addon reveal-blur">
+              <p class="section-heading-centered__eyebrow">Opsional</p>
               <h2>Addon</h2>
             </div>
 
             <ul class="addon-list">
               {
-                LANDING_ADDONS.map((addon, index) => (
-                  <li class="feature-item dark-item" style={`--feature-i: ${index + LANDING_FEATURES.length}`}>
-                    <div class="addon-left">
-                      <svg viewBox="0 0 24 24" class="check-box-icon" fill="none" stroke="currentColor" aria-hidden="true">
-                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                      </svg>
-                      {addon.name}
-                    </div>
-                    <span class="addon-price">{addon.price}</span>
-                  </li>
-                ))
+                LANDING_ADDONS.map((addon, index) => {
+                  const triggerId = `addon-trigger-${index}`;
+                  const panelId = `addon-desc-${index}`;
+                  return (
+                    <li class="feature-item dark-item addon-item" style={`--feature-i: ${index + LANDING_FEATURES.length}`}>
+                      <button
+                        type="button"
+                        class="addon-trigger"
+                        id={triggerId}
+                        aria-expanded="false"
+                        aria-controls={panelId}
+                      >
+                        <span class="addon-left">
+                          <svg viewBox="0 0 24 24" class="check-box-icon" fill="none" stroke="currentColor" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                          </svg>
+                          {addon.name}
+                        </span>
+                        <span class="addon-right">
+                          <span class="addon-price">{addon.price}</span>
+                          <svg
+                            viewBox="0 0 24 24"
+                            class="addon-chevron"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="m6 9 6 6 6-6" />
+                          </svg>
+                        </span>
+                      </button>
+                      <div class="addon-content" id={panelId} role="region" aria-labelledby={triggerId} aria-hidden="true">
+                        <p class="addon-desc">{addon.desc}</p>
+                      </div>
+                    </li>
+                  );
+                })
               }
             </ul>
           </div>
@@ -680,6 +901,7 @@ const schemaData = buildHomeJsonLd({
       <footer class="start-footer">
         <div class="start-footer__links">
           <a href="#templates">Koleksi</a>
+          <a href="#clients" class={hideClientsOnLive ? "clients-link--hidden" : undefined}>Karya</a>
           <a href="#process">Alur</a>
           <a href="#dashboard">Dashboard</a>
           <a href="#features">Fitur</a>
@@ -727,7 +949,7 @@ const schemaData = buildHomeJsonLd({
             <button type="button" class="promo-popup__close" aria-label="Close">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
             </button>
-            <div class="promo-popup__badge">🚀 Promo Launching</div>
+            <div class="promo-popup__badge">Promo Launching</div>
             <h3>Harga Spesial!</h3>
             <p>Dapatkan harga spesial untuk semua koleksi desain kami selama masa launching berlangsung.</p>
 

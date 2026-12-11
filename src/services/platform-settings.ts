@@ -70,7 +70,7 @@ const defaults: PlatformSettings = {
   home_heading_1: 'Undangan',
   home_heading_2: 'Pernikahan',
   home_heading_3: 'Digital',
-  home_description: 'Bagikan momen bahagia lewat undangan pernikahan digital yang simple, clean, dan minimalis tanpa batas jarak dan waktu.',
+  home_description: 'Bagikan momen bahagia lewat undangan pernikahan digital yang simple, clean, dan minimalis.',
   home_cta_label: 'Lihat Koleksi',
   home_templates_eyebrow: 'Koleksi Desain',
   home_templates_heading: 'Pilih Tema.',

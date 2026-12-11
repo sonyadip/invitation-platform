@@ -354,7 +354,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
       const targetDate = primaryEvent?.date || events[0]?.date;
       if (targetDate) {
         const d = new Date(targetDate);
-        d.setMonth(d.getMonth() + 1);
+        d.setMonth(d.getMonth() + 3);
         return d.toISOString();
       }
       return null;

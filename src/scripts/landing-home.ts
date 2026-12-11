@@ -436,27 +436,31 @@ function initDashboardLightbox() {
   });
 }
 
-function initFaqAccordion() {
-  const faqItems = Array.from(document.querySelectorAll<HTMLElement>('.faq-item')).map((item) => ({
+function initAccordionGroup(itemSelector: string, btnSelector: string, contentSelector: string) {
+  const items = Array.from(document.querySelectorAll<HTMLElement>(itemSelector)).map((item) => ({
     item,
-    btn: item.querySelector<HTMLButtonElement>('.faq-btn'),
-    content: item.querySelector<HTMLElement>('.faq-content')
+    btn: item.querySelector<HTMLButtonElement>(btnSelector),
+    content: item.querySelector<HTMLElement>(contentSelector)
   }));
 
-  for (const entry of faqItems) {
+  for (const entry of items) {
     if (!entry.btn || !entry.content) continue;
     entry.btn.addEventListener('click', () => {
       const wasActive = entry.item.classList.contains('active');
 
-      for (const other of faqItems) {
+      for (const other of items) {
         other.item.classList.remove('active');
         other.btn?.setAttribute('aria-expanded', 'false');
-        if (other.content) other.content.style.maxHeight = '';
+        if (other.content) {
+          other.content.style.maxHeight = '';
+          other.content.setAttribute('aria-hidden', 'true');
+        }
       }
 
       if (!wasActive && entry.content) {
         entry.item.classList.add('active');
         entry.btn?.setAttribute('aria-expanded', 'true');
+        entry.content.setAttribute('aria-hidden', 'false');
         entry.content.style.maxHeight = `${entry.content.scrollHeight}px`;
       }
     });
@@ -549,7 +553,9 @@ function initHeroAndScroll() {
   const mainEl = document.querySelector<HTMLElement>('main');
   const startEl = document.querySelector<HTMLElement>('.start');
   const sections = document.querySelectorAll<HTMLElement>('[data-section]');
-  const parallaxItems = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]'));
+  const parallaxItems = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]')).filter(
+    (item) => !item.closest('.clients-section--hidden')
+  );
   const heroSection = document.querySelector<HTMLElement>('.hero-shell');
   const heroPlaceholder = document.querySelector<HTMLElement>('.hero-shell-placeholder');
   const heroMotionCards = Array.from(document.querySelectorAll<HTMLElement>('[data-hero-motion-card]'));
@@ -646,9 +652,13 @@ function initHeroAndScroll() {
     }
 
     const parallaxShifts = parallaxItems.map((item) => {
-      const rect = item.getBoundingClientRect();
-      const centerOffset = (rect.top + rect.height / 2 - winHeight / 2) / winHeight;
-      return `${centerOffset * -42}px`;
+      const root = item.closest<HTMLElement>('[data-parallax-root]') || item;
+      const rect = root.getBoundingClientRect();
+      const centerOffset = Math.max(-1, Math.min(1, (rect.top + rect.height / 2 - winHeight / 2) / winHeight));
+      const rawSpeed = Number(item.dataset.parallax);
+      const speed = Number.isFinite(rawSpeed) && item.dataset.parallax !== '' ? rawSpeed : -42;
+      const scale = winWidth < 768 ? 0.35 : 1;
+      return reduceMotion ? '0px' : `${(centerOffset * speed * scale).toFixed(2)}px`;
     });
 
     if (heroSection) {
@@ -1070,6 +1080,272 @@ function initWhatsAppAttribution() {
   }, { capture: true });
 }
 
+function initClientsCollageTouch() {
+  const collage = document.querySelector<HTMLElement>('.clients-collage');
+  const clientsSection = collage?.closest<HTMLElement>('.clients-section');
+  if (clientsSection && getComputedStyle(clientsSection).display === 'none') return;
+  const cards = Array.from(document.querySelectorAll<HTMLAnchorElement>('.clients-collage__card'));
+  if (!cards.length) return;
+
+  const HOLD_DELAY_MS = 220;
+  const MOVE_THRESHOLD_PX = 10;
+  const SWIPE_COMMIT_PX = 24;
+  const HINT_START_DELAY_MS = 420;
+  const HINT_HOLD_MS = 1450;
+  const HINT_RETURN_FALLBACK_MS = 1200;
+
+  let userInteracted = false;
+  let hintPlayed = false;
+  let hintStartTimer = 0;
+  let hintReturnTimer = 0;
+  let hintCleanupTimer = 0;
+
+  const cancelHint = () => {
+    if (hintStartTimer) {
+      window.clearTimeout(hintStartTimer);
+      hintStartTimer = 0;
+    }
+    if (hintReturnTimer) {
+      window.clearTimeout(hintReturnTimer);
+      hintReturnTimer = 0;
+    }
+    if (hintCleanupTimer) {
+      window.clearTimeout(hintCleanupTimer);
+      hintCleanupTimer = 0;
+    }
+    cards.forEach((c) => c.classList.remove('is-hint-flipping', 'is-hint-returning'));
+  };
+
+  // Pre-decode back-face images so the first 3D flip never stalls on texture upload.
+  const ensureImageDecoded = (img: HTMLImageElement | null) => {
+    if (!img) return Promise.resolve();
+    img.loading = 'eager';
+    if (typeof img.decode === 'function') {
+      return img.decode().catch(() => {});
+    }
+    return Promise.resolve();
+  };
+
+  // Peek-flip the main card once on first scroll into view so visitors notice the back mockup.
+  const hintCard = document.querySelector<HTMLAnchorElement>('.clients-collage__card--2') || cards[0];
+  const hintInner = hintCard?.querySelector<HTMLElement>('.clients-collage__inner') || null;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (collage && hintCard && hintInner && !reduceMotion && typeof IntersectionObserver !== 'undefined') {
+    const hintBackImg = hintCard.querySelector<HTMLImageElement>('.clients-collage__face--back img');
+    let decodeReady: Promise<void> | null = null;
+    const triggerPredecode = () => {
+      if (!decodeReady) decodeReady = ensureImageDecoded(hintBackImg);
+      return decodeReady;
+    };
+
+    // Start decoding the back mockup before the collage enters frame so the auto-flip never stalls.
+    const preloadObserver = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        preloadObserver.disconnect();
+        triggerPredecode();
+      },
+      { rootMargin: '700px 0px' }
+    );
+    preloadObserver.observe(collage);
+
+    const finishHintReturn = () => {
+      if (hintCleanupTimer) {
+        window.clearTimeout(hintCleanupTimer);
+        hintCleanupTimer = 0;
+      }
+      hintCard.classList.remove('is-hint-returning');
+    };
+
+    const hintObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (
+            !entry.isIntersecting ||
+            hintPlayed ||
+            userInteracted ||
+            document.documentElement.classList.contains('intro-scroll-lock')
+          ) {
+            continue;
+          }
+          hintPlayed = true;
+          hintObserver.disconnect();
+          const decodePromise = triggerPredecode();
+          hintStartTimer = window.setTimeout(() => {
+            void decodePromise.then(() => {
+              if (userInteracted) return;
+              requestAnimationFrame(() => {
+                if (userInteracted) return;
+                hintCard.classList.add('is-hint-flipping');
+                hintReturnTimer = window.setTimeout(() => {
+                  const onReturnEnd = (evt: TransitionEvent) => {
+                    if (evt.propertyName !== 'transform') return;
+                    hintInner.removeEventListener('transitionend', onReturnEnd);
+                    finishHintReturn();
+                  };
+                  hintInner.addEventListener('transitionend', onReturnEnd);
+                  hintCard.classList.add('is-hint-returning');
+                  hintCard.classList.remove('is-hint-flipping');
+                  hintCleanupTimer = window.setTimeout(() => {
+                    hintInner.removeEventListener('transitionend', onReturnEnd);
+                    finishHintReturn();
+                  }, HINT_RETURN_FALLBACK_MS);
+                }, HINT_HOLD_MS);
+              });
+            });
+          }, HINT_START_DELAY_MS);
+        }
+      },
+      { threshold: 0.35 }
+    );
+    hintObserver.observe(collage);
+  }
+
+  for (const card of cards) {
+    const inner = card.querySelector<HTMLElement>('.clients-collage__inner');
+    if (!inner) continue;
+
+    let pointerId: number | null = null;
+    let startX = 0;
+    let startY = 0;
+    let lastDx = 0;
+    let currentDeg = 0;
+    let mode: 'idle' | 'pending' | 'swipe' | 'hold' | 'scroll' = 'idle';
+    let holdTimer = 0;
+    let suppressClickUntil = 0;
+
+    card.addEventListener('mouseenter', () => {
+      userInteracted = true;
+      cancelHint();
+    });
+
+    const clearHoldTimer = () => {
+      if (holdTimer) {
+        window.clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+    };
+
+    const syncFlippedClass = (deg: number) => {
+      const isBack = Math.abs(Math.round(deg / 180)) % 2 === 1;
+      card.classList.toggle('is-flipped', isBack);
+    };
+
+    const applyAngle = (deg: number) => {
+      if (deg === 0) {
+        inner.style.removeProperty('--flip-deg');
+      } else {
+        inner.style.setProperty('--flip-deg', `${deg}deg`);
+      }
+    };
+
+    // Collapse full 360-degree turns back to 0deg after the animation finishes so mouse hover stays consistent.
+    inner.addEventListener('transitionend', (e) => {
+      if (e.propertyName !== 'transform' || mode !== 'idle') return;
+      if (currentDeg !== 0 && currentDeg % 360 === 0) {
+        currentDeg = 0;
+        card.classList.add('is-dragging');
+        inner.style.removeProperty('--flip-deg');
+        void inner.offsetWidth;
+        card.classList.remove('is-dragging');
+      }
+    });
+
+    const resetInteraction = () => {
+      clearHoldTimer();
+      pointerId = null;
+      mode = 'idle';
+      card.classList.remove('is-dragging', 'is-holding');
+    };
+
+    card.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' || e.button !== 0) return;
+
+      userInteracted = true;
+      cancelHint();
+      clearHoldTimer();
+      pointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      lastDx = 0;
+      mode = 'pending';
+
+      holdTimer = window.setTimeout(() => {
+        if (mode !== 'pending') return;
+        mode = 'hold';
+        suppressClickUntil = Date.now() + 500;
+        card.classList.add('is-holding');
+        inner.style.setProperty('--flip-deg', `${currentDeg + 180}deg`);
+      }, HOLD_DELAY_MS);
+    });
+
+    card.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== pointerId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      if (mode === 'pending') {
+        if (Math.abs(dy) > MOVE_THRESHOLD_PX && Math.abs(dy) > Math.abs(dx)) {
+          clearHoldTimer();
+          mode = 'scroll';
+          return;
+        }
+        if (Math.abs(dx) > MOVE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
+          clearHoldTimer();
+          mode = 'swipe';
+          card.classList.add('is-dragging');
+          try {
+            card.setPointerCapture(e.pointerId);
+          } catch {
+            // Ignore capture errors on synthetic touch events.
+          }
+        }
+      }
+
+      if (mode === 'swipe') {
+        lastDx = dx;
+        const deltaDeg = Math.max(-175, Math.min(175, dx * 1.15));
+        inner.style.setProperty('--flip-deg', `${(currentDeg + deltaDeg).toFixed(1)}deg`);
+      }
+    });
+
+    const finishPointer = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId) return;
+      const activeMode = mode;
+      const dx = e.clientX - startX || lastDx;
+      resetInteraction();
+
+      if (activeMode === 'hold') {
+        suppressClickUntil = Date.now() + 450;
+        applyAngle(currentDeg);
+      } else if (activeMode === 'swipe') {
+        suppressClickUntil = Date.now() + 450;
+        if (Math.abs(dx) >= SWIPE_COMMIT_PX) {
+          currentDeg += dx > 0 ? 180 : -180;
+          syncFlippedClass(currentDeg);
+        }
+        applyAngle(currentDeg);
+      }
+    };
+
+    card.addEventListener('pointerup', finishPointer);
+    card.addEventListener('pointercancel', finishPointer);
+
+    // Prevent mobile long-press context menu from interrupting hold-to-flip.
+    card.addEventListener('contextmenu', (e) => {
+      if (pointerId !== null || mode === 'hold' || Date.now() < suppressClickUntil) {
+        e.preventDefault();
+      }
+    });
+
+    card.addEventListener('click', (e) => {
+      if (Date.now() < suppressClickUntil) {
+        e.preventDefault();
+      }
+    });
+  }
+}
+
 export function initLandingHome() {
   initLenis({ lerp: 0.1, wheelMultiplier: 1.15 });
   initMobileMenu();
@@ -1077,7 +1353,10 @@ export function initLandingHome() {
   initTemplateCatalog();
   initDashboardTabs();
   initDashboardLightbox();
-  initFaqAccordion();
+  initAccordionGroup('.faq-item', '.faq-btn', '.faq-content');
+  initAccordionGroup('.feature-expand-item', '.addon-trigger', '.addon-content');
+  initAccordionGroup('.addon-item', '.addon-trigger', '.addon-content');
+  initClientsCollageTouch();
   initPromoPopup();
   initHeroAndScroll();
   initWhatsAppAttribution();

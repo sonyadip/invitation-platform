@@ -26,8 +26,12 @@ export interface FaqItem {
   a: string;
 }
 
-export interface AddonItem {
+export interface FeatureItem {
   name: string;
+  desc: string;
+}
+
+export interface AddonItem extends FeatureItem {
   price: string;
 }
 
@@ -61,8 +65,8 @@ const DEFAULT_TEMPLATE_ENTRIES: Array<Omit<TemplateCard, 'image' | 'hasVariants'
   { key: 'editorial', name: 'Editorial', category: 'pernikahan', price: 'Rp 300.000', promoPrice: 'Rp 220.000' },
   { key: 'deauville', name: 'Deauville', category: 'pernikahan', price: 'Rp 300.000', promoPrice: 'Rp 220.000' },
   { key: 'terre', name: 'Terre', category: 'pernikahan', price: 'Rp 200.000', promoPrice: 'Rp 150.000' },
-  { key: 'air', name: 'Air', category: 'pernikahan', price: 'Rp 200.000', promoPrice: 'Rp 150.000' },
-  { key: 'noir', name: 'Noir', category: 'pernikahan', price: 'Rp 200.000', promoPrice: 'Rp 150.000' }
+  { key: 'noir', name: 'Noir', category: 'pernikahan', price: 'Rp 200.000', promoPrice: 'Rp 150.000' },
+  { key: 'air', name: 'Air', category: 'pernikahan', price: 'Rp 200.000', promoPrice: 'Rp 150.000' }
 ];
 
 const TIERED_TEMPLATE_PRICING: Record<
@@ -101,30 +105,96 @@ export const LANDING_NAV_ITEMS: ReadonlyArray<readonly [string, string]> = [
   ['Konsultasi', '#booking']
 ];
 
-export const LANDING_FEATURES: readonly string[] = [
-  'Tamu Tanpa Batas',
-  'RSVP & Ucapan',
-  'Amplop Digital',
-  'Navigasi Maps',
-  'Total 15 Foto',
-  'Musik Latar',
-  'Hitung Mundur',
-  'Kisah Cinta',
-  'Total 1 Video',
-  'Simpan Kalender',
-  'Link Instagram',
-  'Aktif 1 Bulan',
-  'Dashboard Analytics',
-  'Export Data Tamu'
+export const LANDING_FEATURES: readonly FeatureItem[] = [
+  {
+    name: 'Tamu Tanpa Batas',
+    desc: 'Undang sebanyak mungkin keluarga dan rekan dengan sapaan nama tamu personal di link maupun via Dashboard Tamu.'
+  },
+  {
+    name: 'RSVP & Ucapan',
+    desc: 'Form konfirmasi kehadiran dan doa restu langsung di halaman undangan yang terekap otomatis secara real-time.'
+  },
+  {
+    name: 'Amplop Digital',
+    desc: 'Cantumkan nomor rekening atau QR dompet digital lengkap dengan tombol salin cepat untuk memudahkan tamu.'
+  },
+  {
+    name: 'Navigasi Maps',
+    desc: 'Sematkan titik lokasi acara yang terhubung langsung dengan Google Maps agar tamu tidak kesulitan menuju venue.'
+  },
+  {
+    name: 'Total 15 Foto',
+    desc: 'Kuota standar hingga 15 foto resolusi tinggi untuk foto sampul, profil mempelai, galeri, dan bagian penutup.'
+  },
+  {
+    name: 'Musik Latar',
+    desc: 'Bebas request lagu favorit Anda—putar musik latar otomatis dengan kontrol putar/jeda saat undangan dibuka tamu.'
+  },
+  {
+    name: 'Hitung Mundur',
+    desc: 'Penghitung waktu mundur real-time menuju hari, jam, dan menit acara dimulai untuk menjaga antusiasme tamu.'
+  },
+  {
+    name: 'Kisah Cinta',
+    desc: 'Abadikan perjalanan momen spesial Anda dan pasangan dalam linimasa cerita yang ringkas dan menyentuh.'
+  },
+  {
+    name: 'Total 1 Video',
+    desc: 'Kuota 1 video untuk latar sinematik di pembuka atau cuplikan prewedding pada tema yang mendukung video.'
+  },
+  {
+    name: 'Simpan Kalender',
+    desc: 'Tombol sekali ketuk bagi tamu untuk menyimpan jadwal acara langsung ke Google Calendar atau kalender ponsel.'
+  },
+  {
+    name: 'Link Instagram',
+    desc: 'Tautkan profil Instagram mempelai di bagian profil agar tamu dapat terhubung lebih dekat sebelum hari H.'
+  },
+  {
+    name: 'Aktif 3 Bulan',
+    desc: 'Tautan undangan tetap dapat diakses hingga 3 bulan setelah acara selesai beserta seluruh arsip ucapan & RSVP.'
+  },
+  {
+    name: 'Dashboard Analytics',
+    desc: 'Pantau jumlah pengunjung, status pengiriman link undangan, dan ringkasan kehadiran tamu langsung dari dashboard.'
+  },
+  {
+    name: 'Export Data Tamu',
+    desc: 'Unduh rekap daftar tamu, konfirmasi kehadiran, jumlah pax, dan doa restu ke format Excel/CSV kapan saja.'
+  }
 ];
 
 export const LANDING_ADDONS: readonly AddonItem[] = [
-  { name: 'Prioritas 24 jam', price: '+ 50.000' },
-  { name: 'Multi-Sesi Tamu (1 Link)', price: '+ 75.000' },
-  { name: 'Mode Private Link', price: '+ 50.000' },
-  { name: 'Bundle Multi-Sesi + Private', price: '+ 100.000' },
-  { name: 'Tambah Foto', price: '+ 5.000 / foto' },
-  { name: 'Tambah Video', price: '+ 20.000 / video' }
+  {
+    name: 'Prioritas 12 jam',
+    price: '+ 50.000',
+    desc: 'Pengerjaan ekspres sehingga undangan digital siap ditinjau dan disebar maksimal 12 jam setelah seluruh data acara dan materi foto kami terima lengkap.'
+  },
+  {
+    name: 'Multi-Sesi Tamu (1 Link)',
+    price: '+ 75.000',
+    desc: 'Satu link undangan yang otomatis menampilkan jadwal hadir, kuota, dan rekap RSVP berbeda untuk tiap kelompok tamu (misalnya Sesi Pagi, Sesi Sore, atau VIP).'
+  },
+  {
+    name: 'Mode Private Link',
+    price: '+ 50.000',
+    desc: 'Akses undangan dibatasi khusus bagi tamu yang terdaftar di Dashboard Tamu melalui link personalnya, sehingga pengunjung tanpa undangan resmi tidak dapat membuka detail acara.'
+  },
+  {
+    name: 'Bundle Multi-Sesi + Private',
+    price: '+ 100.000',
+    desc: 'Paket gabungan Multi-Sesi Tamu dan Mode Private Link dalam satu link undangan—jadwal tamu tertata per sesi sekaligus menjaga privasi acara secara penuh (hemat 25rb).'
+  },
+  {
+    name: 'Tambah Foto',
+    price: '+ 20.000 / 5 foto',
+    desc: 'Tambahan kapasitas galeri kelipatan 5 foto dari kuota standar 15 foto, ideal untuk menampilkan lebih banyak momen prewedding maupun rangkaian acara.'
+  },
+  {
+    name: 'Tambah Video',
+    price: '+ 20.000 / video',
+    desc: 'Tambahan slot 1 video di luar kuota standar 1 video untuk menyisipkan teaser prewedding, dokumentasi, atau video ucapan tambahan di dalam undangan.'
+  }
 ];
 
 export const LANDING_PROCESS_STEPS: readonly ProcessStep[] = [
@@ -188,7 +258,7 @@ export const LANDING_FAQS: readonly FaqItem[] = [
   },
   {
     q: 'Berapa lama proses pembuatan undangan digital?',
-    a: 'Pembuatan standar memakan waktu <strong>1 hingga 3 hari kerja</strong> setelah data acara dan materi foto kami terima lengkap. Butuh mendesak? Tersedia fasilitas <strong>Prioritas 24 Jam</strong> agar undangan siap disebar keesokan harinya.'
+    a: 'Pembuatan standar memakan waktu <strong>1 hingga 3 hari kerja</strong> setelah data acara dan materi foto kami terima lengkap. Butuh mendesak? Tersedia fasilitas <strong>Prioritas 12 Jam</strong> agar undangan siap disebar maksimal 12 jam setelah data lengkap.'
   },
   {
     q: 'Bagaimana jika kami belum memiliki video prewedding?',
@@ -200,7 +270,7 @@ export const LANDING_FAQS: readonly FaqItem[] = [
   },
   {
     q: 'Berapa lama link undangan akan tetap aktif?',
-    a: 'Tautan undangan akan tetap aktif hingga <strong>1 bulan setelah acara selesai</strong>. Seluruh rekapan doa restu, ucapan selamat, dan konfirmasi kehadiran dari para tamu tetap tersimpan aman dan dapat Anda akses kapan saja.'
+    a: 'Tautan undangan akan tetap aktif hingga <strong>3 bulan setelah acara selesai</strong>. Seluruh rekapan doa restu, ucapan selamat, dan konfirmasi kehadiran dari para tamu tetap tersimpan aman dan dapat Anda akses kapan saja.'
   },
   {
     q: 'Bagaimana jika ada perubahan jadwal atau lokasi setelah undangan disebar?',
@@ -231,6 +301,14 @@ export const LANDING_FAQS: readonly FaqItem[] = [
     a: 'Bisa. Saat mode <strong>Private Guest Only</strong> diaktifkan, hanya tamu yang namanya terdaftar di Dashboard Tamu (dibuka melalui link personalnya) yang dapat mengakses detail undangan dan mengirim ucapan. Pengunjung tanpa undangan resmi akan melihat halaman pemberitahuan acara privat.'
   }
 ];
+
+export const PUBLIC_CLIENT_ADS_SLUGS: ReadonlySet<string> = new Set([
+  'krisna-setiani',
+  'yudha-ninda',
+  'yandre-fenni',
+  'wahyu-amelia',
+  'tu-ade-suaryani'
+]);
 
 export const LANDING_PAGE_KEYWORDS =
   'undangan digital bali, senada undangan digital, senadda, senadda id, senadda.id, senada, undangan senada, undangan senada bali, undangan digital senada, jasa undangan digital bali, undangan pernikahan bali, undangan pernikahan digital, undangan pawiwahan bali, undangan metatah bali, undangan mepandes, undangan digital denpasar, platform undangan digital';
@@ -456,6 +534,13 @@ export function buildHomeCatalog(
       parsePrice(b.price) - parsePrice(a.price) ||
       parsePrice(b.promoPrice) - parsePrice(a.promoPrice)
   );
+
+  // Place Noir ahead of Air in the Pilih Tema grid without mutating remote platform settings.
+  const airIdx = cards.findIndex((card) => card.key.trim().toLowerCase() === 'air');
+  const noirIdx = cards.findIndex((card) => card.key.trim().toLowerCase() === 'noir');
+  if (airIdx !== -1 && noirIdx !== -1 && airIdx < noirIdx) {
+    [cards[airIdx], cards[noirIdx]] = [cards[noirIdx], cards[airIdx]];
+  }
 
   return cards;
 }

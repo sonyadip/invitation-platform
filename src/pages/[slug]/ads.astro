@@ -2,6 +2,7 @@
 import { getInvitationByDomainOrSlug } from '../../services/invitation';
 import { sanitizeInvitationForAds } from '../../services/invitation-preview';
 import { resolveInvitationIdentifier } from '../../services/invitation-runtime';
+import { PUBLIC_CLIENT_ADS_SLUGS } from '../../services/landing-home';
 import { loadTemplate } from '../../templates/registry';
 import { getSessionFromCookies } from '../../utils/session';
 import { normalizeGuestQueryParam } from '../../utils/template-helpers';
@@ -20,7 +21,11 @@ const session = Astro.locals.session !== undefined
   ? Astro.locals.session
   : await getSessionFromCookies(Astro.cookies);
 
-if (session?.role !== 'admin') {
+const { slug } = Astro.params;
+const { identifier, isDomain } = resolveInvitationIdentifier(Astro.url, slug);
+const isPublicShowcaseAds = !isDomain && PUBLIC_CLIENT_ADS_SLUGS.has(identifier.trim().toLowerCase());
+
+if (session?.role !== 'admin' && !isPublicShowcaseAds) {
   return new Response(null, {
     status: 302,
     headers: {
@@ -30,8 +35,6 @@ if (session?.role !== 'admin') {
   });
 }
 
-const { slug } = Astro.params;
-const { identifier, isDomain } = resolveInvitationIdentifier(Astro.url, slug);
 let data: Awaited<ReturnType<typeof getInvitationByDomainOrSlug>> = null;
 
 try {

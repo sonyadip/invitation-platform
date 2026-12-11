@@ -359,7 +359,7 @@ export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
     const { action, id, ids, weddingId, name, phone, eventGroup } = payload;
     const adminSupabase = await getSupabaseAdmin(locals.runtime?.env);
 
-    // 1. Mark one or more guests as sent (records sent_at once, never blocks if column not migrated yet)
+    // Record sent_at once when marking guests as sent without blocking pending schema migrations.
     if (action === 'mark_sent') {
       const targetIds = Array.isArray(ids) ? ids.filter(Boolean) : (id ? [id] : []);
       if (targetIds.length === 0) {
@@ -388,7 +388,6 @@ export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
       return jsonResponse({ success: true, items: updatedRows, sentAt: nowIso });
     }
 
-    // 2. Bulk session update for selected guests
     if (action === 'bulk_event' || (Array.isArray(ids) && ids.length > 0)) {
       const targetIds = Array.isArray(ids) ? ids.filter(Boolean) : [];
       if (!weddingId || targetIds.length === 0) {
@@ -432,7 +431,6 @@ export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
       });
     }
 
-    // 3. Single guest update
     if (!id) {
       return jsonResponse({ error: 'id is required' }, 400);
     }

@@ -464,7 +464,7 @@ function defaultExpirationIso(anchorDateIso: string | null | undefined): string 
   if (!anchorDateIso) return null;
   const d = new Date(anchorDateIso);
   if (Number.isNaN(d.getTime())) return null;
-  d.setMonth(d.getMonth() + 1);
+  d.setMonth(d.getMonth() + 3);
   return d.toISOString();
 }
 

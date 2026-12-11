@@ -41,8 +41,8 @@ Selamat datang di Senadda, platform pembuatan undangan digital yang simple, clea
 - Editorial (Rp 220.000)
 - Deauville (Rp 220.000)
 - Terre (Rp 150.000)
-- Air (Rp 150.000)
 - Noir (Rp 150.000)
+- Air (Rp 150.000)
 
 ## Konsultasi & Pemesanan
 Silakan hubungi kami melalui WhatsApp untuk pemesanan.
