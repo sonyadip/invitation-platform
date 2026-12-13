@@ -278,12 +278,26 @@ export type ActivityActionType =
   | 'fg_partner.delete'
   | 'acquisition.assign'
   | 'rsvp.submit'
+  | 'rsvp.delete'
   | 'platform.update'
   | 'revision.checkpoint'
   | 'revision.restore'
   | 'auth.login'
+  | 'auth.login_failed'
+  | 'auth.logout'
   | 'auth.setup'
+  | 'auth.password_change'
   | string;
+
+export type ActivityScopeKind =
+  | 'invitation'
+  | 'deleted_invitation'
+  | 'platform'
+  | 'ad_spend'
+  | 'fg_partner'
+  | 'auth_admin'
+  | 'auth_unknown'
+  | 'system';
 
 export interface ActivityLogItem {
   id: string;
@@ -297,6 +311,15 @@ export interface ActivityLogItem {
   description: string;
   metadata: Record<string, any>;
   created_at: string;
+}
+
+export interface EnrichedActivityLogItem extends ActivityLogItem {
+  resolved_slug: string | null;
+  wedding_exists: boolean;
+  wedding_deleted: boolean;
+  slug_renamed_from: string | null;
+  scope_kind: ActivityScopeKind;
+  scope_label: string;
 }
 
 export interface CreateActivityLogInput {

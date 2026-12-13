@@ -8,7 +8,7 @@ import { logActivity } from '../../../services/activity-log';
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request, cookies, redirect }) => {
+export const POST: APIRoute = async ({ request, cookies, redirect, locals }) => {
   const formData = await request.formData();
   const token = String(formData.get('token') || '');
   const password = String(formData.get('password') || '');
@@ -26,6 +26,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     .from('weddings')
     .select('id, slug, bride_name, groom_name, client_password_hash')
     .eq('slug', slug)
+    .is('deleted_at', null)
     .single();
 
   if (checkError || !wedding) {
@@ -37,7 +38,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
   }
 
   const hashed = await hashPasswordSHA256(password);
-  const supabaseAdmin = await getSupabaseAdmin();
+  const supabaseAdmin = await getSupabaseAdmin(locals.runtime?.env);
   
   const { error: updateError } = await supabaseAdmin
     .from('weddings')
@@ -57,7 +58,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     action: 'auth.setup',
     entity_type: 'auth',
     description: `Client '${wedding.slug}' successfully claimed account and set up password.`
-  });
+  }, locals.runtime?.env);
 
   const isSecure = import.meta.env.PROD;
   await setSessionCookie(cookies, {

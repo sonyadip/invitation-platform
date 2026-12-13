@@ -177,7 +177,7 @@ export async function findOrCreateFgPartner(input: {
     entity_type: 'fg_partner',
     entity_id: created.id,
     description: `Menambahkan partner FG '${created.name}'.`
-  });
+  }, input.runtimeEnv);
 
   return created as FgPartner;
 }
@@ -251,7 +251,7 @@ export async function saveFgPartner(input: SaveFgPartnerInput): Promise<FgPartne
       entity_type: 'fg_partner',
       entity_id: data.id,
       description: `Memperbarui data partner FG '${data.name}'.`
-    });
+    }, input.runtimeEnv);
     return data as FgPartner;
   }
 
@@ -268,7 +268,7 @@ export async function saveFgPartner(input: SaveFgPartnerInput): Promise<FgPartne
     entity_type: 'fg_partner',
     entity_id: data.id,
     description: `Menambahkan partner FG '${data.name}'.`
-  });
+  }, input.runtimeEnv);
 
   return data as FgPartner;
 }
@@ -297,7 +297,7 @@ export async function deleteFgPartner(id: string, runtimeEnv?: RuntimeEnv): Prom
     entity_type: 'fg_partner',
     entity_id: id,
     description: `Menghapus partner FG '${existing?.name || id}'.`
-  });
+  }, runtimeEnv);
 }
 
 export interface SaveAdSpendInput {
@@ -394,7 +394,7 @@ export async function saveAdSpend(input: SaveAdSpendInput): Promise<AdSpend> {
       entity_type: 'ad_spend',
       entity_id: data.id,
       description: `Memperbarui catatan biaya iklan ${platform} (${spendDate}): Rp ${(amount + taxAmount).toLocaleString('id-ID')}.`
-    });
+    }, input.runtimeEnv);
     return data as AdSpend;
   }
 
@@ -416,7 +416,7 @@ export async function saveAdSpend(input: SaveAdSpendInput): Promise<AdSpend> {
     entity_type: 'ad_spend',
     entity_id: data.id,
     description: `Mencatat biaya iklan ${platform} (${spendDate}): Rp ${(amount + taxAmount).toLocaleString('id-ID')}.`
-  });
+  }, input.runtimeEnv);
   return data as AdSpend;
 }
 
@@ -445,7 +445,7 @@ export async function deleteAdSpend(id: string, runtimeEnv?: RuntimeEnv): Promis
     entity_type: 'ad_spend',
     entity_id: id,
     description: `Menghapus catatan biaya iklan ${existing?.platform || ''} (${existing?.spend_date || id}): Rp ${totalNominal.toLocaleString('id-ID')}.`
-  });
+  }, runtimeEnv);
 }
 
 export async function assignWeddingAcquisition(input: {
@@ -508,7 +508,7 @@ export async function assignWeddingAcquisition(input: {
     actor_type: 'admin',
     action: 'acquisition.assign',
     description: `Mengatur sumber perolehan '${wedding.slug}' -> ${normalized.acquisitionChannel || 'Belum Diisi'}${normalized.acquisitionPlatform ? ` (${normalized.acquisitionPlatform})` : ''}.`
-  });
+  }, input.runtimeEnv);
 }
 
 export interface AcquisitionDashboardData {

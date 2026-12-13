@@ -1375,7 +1375,7 @@ export async function createInvitation(input: InvitationFormInput, runtimeEnv?: 
     actor_type: 'admin',
     action: 'invitation.create',
     description: `New invitation '${wedding.slug}' (${resolvedInput.brideName} & ${resolvedInput.groomName}) successfully created.`
-  });
+  }, runtimeEnv);
 
   return wedding.slug as string;
 }
@@ -1526,13 +1526,13 @@ export async function updateInvitation(weddingId: string, input: InvitationFormI
     actor_type: 'admin',
     action: 'invitation.update',
     description: `Invitation '${resolvedInput.slug}' updated.` + (revisionNote ? ` Note: "${revisionNote}"` : '')
-  });
+  }, runtimeEnv);
 
   return resolvedInput.slug;
 }
 
-export async function softDeleteInvitation(weddingId: string) {
-  const supabase = await getSupabaseAdmin();
+export async function softDeleteInvitation(weddingId: string, runtimeEnv?: RuntimeEnv) {
+  const supabase = await getSupabaseAdmin(runtimeEnv);
 
   const { data: wedding } = await supabase.from('weddings').select('slug').eq('id', weddingId).maybeSingle();
 
@@ -1552,11 +1552,11 @@ export async function softDeleteInvitation(weddingId: string) {
     actor_type: 'admin',
     action: 'invitation.soft_delete',
     description: `Invitation '${wedding?.slug || weddingId}' moved to trash (soft deleted).`
-  });
+  }, runtimeEnv);
 }
 
-export async function restoreInvitation(weddingId: string) {
-  const supabase = await getSupabaseAdmin();
+export async function restoreInvitation(weddingId: string, runtimeEnv?: RuntimeEnv) {
+  const supabase = await getSupabaseAdmin(runtimeEnv);
 
   const { data: wedding } = await supabase.from('weddings').select('slug').eq('id', weddingId).maybeSingle();
 
@@ -1576,7 +1576,7 @@ export async function restoreInvitation(weddingId: string) {
     actor_type: 'admin',
     action: 'invitation.restore',
     description: `Invitation '${wedding?.slug || weddingId}' restored from trash.`
-  });
+  }, runtimeEnv);
 }
 
 export async function permanentlyDeleteInvitation(weddingId: string, runtimeEnv?: RuntimeEnv) {
@@ -1600,7 +1600,7 @@ export async function permanentlyDeleteInvitation(weddingId: string, runtimeEnv?
     actor_type: 'admin',
     action: 'invitation.permanent_delete',
     description: `Invitation '${slug}' permanently deleted along with unshared storage assets.`
-  });
+  }, runtimeEnv);
 }
 
 async function buildDuplicateSlug(supabase: Awaited<ReturnType<typeof getSupabaseAdmin>>, sourceSlug: string) {
@@ -1621,8 +1621,8 @@ async function buildDuplicateSlug(supabase: Awaited<ReturnType<typeof getSupabas
   throw new Error('Could not generate a unique duplicate slug.');
 }
 
-export async function duplicateInvitation(weddingId: string) {
-  const supabase = await getSupabaseAdmin();
+export async function duplicateInvitation(weddingId: string, runtimeEnv?: RuntimeEnv) {
+  const supabase = await getSupabaseAdmin(runtimeEnv);
 
   const { data: wedding, error: weddingError } = await supabase
     .from('weddings')
@@ -1796,13 +1796,13 @@ export async function duplicateInvitation(weddingId: string) {
     actor_type: 'admin',
     action: 'invitation.duplicate',
     description: `New invitation '${duplicatedWedding.slug}' created by duplicating '${wedding.slug}'.`
-  });
+  }, runtimeEnv);
 
   return duplicatedWedding.slug as string;
 }
 
-export async function resetInvitationActivities(weddingId: string): Promise<void> {
-  const supabase = await getSupabaseAdmin();
+export async function resetInvitationActivities(weddingId: string, runtimeEnv?: RuntimeEnv): Promise<void> {
+  const supabase = await getSupabaseAdmin(runtimeEnv);
   const { data: wedding } = await supabase.from('weddings').select('slug').eq('id', weddingId).maybeSingle();
 
   const { error: viewsError } = await supabase.from('invitation_views').delete().eq('wedding_id', weddingId);
@@ -1837,13 +1837,13 @@ export async function resetInvitationActivities(weddingId: string): Promise<void
     actor_type: 'admin',
     action: 'invitation.reset_activities',
     description: `All visitor views and guest activities for '${wedding?.slug || weddingId}' reset to zero.`
-  });
+  }, runtimeEnv);
 }
 
 export const resetInvitationViews = resetInvitationActivities;
 
-export async function resetInvitationRsvps(weddingId: string): Promise<void> {
-  const supabase = await getSupabaseAdmin();
+export async function resetInvitationRsvps(weddingId: string, runtimeEnv?: RuntimeEnv): Promise<void> {
+  const supabase = await getSupabaseAdmin(runtimeEnv);
   const { data: wedding } = await supabase.from('weddings').select('slug').eq('id', weddingId).maybeSingle();
   const { error } = await supabase.from('rsvps').delete().eq('wedding_id', weddingId);
   if (error) {
@@ -1856,21 +1856,25 @@ export async function resetInvitationRsvps(weddingId: string): Promise<void> {
     actor_type: 'admin',
     action: 'invitation.reset_rsvps',
     description: `All RSVP & wishes data for '${wedding?.slug || weddingId}' cleared.`
-  });
+  }, runtimeEnv);
 }
 
-export async function deleteRsvp(id: string): Promise<void> {
-  const supabase = await getSupabaseAdmin();
+export async function deleteRsvp(id: string, runtimeEnv?: RuntimeEnv): Promise<void> {
+  const supabase = await getSupabaseAdmin(runtimeEnv);
   const { data: rsvp } = await supabase.from('rsvps').select('wedding_id, guest_name').eq('id', id).maybeSingle();
+  if (!rsvp) return;
+
   const { error } = await supabase.from('rsvps').delete().eq('id', id);
   if (error) {
     throw toDashboardError(error, 'Failed to delete RSVP.');
   }
 
   await logActivity({
-    wedding_id: rsvp?.wedding_id || null,
+    wedding_id: rsvp.wedding_id || null,
     actor_type: 'admin',
     action: 'rsvp.delete',
-    description: `RSVP from guest '${rsvp?.guest_name || id}' deleted by admin.`
-  });
+    entity_type: 'rsvp',
+    entity_id: id,
+    description: `RSVP from guest '${rsvp.guest_name || id}' deleted by admin.`
+  }, runtimeEnv);
 }

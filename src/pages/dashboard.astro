@@ -33,7 +33,7 @@ if (isUnlocked && postAction === 'duplicate') {
   try {
     const weddingId = String(postFormData?.get('weddingId') || '');
     if (!weddingId) throw new Error('Wedding ID is required.');
-    const duplicatedSlug = await duplicateInvitation(weddingId);
+    const duplicatedSlug = await duplicateInvitation(weddingId, Astro.locals.runtime?.env);
     return Astro.redirect(`/dashboard/${duplicatedSlug}/edit?duplicated=1`);
   } catch (error) {
     console.error('Duplicate invitation error:', error);
@@ -45,7 +45,7 @@ if (isUnlocked && postAction === 'soft-delete') {
   try {
     const weddingId = String(postFormData?.get('weddingId') || '');
     if (!weddingId) throw new Error('Wedding ID is required.');
-    await softDeleteInvitation(weddingId);
+    await softDeleteInvitation(weddingId, Astro.locals.runtime?.env);
     return Astro.redirect('/dashboard?deleted=1');
   } catch (error) {
     console.error('Soft delete invitation error:', error);
@@ -57,7 +57,7 @@ if (isUnlocked && postAction === 'restore') {
   try {
     const weddingId = String(postFormData?.get('weddingId') || '');
     if (!weddingId) throw new Error('Wedding ID is required.');
-    await restoreInvitation(weddingId);
+    await restoreInvitation(weddingId, Astro.locals.runtime?.env);
     return Astro.redirect('/dashboard?restored=1');
   } catch (error) {
     console.error('Restore invitation error:', error);

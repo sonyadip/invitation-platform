@@ -925,8 +925,9 @@ export async function createAdminInvitation(
     actor_type: 'admin',
     actor_name: actorName,
     action: 'invitation.create',
-    description: `New invitation '${wedding.slug}' (${brideName} & ${groomName}) created via ${actorName}.`
-  });
+    description: `New invitation '${wedding.slug}' (${brideName} & ${groomName}) created via ${actorName}.`,
+    metadata: rev.id ? { revision_id: rev.id } : {}
+  }, runtimeEnv);
 
   return {
     id: wedding.id,
@@ -1274,14 +1275,20 @@ export async function patchAdminInvitation(
   });
 
   const finalSlug = weddingPatch.slug || currentSlug;
+  const revisionTitle = asNonEmptyString(pick(body, 'revisionTitle', 'revision_title'));
   await logActivity({
     wedding_id: wedding.id,
     slug: finalSlug,
     actor_type: 'admin',
     actor_name: actorName,
     action: 'invitation.update',
-    description: `Invitation '${finalSlug}' updated via ${actorName}.` + (revisionNote ? ` Note: "${revisionNote}"` : '')
-  });
+    description: `Invitation '${finalSlug}' updated via ${actorName}.` + (revisionNote ? ` Note: "${revisionNote}"` : ''),
+    metadata: {
+      ...(rev.id ? { revision_id: rev.id } : {}),
+      ...(revisionTitle ? { revision_title: revisionTitle } : {}),
+      ...(weddingPatch.slug && weddingPatch.slug !== currentSlug ? { previous_slug: currentSlug } : {})
+    }
+  }, runtimeEnv);
 
   const updated = await getAdminInvitationBySlug(adminSupabase, finalSlug);
   return {

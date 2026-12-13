@@ -42,7 +42,7 @@ if (Astro.request.method === 'POST') {
     } else if (newPassword !== confirmPassword) {
       errorMessage = 'Konfirmasi kata sandi baru tidak sesuai.';
     } else {
-      const adminSupabase = await getSupabaseAdmin();
+      const adminSupabase = await getSupabaseAdmin(Astro.locals.runtime?.env);
       const { data: wedding } = await adminSupabase
         .from('weddings')
         .select('id, client_password_hash')
@@ -75,7 +75,7 @@ if (Astro.request.method === 'POST') {
               action: 'auth.password_change',
               entity_type: 'auth',
               description: `Client '${slug}' successfully changed account password.`
-            });
+            }, Astro.locals.runtime?.env);
           }
         }
       }

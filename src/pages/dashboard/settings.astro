@@ -46,7 +46,7 @@ if (Astro.request.method === 'POST') {
       meta_description: val('meta_description'),
       google_analytics_id: val('google_analytics_id'),
       google_tag_manager_id: val('google_tag_manager_id'),
-    });
+    }, Astro.locals.runtime?.env);
     successMessage = 'Platform settings have been saved successfully.';
   } catch (error) {
     errorMessage = error instanceof Error ? error.message : 'Failed to save settings.';

@@ -1,6 +1,11 @@
 ---
-import { getActivityLogs, getActivityStats } from '../../services/activity-log';
-import { getDashboardReport } from '../../services/dashboard-report';
+import {
+  ACTIVITY_SCOPE_FILTERS,
+  getActivityFilterOptions,
+  getActivityLogs,
+  getActivityStats
+} from '../../services/activity-log';
+import { KNOWN_ACTIVITY_ACTION_OPTIONS } from '../../utils/activity-log';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 
 export const prerender = false;
@@ -10,31 +15,57 @@ if (session?.role !== 'admin') {
   return Astro.redirect('/?login=admin');
 }
 
+const runtimeEnv = Astro.locals.runtime?.env;
 const url = Astro.url;
 const searchParam = url.searchParams.get('q') || '';
 const slugParam = url.searchParams.get('slug') || '';
 const actionParam = url.searchParams.get('action') || '';
 const actorParam = url.searchParams.get('actor') || '';
 const pageParam = parseInt(url.searchParams.get('page') || '1', 10);
-const currentPage = isNaN(pageParam) || pageParam < 1 ? 1 : pageParam;
+const currentPage = isNaN(pageParam) || pageParam < 1 ? 1 : Math.min(pageParam, 10000);
 const pageSize = 30;
 const offset = (currentPage - 1) * pageSize;
 
-const [stats, logsResponse, report] = await Promise.all([
-  getActivityStats(),
+const [stats, logsResponse, filterOptions] = await Promise.all([
+  getActivityStats(runtimeEnv),
   getActivityLogs({
     search: searchParam || undefined,
     slug: slugParam || undefined,
     action: actionParam || undefined,
     actorType: actorParam || undefined,
     limit: pageSize,
-    offset
+    offset,
+    runtimeEnv
   }),
-  getDashboardReport().catch(() => null)
+  getActivityFilterOptions(runtimeEnv)
 ]);
 
 const totalPages = Math.ceil(logsResponse.total / pageSize) || 1;
-const allSlugs = (report?.reports || []).map(r => r.slug).sort();
+
+function buildPageHref(page: number): string {
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  if (searchParam) params.set('q', searchParam);
+  if (slugParam) params.set('slug', slugParam);
+  if (actionParam) params.set('action', actionParam);
+  if (actorParam) params.set('actor', actorParam);
+  return `/dashboard/activity?${params.toString()}`;
+}
+
+if (logsResponse.total > 0 && currentPage > totalPages) {
+  return Astro.redirect(buildPageHref(totalPages));
+}
+
+const extraActions = filterOptions.actions;
+const actionGroups = Array.from(new Set(KNOWN_ACTIVITY_ACTION_OPTIONS.map((o) => o.group)));
+
+const scopeOptions = new Set<string>([
+  ...Object.values(ACTIVITY_SCOPE_FILTERS),
+  ...filterOptions.activeSlugs,
+  ...filterOptions.trashedSlugs,
+  ...filterOptions.deletedSlugs
+]);
+const hasUnlistedSlugParam = Boolean(slugParam && !scopeOptions.has(slugParam));
 
 function getActionBadge(action: string): { label: string; toneClass: string; icon: string } {
   switch (action) {
@@ -52,9 +83,11 @@ function getActionBadge(action: string): { label: string; toneClass: string; ico
       return { label: 'Permanent Delete', toneClass: 'badge-tone--red', icon: '🔥' };
     case 'invitation.reset_activities':
     case 'invitation.reset_views':
-      return { label: 'Reset Aktivitas', toneClass: 'badge-tone--zinc', icon: '🔄' };
+      return { label: 'Reset Activities', toneClass: 'badge-tone--zinc', icon: '🔄' };
     case 'invitation.reset_rsvps':
       return { label: 'Reset RSVPs', toneClass: 'badge-tone--red', icon: '🧹' };
+    case 'invitation.reset_client_password':
+      return { label: 'Reset Client Pass', toneClass: 'badge-tone--orange', icon: '🔐' };
     case 'rsvp.submit':
       return { label: 'Guest RSVP', toneClass: 'badge-tone--green', icon: '💌' };
     case 'rsvp.delete':
@@ -73,14 +106,20 @@ function getActionBadge(action: string): { label: string; toneClass: string; ico
       return { label: 'Logout', toneClass: 'badge-tone--zinc', icon: '🚪' };
     case 'auth.setup':
       return { label: 'Client Setup', toneClass: 'badge-tone--blue', icon: '🎉' };
+    case 'auth.password_change':
+      return { label: 'Password Changed', toneClass: 'badge-tone--blue', icon: '🔒' };
     case 'ad_spend.create':
+      return { label: 'Create Ad Spend', toneClass: 'badge-tone--orange', icon: '💸' };
     case 'ad_spend.update':
+      return { label: 'Update Ad Spend', toneClass: 'badge-tone--sky', icon: '💸' };
     case 'ad_spend.delete':
-      return { label: 'Ad Spend', toneClass: 'badge-tone--orange', icon: '💸' };
+      return { label: 'Delete Ad Spend', toneClass: 'badge-tone--red', icon: '🗑️' };
     case 'fg_partner.create':
+      return { label: 'Create FG Partner', toneClass: 'badge-tone--purple', icon: '📷' };
     case 'fg_partner.update':
+      return { label: 'Update FG Partner', toneClass: 'badge-tone--sky', icon: '📷' };
     case 'fg_partner.delete':
-      return { label: 'FG Partner', toneClass: 'badge-tone--purple', icon: '📷' };
+      return { label: 'Delete FG Partner', toneClass: 'badge-tone--red', icon: '🗑️' };
     case 'acquisition.assign':
       return { label: 'Assign Source', toneClass: 'badge-tone--cyan', icon: '📣' };
     default:
@@ -102,7 +141,9 @@ function getActorBadge(actorType: string): { label: string; toneClass: string } 
 }
 
 function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
+  const ts = new Date(dateStr).getTime();
+  if (Number.isNaN(ts)) return '-';
+  const diff = Math.max(0, Date.now() - ts);
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return 'Just now';
   if (mins < 60) return `${mins}m ago`;
@@ -113,14 +154,19 @@ function timeAgo(dateStr: string): string {
 }
 
 function formatFullDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleString('en-US', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit'
-  });
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return dateStr || '-';
+  return (
+    d.toLocaleString('en-US', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      timeZone: 'Asia/Makassar'
+    }) + ' WITA'
+  );
 }
 ---
 
@@ -190,7 +236,7 @@ function formatFullDate(dateStr: string): string {
         </svg>
       </div>
       <div class="metric-card__value">{stats.revisionCount24h.toLocaleString('en-US')}</div>
-      <p class="metric-card__sub">Snapshots created recently</p>
+      <p class="metric-card__sub">Snapshots created in past 24 hours</p>
     </div>
 
     <div class="metric-card">
@@ -203,7 +249,7 @@ function formatFullDate(dateStr: string): string {
         </svg>
       </div>
       <div class="metric-card__value">{stats.adminActions24h.toLocaleString('en-US')}</div>
-      <p class="metric-card__sub">Administrative modifications</p>
+      <p class="metric-card__sub">Administrative modifications (excl. auth)</p>
     </div>
   </section>
 
@@ -216,60 +262,90 @@ function formatFullDate(dateStr: string): string {
           </svg>
           Filter Activity Logs
         </h2>
-        <p class="shadcn-card__description">Filter records by keyword, invitation slug, action category, or actor role.</p>
+        <p class="shadcn-card__description">Filter records by keyword, invitation or scope, action category, or actor role.</p>
       </div>
     </div>
 
     <div class="shadcn-card__content" style="padding: 20px 24px;">
       <form method="GET" class="filter-form" style="display: flex; flex-direction: column; gap: 16px;">
-        <div class="form-grid" style="grid-template-columns: repeat(4, 1fr);">
-          <div class="field-group" style="grid-column: span 1;">
+        <div class="form-grid audit-filter-grid">
+          <div class="field-group">
             <label for="q">Keyword Search</label>
             <input
               type="text"
               id="q"
               name="q"
-              placeholder="Search keyword or description..."
+              placeholder="Search description, slug, or actor..."
               value={searchParam}
             />
           </div>
 
-          <div class="field-group" style="grid-column: span 1;">
-            <label for="slug">Invitation (Slug)</label>
+          <div class="field-group">
+            <label for="slug">Invitation / Scope</label>
             <select id="slug" name="slug">
-              <option value="">-- All Slugs --</option>
-              {allSlugs.map(slug => (
-                <option value={slug} selected={slugParam === slug}>{slug}</option>
-              ))}
+              <option value="">-- All Targets &amp; Scopes --</option>
+              <optgroup label="Platform Scopes">
+                <option value={ACTIVITY_SCOPE_FILTERS.PLATFORM} selected={slugParam === ACTIVITY_SCOPE_FILTERS.PLATFORM}>Global (Platform Settings)</option>
+                <option value={ACTIVITY_SCOPE_FILTERS.AD_SPEND} selected={slugParam === ACTIVITY_SCOPE_FILTERS.AD_SPEND}>Ad Spend (Acquisition)</option>
+                <option value={ACTIVITY_SCOPE_FILTERS.FG_PARTNER} selected={slugParam === ACTIVITY_SCOPE_FILTERS.FG_PARTNER}>FG Partner</option>
+                <option value={ACTIVITY_SCOPE_FILTERS.AUTH_ADMIN} selected={slugParam === ACTIVITY_SCOPE_FILTERS.AUTH_ADMIN}>Admin Portal Auth</option>
+              </optgroup>
+              {filterOptions.activeSlugs.length > 0 && (
+                <optgroup label="Active Invitations">
+                  {filterOptions.activeSlugs.map((slug) => (
+                    <option value={slug} selected={slugParam === slug}>{slug}</option>
+                  ))}
+                </optgroup>
+              )}
+              {filterOptions.trashedSlugs.length > 0 && (
+                <optgroup label="In Trash (Soft Deleted)">
+                  {filterOptions.trashedSlugs.map((slug) => (
+                    <option value={slug} selected={slugParam === slug}>{slug} (Trash)</option>
+                  ))}
+                </optgroup>
+              )}
+              {filterOptions.deletedSlugs.length > 0 && (
+                <optgroup label="Permanently Deleted">
+                  {filterOptions.deletedSlugs.map((slug) => (
+                    <option value={slug} selected={slugParam === slug}>{slug} (Deleted)</option>
+                  ))}
+                </optgroup>
+              )}
+              {hasUnlistedSlugParam && (
+                <option value={slugParam} selected>{slugParam}</option>
+              )}
             </select>
           </div>
 
-          <div class="field-group" style="grid-column: span 1;">
+          <div class="field-group">
             <label for="action">Action Type</label>
             <select id="action" name="action">
               <option value="">-- All Actions --</option>
-              <option value="invitation.create" selected={actionParam === 'invitation.create'}>✨ Create Invitation</option>
-              <option value="invitation.update" selected={actionParam === 'invitation.update'}>✏️ Update Invitation</option>
-              <option value="invitation.duplicate" selected={actionParam === 'invitation.duplicate'}>📋 Duplicate Invitation</option>
-              <option value="invitation.soft_delete" selected={actionParam === 'invitation.soft_delete'}>🗑️ Soft Delete</option>
-              <option value="invitation.restore" selected={actionParam === 'invitation.restore'}>♻️ Restore Invitation</option>
-              <option value="revision.restore" selected={actionParam === 'revision.restore'}>⏪ Rollback Revision</option>
-              <option value="rsvp.submit" selected={actionParam === 'rsvp.submit'}>💌 Guest RSVP</option>
-              <option value="platform.update" selected={actionParam === 'platform.update'}>⚙️ Platform Settings</option>
-              <option value="auth.login" selected={actionParam === 'auth.login'}>🔑 Login Success</option>
-              <option value="auth.login_failed" selected={actionParam === 'auth.login_failed'}>⚠️ Login Failed</option>
-              <option value="auth.logout" selected={actionParam === 'auth.logout'}>🚪 Logout</option>
-              <option value="auth.setup" selected={actionParam === 'auth.setup'}>🎉 Client Setup</option>
+              {actionGroups.map((groupName) => (
+                <optgroup label={groupName}>
+                  {KNOWN_ACTIVITY_ACTION_OPTIONS.filter((o) => o.group === groupName).map((opt) => (
+                    <option value={opt.value} selected={actionParam === opt.value}>{opt.label}</option>
+                  ))}
+                </optgroup>
+              ))}
+              {extraActions.length > 0 && (
+                <optgroup label="Other Actions">
+                  {extraActions.map((act) => (
+                    <option value={act} selected={actionParam === act}>{act}</option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </div>
 
-          <div class="field-group" style="grid-column: span 1;">
+          <div class="field-group">
             <label for="actor">Role Type</label>
             <select id="actor" name="actor">
               <option value="">-- All Roles --</option>
               <option value="admin" selected={actorParam === 'admin'}>Admin</option>
               <option value="client" selected={actorParam === 'client'}>Client</option>
               <option value="guest" selected={actorParam === 'guest'}>Guest</option>
+              <option value="system" selected={actorParam === 'system'}>System</option>
             </select>
           </div>
         </div>
@@ -323,10 +399,10 @@ function formatFullDate(dateStr: string): string {
         <table class="shadcn-table">
           <thead>
             <tr>
-              <th style="width: 170px;">Timestamp</th>
-              <th style="width: 110px;">Role</th>
-              <th style="width: 170px;">Action</th>
-              <th style="width: 150px;">Invitation</th>
+              <th style="width: 215px;">Timestamp</th>
+              <th style="width: 155px;">Role &amp; Actor</th>
+              <th style="width: 175px;">Action</th>
+              <th style="width: 175px;">Invitation / Scope</th>
               <th>Description</th>
               <th style="width: 80px; text-align: center;">Details</th>
             </tr>
@@ -335,20 +411,30 @@ function formatFullDate(dateStr: string): string {
             {logsResponse.items.map((log) => {
               const actionBadge = getActionBadge(log.action);
               const actorBadge = getActorBadge(log.actor_type);
-              const hasMeta = log.metadata && Object.keys(log.metadata).length > 0;
+              const hasMeta = Boolean(log.metadata && Object.keys(log.metadata).length > 0);
+              const showActorSubtext = Boolean(
+                log.actor_name && log.actor_name.toLowerCase() !== actorBadge.label.toLowerCase()
+              );
 
               return (
                 <tr>
                   <td>
                     <div style="display: flex; flex-direction: column; gap: 2px;">
                       <strong style="font-size: 13px; font-weight: 600; color: var(--admin-zinc-950);">{timeAgo(log.created_at)}</strong>
-                      <span style="font-size: 11px; color: var(--admin-text-muted);">{formatFullDate(log.created_at)}</span>
+                      <span style="font-size: 11px; color: var(--admin-text-muted); white-space: nowrap;">{formatFullDate(log.created_at)}</span>
                     </div>
                   </td>
                   <td>
-                    <span class={`shadcn-badge ${actorBadge.toneClass}`}>
-                      {log.actor_name || actorBadge.label}
-                    </span>
+                    <div class="audit-actor-cell">
+                      <span class={`shadcn-badge ${actorBadge.toneClass}`}>
+                        {actorBadge.label}
+                      </span>
+                      {showActorSubtext && (
+                        <span class="audit-actor-name" title={log.actor_name || ''}>
+                          {log.actor_name}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <span class={`shadcn-badge ${actionBadge.toneClass}`}>
@@ -357,39 +443,65 @@ function formatFullDate(dateStr: string): string {
                     </span>
                   </td>
                   <td>
-                    {log.slug ? (
+                    {log.scope_kind === 'invitation' && log.resolved_slug ? (
                       <div style="display: flex; flex-direction: column; gap: 2px;">
-                        <a href={`/dashboard/${log.slug}`} target="_blank" rel="noopener noreferrer" style="font-weight: 600; color: var(--admin-zinc-900); text-decoration: none;">
-                          {log.slug}
-                        </a>
-                        <div style="display: flex; align-items: center; gap: 6px; font-size: 11px;">
-                          <a href={`/dashboard/${log.slug}/edit`} target="_blank" rel="noopener noreferrer" style="color: var(--admin-text-muted); text-decoration: none;">Edit</a>
-                          <span style="color: var(--admin-zinc-300);">•</span>
-                          <a href={`/dashboard/${log.slug}/revisions`} style="color: var(--admin-text-muted); text-decoration: none;">Revisions</a>
-                        </div>
+                        {!log.wedding_deleted ? (
+                          <>
+                            <a href={`/dashboard/${log.resolved_slug}`} target="_blank" rel="noopener noreferrer" class="audit-slug-link">
+                              {log.resolved_slug}
+                            </a>
+                            <div style="display: flex; align-items: center; gap: 6px; font-size: 11px;">
+                              <a href={`/dashboard/${log.resolved_slug}/edit`} target="_blank" rel="noopener noreferrer" class="audit-sub-link">Edit</a>
+                              <span style="color: var(--admin-zinc-300);">•</span>
+                              <a href={`/dashboard/${log.resolved_slug}/revisions`} class="audit-sub-link">Revisions</a>
+                            </div>
+                          </>
+                        ) : (
+                          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <span style="font-weight: 600; color: var(--admin-zinc-700);">{log.resolved_slug}</span>
+                            <span class="shadcn-badge badge-tone--red">In Trash</span>
+                          </div>
+                        )}
+                        {log.slug_renamed_from && (
+                          <span class="audit-scope-hint">prev: {log.slug_renamed_from}</span>
+                        )}
                       </div>
+                    ) : log.scope_kind === 'deleted_invitation' ? (
+                      <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <span style="font-weight: 600; font-size: 13px; color: var(--admin-zinc-700);">{log.scope_label}</span>
+                        <span class="audit-scope-hint">Deleted invitation</span>
+                      </div>
+                    ) : log.scope_kind === 'auth_unknown' ? (
+                      <div style="display: flex; flex-direction: column; gap: 2px;">
+                        <span style="font-weight: 500; font-size: 12.5px; color: var(--admin-zinc-700);">{log.scope_label}</span>
+                        <span class="audit-scope-hint">Unregistered account</span>
+                      </div>
+                    ) : log.scope_kind === 'platform' ? (
+                      <span class="shadcn-badge badge-tone--orange">Global (Platform)</span>
+                    ) : log.scope_kind === 'ad_spend' || log.scope_kind === 'fg_partner' ? (
+                      <a href="/dashboard/acquisition" class="audit-scope-pill">
+                        {log.scope_label}
+                      </a>
                     ) : (
-                      <span style="font-size: 12px; color: var(--admin-text-dim);">Global</span>
+                      <span class="audit-scope-pill audit-scope-pill--muted">{log.scope_label}</span>
                     )}
                   </td>
                   <td>
-                    <p style="margin: 0; font-size: 13px; color: var(--admin-zinc-700); line-height: 1.4;">
+                    <p style="margin: 0; font-size: 13px; color: var(--admin-zinc-700); line-height: 1.45;">
                       {log.description}
                     </p>
                   </td>
                   <td style="text-align: center;">
                     {hasMeta ? (
-                      <details style="display: inline-block; position: relative;">
-                        <summary
-                          class="btn-shadcn btn-shadcn--outline btn-shadcn--sm"
-                          style="cursor: pointer; list-style: none; padding: 3px 8px; font-size: 11px; font-weight: 600;"
-                        >
-                          JSON
-                        </summary>
-                        <div class="activity-json-popover">
-                          <pre>{JSON.stringify(log.metadata, null, 2)}</pre>
-                        </div>
-                      </details>
+                      <button
+                        type="button"
+                        class="btn-shadcn btn-shadcn--outline btn-shadcn--sm audit-json-trigger"
+                        data-audit-json={JSON.stringify(log.metadata, null, 2)}
+                        data-audit-title={`${actionBadge.label} • ${log.scope_label}`}
+                        style="padding: 3px 8px; font-size: 11px; font-weight: 600;"
+                      >
+                        JSON
+                      </button>
                     ) : (
                       <span style="color: var(--admin-zinc-300);">-</span>
                     )}
@@ -412,7 +524,7 @@ function formatFullDate(dateStr: string): string {
           {currentPage > 1 ? (
             <a
               class="btn-shadcn btn-shadcn--outline btn-shadcn--sm"
-              href={`/dashboard/activity?page=${currentPage - 1}${searchParam ? `&q=${encodeURIComponent(searchParam)}` : ''}${slugParam ? `&slug=${encodeURIComponent(slugParam)}` : ''}${actionParam ? `&action=${encodeURIComponent(actionParam)}` : ''}${actorParam ? `&actor=${encodeURIComponent(actorParam)}` : ''}`}
+              href={buildPageHref(currentPage - 1)}
             >
               ← Previous
             </a>
@@ -425,7 +537,7 @@ function formatFullDate(dateStr: string): string {
           {currentPage < totalPages ? (
             <a
               class="btn-shadcn btn-shadcn--outline btn-shadcn--sm"
-              href={`/dashboard/activity?page=${currentPage + 1}${searchParam ? `&q=${encodeURIComponent(searchParam)}` : ''}${slugParam ? `&slug=${encodeURIComponent(slugParam)}` : ''}${actionParam ? `&action=${encodeURIComponent(actionParam)}` : ''}${actorParam ? `&actor=${encodeURIComponent(actorParam)}` : ''}`}
+              href={buildPageHref(currentPage + 1)}
             >
               Next →
             </a>
@@ -438,4 +550,195 @@ function formatFullDate(dateStr: string): string {
       )}
     </div>
   </section>
+
+  <dialog id="auditJsonDialog" class="audit-json-dialog" aria-labelledby="auditJsonTitle">
+    <div class="audit-json-dialog__header">
+      <h3 id="auditJsonTitle" class="audit-json-dialog__title">Metadata Details</h3>
+      <div class="audit-json-dialog__actions">
+        <button type="button" id="auditJsonCopyBtn" class="btn-shadcn btn-shadcn--outline btn-shadcn--sm">Copy</button>
+        <button type="button" id="auditJsonCloseBtn" class="btn-shadcn btn-shadcn--outline btn-shadcn--sm">Close</button>
+      </div>
+    </div>
+    <pre id="auditJsonPre" class="audit-json-dialog__pre"></pre>
+  </dialog>
 </AdminLayout>
+
+<script>
+  const dialog = document.getElementById('auditJsonDialog') as HTMLDialogElement | null;
+  const titleEl = document.getElementById('auditJsonTitle');
+  const preEl = document.getElementById('auditJsonPre');
+  const copyBtn = document.getElementById('auditJsonCopyBtn');
+  const closeBtn = document.getElementById('auditJsonCloseBtn');
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null;
+    const trigger = target?.closest?.('[data-audit-json]') as HTMLElement | null;
+    if (trigger && dialog && preEl) {
+      preEl.textContent = trigger.getAttribute('data-audit-json') || '{}';
+      if (titleEl) {
+        titleEl.textContent = trigger.getAttribute('data-audit-title') || 'Metadata Details';
+      }
+      if (copyBtn) copyBtn.textContent = 'Copy';
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    }
+  });
+
+  closeBtn?.addEventListener('click', () => dialog?.close());
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  copyBtn?.addEventListener('click', async () => {
+    const text = preEl?.textContent || '';
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (copyBtn) {
+        copyBtn.textContent = 'Copied';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+        }, 1400);
+      }
+    } catch {
+      // Clipboard API unavailable
+    }
+  });
+</script>
+
+<style>
+  .form-grid.audit-filter-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  @media (min-width: 640px) {
+    .form-grid.audit-filter-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .form-grid.audit-filter-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .audit-actor-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .audit-actor-name {
+    font-size: 11.5px;
+    color: var(--admin-text-muted);
+    line-height: 1.3;
+    word-break: break-word;
+    max-width: 145px;
+  }
+
+  .audit-slug-link {
+    font-weight: 600;
+    color: var(--admin-zinc-900);
+    text-decoration: none;
+  }
+
+  .audit-slug-link:hover {
+    text-decoration: underline;
+  }
+
+  .audit-sub-link {
+    color: var(--admin-text-muted);
+    text-decoration: none;
+  }
+
+  .audit-sub-link:hover {
+    color: var(--admin-zinc-900);
+    text-decoration: underline;
+  }
+
+  .audit-scope-hint {
+    font-size: 11px;
+    color: var(--admin-text-dim);
+  }
+
+  .audit-scope-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    background-color: var(--admin-zinc-100);
+    color: var(--admin-zinc-700);
+    border: 1px solid var(--admin-zinc-200);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  a.audit-scope-pill:hover {
+    border-color: var(--admin-zinc-400);
+    color: var(--admin-zinc-950);
+  }
+
+  .audit-scope-pill--muted {
+    color: var(--admin-text-muted);
+  }
+
+  .audit-json-dialog {
+    width: min(560px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    padding: 0;
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius-lg, 12px);
+    background: var(--admin-popover-bg);
+    color: var(--admin-zinc-900);
+    box-shadow: var(--admin-shadow-popover);
+    margin: auto;
+  }
+
+  .audit-json-dialog::backdrop {
+    background: rgba(9, 9, 11, 0.55);
+    backdrop-filter: blur(2px);
+  }
+
+  .audit-json-dialog__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--admin-border);
+  }
+
+  .audit-json-dialog__title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--admin-zinc-950);
+  }
+
+  .audit-json-dialog__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .audit-json-dialog__pre {
+    margin: 0;
+    padding: 16px 18px;
+    max-height: 60vh;
+    overflow: auto;
+    font-size: 12px;
+    line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: var(--admin-zinc-800);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+</style>

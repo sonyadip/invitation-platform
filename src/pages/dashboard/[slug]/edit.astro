@@ -61,7 +61,7 @@ if (Astro.request.method === 'POST') {
 
   try {
     if (action === 'delete') {
-      await softDeleteInvitation(detail.wedding.id);
+      await softDeleteInvitation(detail.wedding.id, Astro.locals.runtime?.env);
       return Astro.redirect('/dashboard?deleted=1');
     }
 
@@ -71,22 +71,35 @@ if (Astro.request.method === 'POST') {
     }
 
     if (action === 'reset-activities' || action === 'reset-views') {
-      await resetInvitationActivities(detail.wedding.id);
+      await resetInvitationActivities(detail.wedding.id, Astro.locals.runtime?.env);
       return Astro.redirect(`/dashboard/${detail.summary.slug}/edit?resetActivities=1`);
     }
 
     if (action === 'reset-rsvps') {
-      await resetInvitationRsvps(detail.wedding.id);
+      await resetInvitationRsvps(detail.wedding.id, Astro.locals.runtime?.env);
       return Astro.redirect(`/dashboard/${detail.summary.slug}/edit?resetRsvps=1`);
     }
 
     if (action === 'reset-client-password') {
       const { getSupabaseAdmin } = await import('../../../lib/supabase-admin');
-      const supabaseAdmin = await getSupabaseAdmin();
-      await supabaseAdmin
+      const { logActivity } = await import('../../../services/activity-log');
+      const supabaseAdmin = await getSupabaseAdmin(Astro.locals.runtime?.env);
+      const { error: resetError } = await supabaseAdmin
         .from('weddings')
         .update({ client_password_hash: null })
         .eq('id', detail.wedding.id);
+      if (resetError) throw resetError;
+
+      await logActivity({
+        wedding_id: detail.wedding.id,
+        slug: detail.summary.slug,
+        actor_type: 'admin',
+        actor_name: 'Admin',
+        action: 'invitation.reset_client_password',
+        entity_type: 'invitation',
+        description: `Client dashboard password reset for '${detail.summary.slug}'.`
+      }, Astro.locals.runtime?.env);
+
       return Astro.redirect(`/dashboard/${detail.summary.slug}/edit?resetClient=1`);
     }
 

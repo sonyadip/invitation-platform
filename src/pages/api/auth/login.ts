@@ -6,13 +6,14 @@ import { logActivity } from '../../../services/activity-log';
 
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request, cookies, redirect }) => {
+export const POST: APIRoute = async ({ request, cookies, redirect, locals }) => {
   const formData = await request.formData();
   const username = String(formData.get('username') || '').trim().toLowerCase();
   const password = String(formData.get('password') || '');
   const source = String(formData.get('source') || '').trim().toLowerCase();
   const isFromLoginPage = source === 'login';
   const isSecure = import.meta.env.PROD;
+  const runtimeEnv = locals.runtime?.env;
 
   const failRedirect = (type: 'admin' | 'client') => {
     if (isFromLoginPage) {
@@ -29,7 +30,8 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
   }
 
   if (username === 'admin') {
-    const dashboardPassword = import.meta.env.DASHBOARD_PASSWORD || 
+    const dashboardPassword = runtimeEnv?.DASHBOARD_PASSWORD ||
+                              import.meta.env.DASHBOARD_PASSWORD ||
                               (typeof process !== 'undefined' ? process.env.DASHBOARD_PASSWORD : '') || '';
     
     if (password === dashboardPassword) {
@@ -49,7 +51,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
         action: 'auth.login',
         entity_type: 'auth',
         description: 'Admin successfully logged in to Dashboard.'
-      });
+      }, runtimeEnv);
 
       return redirect('/dashboard');
     }
@@ -60,7 +62,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
       action: 'auth.login_failed',
       entity_type: 'auth',
       description: 'Failed admin login attempt (invalid password).'
-    });
+    }, runtimeEnv);
     
     return failRedirect('admin');
   }
@@ -69,17 +71,22 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     .from('weddings')
     .select('id, slug, bride_name, groom_name, client_password_hash')
     .eq('slug', username)
+    .is('deleted_at', null)
     .single();
 
   if (error || !wedding || !wedding.client_password_hash) {
     await logActivity({
-      slug: username,
+      wedding_id: wedding?.id || null,
+      slug: wedding?.slug || null,
       actor_type: 'client',
-      actor_name: username,
+      actor_name: wedding ? `Client (${wedding.bride_name} & ${wedding.groom_name})` : username,
       action: 'auth.login_failed',
       entity_type: 'auth',
-      description: `Failed login attempt for account '${username}' (account not found or not initialized).`
-    });
+      description: wedding
+        ? `Failed login attempt for client '${wedding.slug}' (account password not initialized).`
+        : `Failed login attempt for unknown account '${username}'.`,
+      metadata: wedding ? { reason: 'password_not_initialized' } : { attempted_username: username }
+    }, runtimeEnv);
 
     return failRedirect('client');
   }
@@ -101,7 +108,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
       action: 'auth.login',
       entity_type: 'auth',
       description: `Client '${wedding.slug}' successfully logged in to client dashboard.`
-    });
+    }, runtimeEnv);
 
     return redirect(`/dashboard/${username}`);
   }
@@ -114,7 +121,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
     action: 'auth.login_failed',
     entity_type: 'auth',
     description: `Failed login attempt for client '${wedding.slug}' (invalid password).`
-  });
+  }, runtimeEnv);
 
   return failRedirect('client');
 };

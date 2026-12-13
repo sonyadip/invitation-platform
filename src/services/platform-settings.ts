@@ -177,8 +177,11 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
 /**
  * Upsert platform settings (admin only).
  */
-export async function savePlatformSettings(input: Partial<PlatformSettings>): Promise<void> {
-  const supabaseAdmin = await getSupabaseAdmin();
+export async function savePlatformSettings(
+  input: Partial<PlatformSettings>,
+  runtimeEnv?: Record<string, string | undefined>
+): Promise<void> {
+  const supabaseAdmin = await getSupabaseAdmin(runtimeEnv);
 
   const { data: existing } = await supabaseAdmin
     .from(TABLE)
@@ -224,5 +227,5 @@ export async function savePlatformSettings(input: Partial<PlatformSettings>): Pr
       site_name: input.site_name,
       updated_fields: Object.keys(input)
     }
-  });
+  }, runtimeEnv);
 }

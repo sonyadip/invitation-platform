@@ -134,7 +134,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
     }
 
     const statusText = validated.status === 'attending' ? 'Attending' : (validated.status === 'tentative' ? 'Tentative' : 'Declined');
-    await logActivity({
+    const logPromise = logActivity({
       wedding_id: weddingId,
       actor_type: 'guest',
       actor_name: validated.name,
@@ -148,7 +148,13 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
         guest_count: validated.count,
         has_message: Boolean(normalizedMessage)
       }
-    });
+    }, locals.runtime?.env);
+
+    if (locals.runtime?.waitUntil) {
+      locals.runtime.waitUntil(logPromise);
+    } else {
+      await logPromise;
+    }
 
     return jsonResponse({
       success: true,
@@ -176,19 +182,19 @@ export const DELETE: APIRoute = async ({ request, cookies, locals }) => {
       return jsonResponse({ error: 'id is required.' }, 400);
     }
 
-    const adminSupabase = await getSupabaseAdmin();
+    const adminSupabase = await getSupabaseAdmin(locals.runtime?.env);
+
+    const { data: rsvpRecord } = await adminSupabase
+      .from('rsvps')
+      .select('id, wedding_id, guest_name')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (!rsvpRecord) {
+      return jsonResponse({ error: 'Data RSVP tidak ditemukan.' }, 404);
+    }
 
     if (session.role !== 'admin') {
-      const { data: rsvpRecord } = await adminSupabase
-        .from('rsvps')
-        .select('wedding_id')
-        .eq('id', id)
-        .single();
-
-      if (!rsvpRecord) {
-        return jsonResponse({ error: 'Data RSVP tidak ditemukan.' }, 404);
-      }
-
       if (!(await hasWeddingWriteAccess(adminSupabase, session, rsvpRecord.wedding_id))) {
         return jsonResponse({ error: 'Forbidden: Anda tidak memiliki akses untuk menghapus RSVP ini.' }, 403);
       }
@@ -200,6 +206,17 @@ export const DELETE: APIRoute = async ({ request, cookies, locals }) => {
       .eq('id', id);
 
     if (error) throw error;
+
+    await logActivity({
+      wedding_id: rsvpRecord?.wedding_id || session.weddingId || null,
+      slug: session.role === 'client' ? (session.slug || null) : null,
+      actor_type: session.role === 'admin' ? 'admin' : 'client',
+      actor_name: session.role === 'admin' ? 'Admin' : `Client (${session.slug || 'Unknown'})`,
+      action: 'rsvp.delete',
+      entity_type: 'rsvp',
+      entity_id: id,
+      description: `RSVP from guest '${rsvpRecord?.guest_name || id}' deleted by ${session.role === 'admin' ? 'admin' : 'client'}.`
+    }, locals.runtime?.env);
 
     return jsonResponse({
       success: true,
