@@ -258,35 +258,21 @@ const schemaData = buildHomeJsonLd({
           </a>
 
           <div class="nav-right">
-            {isSpecialDeal ? (
-              <a
-                href={defaultBookingUrl}
-                target="_blank"
-                rel="noreferrer"
-                class="nav-action motion-down"
-                style="--i: 4"
-                id="nav-wa-btn"
-                aria-label="Konsultasi via WhatsApp"
-              >
-                WhatsApp
-              </a>
-            ) : (
-              <button
-                type="button"
-                class="nav-action motion-down"
-                style="--i: 4"
-                id="login-btn"
-                aria-haspopup="dialog"
-                aria-expanded="false"
-              >
-                Login
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
-                  <polyline points="10 17 15 12 10 7"></polyline>
-                  <line x1="15" y1="12" x2="3" y2="12"></line>
-                </svg>
-              </button>
-            )}
+            <a
+              href={defaultBookingUrl}
+              target="_blank"
+              rel="noreferrer"
+              class="nav-action motion-down"
+              style="--i: 4"
+              id="nav-wa-btn"
+              aria-label="Pesan Undangan via WhatsApp"
+            >
+              Pesan
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 17 17 7"></path>
+                <path d="M8 7h9v9"></path>
+              </svg>
+            </a>
           </div>
         </nav>
 
@@ -447,70 +433,72 @@ const schemaData = buildHomeJsonLd({
             </button>
           </div>
 
-          <div class="template-grid" id="template-grid">
-            {
-              templateCards.map((template, index) => (
-                <article
-                  class={`template-card${template.category !== "pernikahan" ? " is-filtered-out" : ""}`}
-                  style={`--template-i: ${index}`}
-                  data-category={template.category}
-                  data-template-key={template.key}
-                >
-                  <div class="template-card__media">
-                    <img
-                      src={template.image}
-                      alt={`Undangan Digital ${template.category === "metatah" ? "Metatah Adat Bali" : "Pernikahan Bali"} Tema ${template.name} - Senadda`}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
-                  <div class="template-card__body">
-                    <div class="template-card__meta">
-                      <strong>{template.name}</strong>
-                      {template.promoPrice ? (
-                        <div class="template-card__price-wrapper">
-                          <span class="template-card__price template-card__price--original"><s>{template.price}</s></span>
-                          <span class="template-card__price template-card__price--promo">{template.promoPrice}</span>
-                        </div>
-                      ) : (
-                        <span class="template-card__price">{template.price}</span>
-                      )}
+          <div class="template-grid-stage" id="template-grid-stage">
+            <div class="template-grid" id="template-grid">
+              {
+                templateCards.map((template, index) => (
+                  <article
+                    class={`template-card${template.category !== "pernikahan" ? " is-filtered-out" : ""}`}
+                    style={`--template-i: ${index}`}
+                    data-category={template.category}
+                    data-template-key={template.key}
+                  >
+                    <div class="template-card__media">
+                      <img
+                        src={template.image}
+                        alt={`Undangan Digital ${template.category === "metatah" ? "Metatah Adat Bali" : "Pernikahan Bali"} Tema ${template.name} - Senadda`}
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </div>
-                    {template.hasVariants && template.variants && (
-                      <div class="template-card__variants" role="group" aria-label={template.variantsGroupLabel || "Pilihan varian tema"}>
-                        <span class="template-card__variant-indicator" aria-hidden="true"></span>
-                        {template.variants.map((variant, vIdx) => (
-                          <button
-                            type="button"
-                            class={`template-card__variant-btn${vIdx === 0 ? " is-active" : ""}`}
-                            data-preview-url={variant.previewUrl}
-                            data-cta-label={variant.ctaLabel || "Lihat Demo"}
-                            data-price={variant.price}
-                            data-promo-price={variant.promoPrice}
-                          >
-                            {variant.label}
-                          </button>
-                        ))}
+                    <div class="template-card__body">
+                      <div class="template-card__meta">
+                        <strong>{template.name}</strong>
+                        {template.promoPrice ? (
+                          <div class="template-card__price-wrapper">
+                            <span class="template-card__price template-card__price--original"><s>{template.price}</s></span>
+                            <span class="template-card__price template-card__price--promo">{template.promoPrice}</span>
+                          </div>
+                        ) : (
+                          <span class="template-card__price">{template.price}</span>
+                        )}
                       </div>
-                    )}
-                    <div class="template-card__actions">
-                      <a
-                        href={template.variants ? template.variants[0].previewUrl : `/preview/${template.key}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        class="template-card__btn-preview"
-                      >
-                        {template.variants ? (template.variants[0].ctaLabel || "Lihat Demo") : "Lihat Demo"}
-                      </a>
+                      {template.hasVariants && template.variants && (
+                        <div class="template-card__variants" role="group" aria-label={template.variantsGroupLabel || "Pilihan varian tema"}>
+                          <span class="template-card__variant-indicator" aria-hidden="true"></span>
+                          {template.variants.map((variant, vIdx) => (
+                            <button
+                              type="button"
+                              class={`template-card__variant-btn${vIdx === 0 ? " is-active" : ""}`}
+                              data-preview-url={variant.previewUrl}
+                              data-cta-label={variant.ctaLabel || "Lihat Demo"}
+                              data-price={variant.price}
+                              data-promo-price={variant.promoPrice}
+                            >
+                              {variant.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <div class="template-card__actions">
+                        <a
+                          href={template.variants ? template.variants[0].previewUrl : `/preview/${template.key}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          class="template-card__btn-preview"
+                        >
+                          {template.variants ? (template.variants[0].ctaLabel || "Lihat Demo") : "Lihat Demo"}
+                        </a>
+                      </div>
                     </div>
-                  </div>
-                </article>
-              ))
-            }
-          </div>
+                  </article>
+                ))
+              }
+            </div>
 
-          <div class="template-empty hidden" id="template-empty">
-            <p>Belum ada template pada kategori ini.</p>
+            <div class="template-empty hidden" id="template-empty">
+              <p>Belum ada template pada kategori ini.</p>
+            </div>
           </div>
         </section>
 
@@ -907,6 +895,7 @@ const schemaData = buildHomeJsonLd({
           <a href="#features">Fitur</a>
           <a href="#faq">FAQ</a>
           <a href={siteSettings.instagram_url || "https://www.instagram.com/senadda.id"} target="_blank" rel="noopener">Instagram</a>
+          <a href="/login">Login</a>
         </div>
         <div class="start-footer__copy">
           <span>&copy; {new Date().getFullYear()} Senadda</span>

@@ -1,8 +1,9 @@
 ---
 import { getPlatformSettings } from "../services/platform-settings";
+import { buildWhatsAppBookingUrl } from "../services/landing-home";
 
 const siteSettings = await getPlatformSettings();
-const bookingUrl = siteSettings.whatsapp_url || "https://wa.me/6281234567890";
+const bookingUrl = buildWhatsAppBookingUrl(siteSettings.whatsapp_url);
 
 const navItems = [
   ["Beranda", "/"],
@@ -50,21 +51,21 @@ const navItems = [
         </a>
 
         <div class="nav-right" style="display: flex; align-items: center; gap: 12px;">
-          <button
+          <a
+            href={bookingUrl}
+            target="_blank"
+            rel="noreferrer"
             class="nav-action motion-down"
             style="--i: 4"
-            id="login-btn"
-            aria-haspopup="dialog"
-            aria-expanded="false"
-            onclick="window.location.href='/'"
+            id="nav-wa-btn"
+            aria-label="Pesan Undangan via WhatsApp"
           >
-            Login
+            Pesan
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
-              <polyline points="10 17 15 12 10 7"></polyline>
-              <line x1="15" y1="12" x2="3" y2="12"></line>
+              <path d="M7 17 17 7"></path>
+              <path d="M8 7h9v9"></path>
             </svg>
-          </button>
+          </a>
         </div>
       </nav>
 
@@ -89,10 +90,11 @@ const navItems = [
         
         --ink-charcoal: #17160f;
         --deep-charcoal: #2f2e25;
-        --ivory-paper: #f7f5ea;
-        --soft-parchment: #efeddf;
+        --ivory-paper: #f1f1f1;
+        --soft-parchment: #f1f1f1;
         --warm-taupe: #b8aa92;
-        --muted-clay: #a9785f;
+        --muted-clay: #6e8fb3;
+        --bg-section: #ffffff;
 
         --accent: var(--muted-clay);
         --black: var(--ink-charcoal);
@@ -112,7 +114,7 @@ const navItems = [
       body {
         margin: 0;
         font-family: var(--font-body);
-        background-color: var(--white);
+        background-color: var(--bg-section);
         color: var(--black);
         min-height: 100vh;
         display: flex;
@@ -125,7 +127,7 @@ const navItems = [
         flex-direction: column;
         position: relative;
         z-index: 2;
-        background: var(--white);
+        background: var(--bg-section);
       }
       
       .hero-nav {
@@ -138,8 +140,8 @@ const navItems = [
         padding: 20px 20px 12px;
         background: linear-gradient(
           180deg,
-          rgba(247, 245, 234, 0.9),
-          rgba(247, 245, 234, 0)
+          rgba(255, 255, 255, 0.4),
+          rgba(255, 255, 255, 0)
         );
         backdrop-filter: blur(14px);
         
@@ -188,6 +190,7 @@ const navItems = [
         justify-content: center;
         gap: 8px;
         padding: 0 14px;
+        border: 1px solid var(--black);
         border-radius: 999px;
         background: var(--black);
         color: var(--white);
@@ -195,13 +198,14 @@ const navItems = [
         letter-spacing: 0.14em;
         white-space: nowrap;
         cursor: pointer;
-        border: none;
-        text-transform: uppercase;
-        transition: opacity 0.22s ease, color 0.22s ease;
+        text-decoration: none;
+        transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease;
       }
       
       .nav-action:hover {
-        opacity: 0.62;
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--white);
       }
       
       .nav-action svg {
@@ -241,6 +245,7 @@ const navItems = [
           align-items: center;
           justify-content: center;
           padding: 14px 32px;
+          border: 1px solid var(--black);
           background: var(--black);
           color: var(--white);
           text-decoration: none;
@@ -249,11 +254,13 @@ const navItems = [
           font-weight: 500;
           letter-spacing: 0.05em;
           text-transform: uppercase;
-          transition: background-color 0.3s var(--ease-soft), transform 0.3s var(--ease-soft);
+          transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, transform 0.22s ease;
           
           &:hover {
+            border-color: var(--accent);
             background-color: var(--accent);
-            transform: translateY(-2px);
+            color: var(--white);
+            transform: translateY(-1px);
           }
         }
       }

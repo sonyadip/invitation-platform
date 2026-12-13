@@ -86,35 +86,30 @@ function initMobileMenu() {
 }
 
 function initLoginModal() {
-  const loginBtn = document.getElementById('login-btn');
   const loginModal = document.getElementById('login-modal');
   const loginModalClose = document.getElementById('login-modal-close');
   const loginModalCloseBtn = document.getElementById('login-modal-close-btn');
   const loginForm = document.getElementById('login-form-unified');
   const usernameInput = document.getElementById('username') as HTMLInputElement | null;
 
-  if (!loginBtn || !loginModal || !loginModalClose || !loginModalCloseBtn) return;
+  if (!loginModal || !loginModalClose || !loginModalCloseBtn) return;
 
   const openModal = () => {
     loginModal.setAttribute('open', 'true');
-    loginBtn.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
   };
 
   const closeModal = () => {
     loginModal.removeAttribute('open');
-    loginBtn.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
   };
 
-  loginBtn.addEventListener('click', openModal);
   loginModalClose.addEventListener('click', closeModal);
   loginModalCloseBtn.addEventListener('click', closeModal);
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && loginModal.hasAttribute('open')) {
       closeModal();
-      loginBtn.focus();
     }
   });
 
@@ -142,6 +137,7 @@ function initLoginModal() {
 }
 
 function initTemplateCatalog() {
+  const templateGridStage = document.getElementById('template-grid-stage');
   const templateGrid = document.getElementById('template-grid');
   const filterBtns = document.querySelectorAll<HTMLButtonElement>('.template-filter-btn');
   const templateCardEls = document.querySelectorAll<HTMLElement>('.template-grid .template-card');
@@ -163,7 +159,60 @@ function initTemplateCatalog() {
 
   requestAnimationFrame(syncAllVariantIndicators);
   document.fonts?.ready.then(syncAllVariantIndicators);
-  window.addEventListener('resize', syncAllVariantIndicators);
+  const FILTER_EXIT_MS = 160;
+  const FILTER_ENTER_MS = 400;
+  const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const cardList = Array.from(templateCardEls);
+
+  let activeFilter =
+    document.querySelector<HTMLButtonElement>('.template-filter-btn.is-active')?.getAttribute('data-filter') ||
+    'pernikahan';
+  let filterSwapTimer = 0;
+  let filterCleanupTimer = 0;
+  let activeFilterRunId = 0;
+
+  const clearFilterTimers = () => {
+    if (filterSwapTimer) {
+      window.clearTimeout(filterSwapTimer);
+      filterSwapTimer = 0;
+    }
+    if (filterCleanupTimer) {
+      window.clearTimeout(filterCleanupTimer);
+      filterCleanupTimer = 0;
+    }
+  };
+
+  const resetStageHeightLock = () => {
+    if (!templateGridStage) return;
+    templateGridStage.classList.remove('is-height-transitioning');
+    templateGridStage.style.removeProperty('height');
+  };
+
+  const predecodeCardImages = (cards: HTMLElement[]) => {
+    for (const card of cards) {
+      const img = card.querySelector<HTMLImageElement>('.template-card__media img');
+      if (!img) continue;
+      img.loading = 'eager';
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {});
+      }
+    }
+  };
+
+  const finishFilterAnimation = (runId: number) => {
+    if (runId !== activeFilterRunId) return;
+    filterCleanupTimer = 0;
+    templateGrid?.classList.remove('is-filtering-in', 'is-filter-enter', 'is-filtering-out');
+    resetStageHeightLock();
+    getLenis()?.resize();
+  };
+
+  window.addEventListener('resize', () => {
+    if (templateGridStage?.classList.contains('is-height-transitioning')) {
+      resetStageHeightLock();
+    }
+    syncAllVariantIndicators();
+  });
 
   if (templateGrid) {
     templateGrid.addEventListener('click', (e) => {
@@ -254,35 +303,129 @@ function initTemplateCatalog() {
     });
   }
 
-  const applyFilter = (filter: string) => {
-    let visibleCount = 0;
-    templateCardEls.forEach((card) => {
-      const cardCat = card.getAttribute('data-category') || 'pernikahan';
-      if (cardCat === filter) {
-        card.classList.remove('is-filtered-out');
-        card.classList.add('is-visible');
-        visibleCount++;
-      } else {
-        card.classList.add('is-filtered-out');
-      }
-    });
+  const applyFilter = (filter: string, immediate = false) => {
+    activeFilter = filter;
+    const runId = ++activeFilterRunId;
+    clearFilterTimers();
 
-    if (emptyStateEl) {
-      emptyStateEl.classList.toggle('hidden', visibleCount > 0);
+    const matchingCards: HTMLElement[] = [];
+    for (const card of cardList) {
+      if ((card.getAttribute('data-category') || 'pernikahan') === filter) {
+        matchingCards.push(card);
+      }
     }
 
-    requestAnimationFrame(syncAllVariantIndicators);
+    if (immediate || reduceMotionQuery.matches || !templateGrid || !templateGridStage) {
+      templateGrid?.classList.remove('is-filtering-out', 'is-filter-enter', 'is-filtering-in');
+      resetStageHeightLock();
+      for (const card of cardList) {
+        const isMatch = (card.getAttribute('data-category') || 'pernikahan') === filter;
+        card.classList.toggle('is-filtered-out', !isMatch);
+        if (isMatch && !immediate) {
+          card.classList.add('is-visible');
+        }
+      }
+
+      if (emptyStateEl) {
+        emptyStateEl.classList.toggle('hidden', matchingCards.length > 0);
+      }
+
+      requestAnimationFrame(syncAllVariantIndicators);
+      getLenis()?.resize();
+      return;
+    }
+
+    predecodeCardImages(matchingCards);
+
+    // If the user reversed mid-exit before cards swapped, recover the current grid cleanly.
+    const alreadyShowingTarget = matchingCards.some((card) => !card.classList.contains('is-filtered-out'));
+    if (alreadyShowingTarget) {
+      const fromHeight = templateGridStage.getBoundingClientRect().height;
+      templateGridStage.classList.remove('is-height-transitioning');
+      templateGridStage.style.height = 'auto';
+      const toHeight = templateGridStage.getBoundingClientRect().height;
+      templateGridStage.style.height = `${fromHeight}px`;
+      void templateGridStage.offsetHeight;
+
+      if (Math.abs(toHeight - fromHeight) > 0.5) {
+        templateGridStage.classList.add('is-height-transitioning');
+        templateGridStage.style.height = `${toHeight}px`;
+      } else {
+        templateGridStage.style.removeProperty('height');
+      }
+
+      templateGrid.classList.remove('is-filtering-out', 'is-filter-enter');
+      templateGrid.classList.add('is-filtering-in');
+      filterCleanupTimer = window.setTimeout(() => finishFilterAnimation(runId), FILTER_ENTER_MS + 40);
+      return;
+    }
+
+    // Freeze the outer stage height so cards inside #template-grid keep their natural grid tracks.
+    const startHeight = templateGridStage.getBoundingClientRect().height;
+    templateGridStage.classList.remove('is-height-transitioning');
+    templateGridStage.style.height = `${startHeight}px`;
+
+    templateGrid.classList.remove('is-filter-enter', 'is-filtering-in');
+    templateGrid.classList.add('is-filtering-out');
+
+    filterSwapTimer = window.setTimeout(() => {
+      if (runId !== activeFilterRunId) return;
+      filterSwapTimer = 0;
+
+      const fromHeight = templateGridStage.getBoundingClientRect().height;
+
+      templateGrid.classList.remove('is-filtering-out', 'is-filtering-in');
+      templateGrid.classList.add('is-filter-enter');
+
+      for (const card of cardList) {
+        const isMatch = (card.getAttribute('data-category') || 'pernikahan') === filter;
+        card.classList.toggle('is-filtered-out', !isMatch);
+        if (isMatch) {
+          card.classList.add('is-visible');
+        }
+      }
+
+      if (emptyStateEl) {
+        emptyStateEl.classList.toggle('hidden', matchingCards.length > 0);
+      }
+
+      syncAllVariantIndicators();
+
+      templateGridStage.classList.remove('is-height-transitioning');
+      templateGridStage.style.height = 'auto';
+      const toHeight = templateGridStage.getBoundingClientRect().height;
+
+      templateGridStage.style.height = `${fromHeight}px`;
+      void templateGridStage.offsetHeight;
+
+      if (Math.abs(toHeight - fromHeight) > 0.5) {
+        templateGridStage.classList.add('is-height-transitioning');
+        templateGridStage.style.height = `${toHeight}px`;
+      } else {
+        templateGridStage.style.removeProperty('height');
+      }
+
+      templateGrid.classList.remove('is-filter-enter');
+      templateGrid.classList.add('is-filtering-in');
+
+      filterCleanupTimer = window.setTimeout(() => finishFilterAnimation(runId), FILTER_ENTER_MS + 40);
+    }, FILTER_EXIT_MS);
+  };
+
+  const setActiveFilterButton = (targetBtn: HTMLButtonElement) => {
+    filterBtns.forEach((b) => {
+      const isSelected = b === targetBtn;
+      b.classList.toggle('is-active', isSelected);
+      b.setAttribute('aria-selected', String(isSelected));
+    });
   };
 
   filterBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const filter = btn.getAttribute('data-filter') || 'pernikahan';
-      filterBtns.forEach((b) => {
-        b.classList.remove('is-active');
-        b.setAttribute('aria-selected', 'false');
-      });
-      btn.classList.add('is-active');
-      btn.setAttribute('aria-selected', 'true');
+      if (filter === activeFilter) return;
+
+      setActiveFilterButton(btn);
       applyFilter(filter);
 
       try {
@@ -306,7 +449,11 @@ function initTemplateCatalog() {
     const targetCategory =
       initialParams.get('kategori') || initialParams.get('category') || initialParams.get('filter');
     if (targetCategory?.toLowerCase() === 'metatah') {
-      document.querySelector<HTMLButtonElement>('.template-filter-btn[data-filter="metatah"]')?.click();
+      const metatahBtn = document.querySelector<HTMLButtonElement>('.template-filter-btn[data-filter="metatah"]');
+      if (metatahBtn) {
+        setActiveFilterButton(metatahBtn);
+        applyFilter('metatah', true);
+      }
     }
   } catch {
     // Ignore invalid URL query parsing.

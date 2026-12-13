@@ -102,7 +102,8 @@ export const LANDING_NAV_ITEMS: ReadonlyArray<readonly [string, string]> = [
   ['Dashboard', '#dashboard'],
   ['Fitur', '#features'],
   ['FAQ', '#faq'],
-  ['Konsultasi', '#booking']
+  ['Konsultasi', '#booking'],
+  ['Login', '/login']
 ];
 
 export const LANDING_FEATURES: readonly FeatureItem[] = [
@@ -194,6 +195,11 @@ export const LANDING_ADDONS: readonly AddonItem[] = [
     name: 'Tambah Video',
     price: '+ 20.000 / video',
     desc: 'Tambahan slot 1 video di luar kuota standar 1 video untuk menyisipkan teaser prewedding, dokumentasi, atau video ucapan tambahan di dalam undangan.'
+  },
+  {
+    name: 'Aktif Selamanya',
+    price: '+ 50.000',
+    desc: 'Masa aktif tautan undangan diperpanjang secara permanen tanpa batas 3 bulan—seluruh foto, cerita, dan arsip ucapan & RSVP tetap dapat dibuka sebagai kenangan.'
   }
 ];
 
@@ -270,7 +276,7 @@ export const LANDING_FAQS: readonly FaqItem[] = [
   },
   {
     q: 'Berapa lama link undangan akan tetap aktif?',
-    a: 'Tautan undangan akan tetap aktif hingga <strong>3 bulan setelah acara selesai</strong>. Seluruh rekapan doa restu, ucapan selamat, dan konfirmasi kehadiran dari para tamu tetap tersimpan aman dan dapat Anda akses kapan saja.'
+    a: 'Tautan undangan akan tetap aktif hingga <strong>3 bulan setelah acara selesai</strong>. Seluruh rekapan doa restu, ucapan selamat, dan konfirmasi kehadiran dari para tamu tetap tersimpan aman dan dapat Anda akses kapan saja. Tersedia juga addon <strong>Aktif Selamanya</strong> agar tautan tetap aktif tanpa batas waktu.'
   },
   {
     q: 'Bagaimana jika ada perubahan jadwal atau lokasi setelah undangan disebar?',

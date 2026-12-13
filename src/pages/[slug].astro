@@ -301,10 +301,11 @@ const gateDescription = isPrivateBlocked
     color-scheme: light;
     --ink-charcoal: #17160f;
     --deep-charcoal: #2f2e25;
-    --ivory-paper: #f7f5ea;
-    --soft-parchment: #efeddf;
+    --ivory-paper: #f1f1f1;
+    --soft-parchment: #f1f1f1;
     --warm-taupe: #b8aa92;
-    --muted-clay: #a9785f;
+    --muted-clay: #6e8fb3;
+    --bg-section: #ffffff;
     --accent: var(--muted-clay);
     --black: var(--ink-charcoal);
     --white: var(--ivory-paper);
@@ -316,7 +317,7 @@ const gateDescription = isPrivateBlocked
     display: flex;
     flex-direction: column;
     min-height: 100svh;
-    background: var(--white);
+    background: var(--bg-section);
     color: var(--black);
     font-family: var(--font-body);
     box-sizing: border-box;
@@ -334,7 +335,7 @@ const gateDescription = isPrivateBlocked
     align-items: center;
     justify-content: space-between;
     padding: 20px 20px 12px;
-    background: linear-gradient(180deg, rgba(247,245,234,0.9), rgba(247,245,234,0));
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0));
     backdrop-filter: blur(14px);
 
     @media (max-width: 768px) { padding: 14px 12px 10px; }
@@ -367,6 +368,7 @@ const gateDescription = isPrivateBlocked
     justify-content: center;
     gap: 8px;
     padding: 0 18px;
+    border: 1px solid var(--black);
     border-radius: 999px;
     background: var(--black);
     color: var(--white);
@@ -375,10 +377,13 @@ const gateDescription = isPrivateBlocked
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
-    border: none;
     font-family: var(--font-body);
-    transition: opacity 0.22s ease;
-    &:hover { opacity: 0.65; }
+    transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+    &:hover {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--white);
+    }
   }
 
   .status-section {
@@ -432,6 +437,7 @@ const gateDescription = isPrivateBlocked
     justify-content: center;
     gap: 8px;
     padding: 14px 36px;
+    border: 1px solid var(--black);
     background: var(--black);
     color: var(--white);
     text-decoration: none;
@@ -440,7 +446,7 @@ const gateDescription = isPrivateBlocked
     font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    transition: background-color 0.3s var(--ease-soft), transform 0.3s var(--ease-soft);
+    transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, transform 0.22s ease;
 
     svg {
       width: 14px;
@@ -449,8 +455,10 @@ const gateDescription = isPrivateBlocked
     }
 
     &:hover {
+      border-color: var(--accent);
       background-color: var(--accent);
-      transform: translateY(-2px);
+      color: var(--white);
+      transform: translateY(-1px);
 
       svg {
         transform: translateX(3px);
@@ -475,7 +483,7 @@ const gateDescription = isPrivateBlocked
     text-transform: uppercase;
     letter-spacing: 0.12em;
     font-weight: 600;
-    color: var(--grey);
+    color: var(--deep-charcoal);
   }
 
   .gate-form__input {
@@ -483,16 +491,16 @@ const gateDescription = isPrivateBlocked
     padding: 12px 14px;
     border-radius: 8px;
     background: var(--soft-parchment);
-    border: 1px solid var(--warm-taupe);
+    border: 1px solid rgba(23, 22, 15, 0.2);
     color: var(--black);
     font-size: 14px;
     font-family: var(--font-body);
     outline: none;
     transition: border-color 0.2s, box-shadow 0.2s;
-    &::placeholder { color: var(--warm-taupe); }
+    &::placeholder { color: rgba(23, 22, 15, 0.45); }
     &:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(169, 120, 95, 0.15);
+      box-shadow: 0 0 0 3px rgba(110, 143, 179, 0.18);
     }
   }
 
@@ -508,9 +516,9 @@ const gateDescription = isPrivateBlocked
   .gate-form__submit {
     width: 100%;
     padding: 13px;
+    border: 1px solid var(--black);
     background: var(--black);
     color: var(--white);
-    border: none;
     border-radius: 8px;
     font-family: var(--font-body);
     font-weight: 600;
@@ -518,7 +526,12 @@ const gateDescription = isPrivateBlocked
     text-transform: uppercase;
     letter-spacing: 0.12em;
     cursor: pointer;
-    transition: background 0.2s var(--ease-soft);
-    &:hover { background: var(--accent); }
+    transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+    &:hover {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--white);
+      transform: translateY(-1px);
+    }
   }
 </style>

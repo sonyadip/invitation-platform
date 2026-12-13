@@ -143,10 +143,12 @@ const imageType = imageUrl.endsWith('.png') ? 'image/png' : (imageUrl.endsWith('
 
       --ink-charcoal: #17160f;
       --deep-charcoal: #2f2e25;
-      --ivory-paper: #f7f5ea;
-      --soft-parchment: #efeddf;
+      --ivory-paper: #f1f1f1;
+      --soft-parchment: #f1f1f1;
       --warm-taupe: #b8aa92;
-      --muted-clay: #a9785f;
+      --muted-clay: #6e8fb3;
+      --sec-bg-section: #3b5973;
+      --bg-section: #ffffff;
 
       --accent: var(--muted-clay);
       --black: var(--ink-charcoal);
@@ -204,8 +206,8 @@ const imageType = imageUrl.endsWith('.png') ? 'image/png' : (imageUrl.endsWith('
       padding: 20px 20px 12px;
       background: linear-gradient(
         180deg,
-        rgba(247, 245, 234, 0.9),
-        rgba(247, 245, 234, 0)
+        rgba(241, 241, 241, 0.9),
+        rgba(241, 241, 241, 0)
       );
       backdrop-filter: blur(14px);
     }
@@ -237,11 +239,11 @@ const imageType = imageUrl.endsWith('.png') ? 'image/png' : (imageUrl.endsWith('
       position: relative;
       width: 100%;
       max-width: 400px;
-      background: var(--white);
+      background: var(--bg-section);
       padding: 2.5rem;
       border-radius: 1.5rem;
-      border: 1px solid rgba(47, 46, 37, 0.08);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(23, 22, 15, 0.08);
+      box-shadow: 0 20px 50px -12px rgba(23, 22, 15, 0.16);
       transform: translateY(20px);
       opacity: 0;
       animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
@@ -259,7 +261,7 @@ const imageType = imageUrl.endsWith('.png') ? 'image/png' : (imageUrl.endsWith('
       background: transparent;
       border: none;
       cursor: pointer;
-      color: var(--grey);
+      color: rgba(23, 22, 15, 0.55);
       transition: color 0.2s ease, background-color 0.2s ease;
       padding: 0.25rem;
       border-radius: 50%;
@@ -282,6 +284,7 @@ const imageType = imageUrl.endsWith('.png') ? 'image/png' : (imageUrl.endsWith('
     .login-modal__header p {
       font-size: 0.9rem;
       margin-bottom: 2rem;
+      color: var(--deep-charcoal);
     }
 
     .form-group {
@@ -303,15 +306,15 @@ const imageType = imageUrl.endsWith('.png') ? 'image/png' : (imageUrl.endsWith('
       border-radius: 0.75rem;
       font-family: var(--font-body);
       font-size: 0.9rem;
-      background: var(--white);
+      background: var(--bg-section);
       color: var(--black);
       transition: all 0.2s ease;
     }
 
     .form-group input:focus {
       outline: none;
-      border-color: var(--black);
-      box-shadow: 0 0 0 3px rgba(169, 120, 95, 0.1);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(110, 143, 179, 0.18);
     }
 
     .form-group input[readonly] {
@@ -325,17 +328,20 @@ const imageType = imageUrl.endsWith('.png') ? 'image/png' : (imageUrl.endsWith('
       padding: 1rem;
       background: var(--black);
       color: var(--white);
-      border: none;
+      border: 1px solid var(--black);
       border-radius: 0.75rem;
       font-family: inherit;
       font-weight: 600;
       font-size: 0.95rem;
       cursor: pointer;
-      transition: background-color 0.2s ease, transform 0.1s ease;
+      transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
     }
 
     .submit-btn:hover {
-      background: var(--deep-charcoal);
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--white);
+      transform: translateY(-1px);
     }
 
     .submit-btn:active {
