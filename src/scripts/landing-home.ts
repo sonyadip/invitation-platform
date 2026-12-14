@@ -40,10 +40,13 @@ function initMobileMenu() {
     const rect = menuToggle.getBoundingClientRect();
     const menuHeight = navLinks.offsetHeight;
     const menuWidth = navLinks.offsetWidth;
+    const labelEl = menuToggle.querySelector<HTMLElement>('.menu-toggle__label');
+    const labelClearance =
+      labelEl && !menuToggle.classList.contains('is-scrolled') ? labelEl.offsetHeight + 6 : 0;
 
     const topPos =
       rect.bottom + 16 + menuHeight > window.innerHeight
-        ? rect.top - menuHeight - 10
+        ? rect.top - menuHeight - 10 - labelClearance
         : rect.bottom + 10;
 
     let leftPos = rect.right - menuWidth;

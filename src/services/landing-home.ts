@@ -102,7 +102,7 @@ export const LANDING_NAV_ITEMS: ReadonlyArray<readonly [string, string]> = [
   ['Dashboard', '#dashboard'],
   ['Fitur', '#features'],
   ['FAQ', '#faq'],
-  ['Konsultasi', '#booking'],
+  // ['Konsultasi', '#booking'],
   ['Login', '/login']
 ];
 

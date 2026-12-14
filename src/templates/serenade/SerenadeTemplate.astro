@@ -112,11 +112,11 @@ function formatCleanTime(startTime?: string, endTime?: string): string {
 }
 
 const themeAssets = themeConfig.assets || {};
-const coverImage = themeAssets.coverImage || themeAssets.heroImage || (isPreview ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS09888.webp' : bgHero.src);
+const coverImage = themeAssets.coverImage || themeAssets.heroImage || (isPreview ? 'https://media.senadda.id/yudha-ninda/hero/cover.webp' : bgHero.src);
 const heroImage = themeAssets.heroImage || bgHero.src;
 const brideImage = themeAssets.brideImage || (isPreview ? coupleBride.src : '');
 const groomImage = themeAssets.groomImage || (isPreview ? coupleGroom.src : '');
-const closingImage = themeAssets.closingImage || themeAssets.heroImage || (isPreview ? 'https://media.senadda.id/rah-agus-komala/closing/closing.webp' : undefined);
+const closingImage = themeAssets.closingImage || themeAssets.heroImage || (isPreview ? 'https://media.senadda.id/yudha-ninda/closing/closing.webp' : undefined);
 const resolvedHeroVideo = resolveEffectiveHeroVideo(sections, themeAssets);
 const heroVideo = resolvedHeroVideo ? toCdnUrl(resolvedHeroVideo) : '';
 const bgVideoPoster = themeAssets.videoPoster || themeAssets.posterImage || coverImage;
@@ -451,7 +451,7 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
                   const venueFormatted = evt.venue_name || 'Venue';
                   const eventCoupleImage = (evt as any)?.image
                     || themeAssets.eventImage
-                    || (isPreview ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS00134.webp' : undefined)
+                    || (isPreview ? 'https://media.senadda.id/yudha-ninda/event/event.webp' : undefined)
                     || (activeGallery && activeGallery.length > 1 ? activeGallery[1].image_url : undefined)
                     || (activeGallery && activeGallery.length > 0 ? activeGallery[0].image_url : undefined)
                     || heroImage
