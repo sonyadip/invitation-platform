@@ -43,16 +43,27 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
     let settings: any = null;
     let settingsError: any = null;
 
-    const fullSettingsRes = await (supabase
-      .from('invitation_settings')
-      .select('rsvp_enabled, expiration_date, private_guest_only, double_event_enabled')
-      .eq('wedding_id', weddingId)
-      .maybeSingle() as any);
+    const [weddingRes, fullSettingsRes] = await Promise.all([
+      supabase
+        .from('weddings')
+        .select('id, deleted_at')
+        .eq('id', weddingId)
+        .maybeSingle(),
+      supabase
+        .from('invitation_settings')
+        .select('rsvp_enabled, expiration_date, maintenance_mode, private_guest_only, double_event_enabled')
+        .eq('wedding_id', weddingId)
+        .maybeSingle() as any
+    ]);
+
+    if (!weddingRes.error && (!weddingRes.data || weddingRes.data.deleted_at)) {
+      return jsonResponse({ error: 'Invitation not found or has been removed.' }, 404);
+    }
 
     if (fullSettingsRes.error && isMissingColumnError(fullSettingsRes.error, ['private_guest_only', 'double_event_enabled'])) {
       const fallbackRes = await (supabase
         .from('invitation_settings')
-        .select('rsvp_enabled, expiration_date')
+        .select('rsvp_enabled, expiration_date, maintenance_mode')
         .eq('wedding_id', weddingId)
         .maybeSingle() as any);
       settings = fallbackRes.data;
@@ -77,25 +88,32 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
 
     const validated = validateRSVPInput(name, attendance, count);
 
+    let isAuthorizedSession = false;
+    if (settings.private_guest_only || settings.maintenance_mode) {
+      const session = locals.session || await getSessionFromCookies(cookies);
+      isAuthorizedSession = session
+        ? await hasWeddingWriteAccess(await getSupabaseAdmin(locals.runtime?.env), session, weddingId)
+        : false;
+    }
+
+    if (settings.maintenance_mode && !isAuthorizedSession) {
+      return jsonResponse({ error: 'Undangan sedang dalam pemeliharaan. RSVP sementara ditutup.' }, 403);
+    }
+
     let matchedGuest: { id: string; guest_name: string; event_group: string } | null = null;
     if (settings.private_guest_only || settings.double_event_enabled) {
-      matchedGuest = await findRegisteredGuestByName(weddingId, validated.name, locals.runtime?.env);
+      const rawLookupName = String(name || '').trim().slice(0, 255);
+      matchedGuest = await findRegisteredGuestByName(weddingId, rawLookupName || validated.name, locals.runtime?.env);
       if (!matchedGuest && typeof payload.invitedGuest === 'string' && payload.invitedGuest.trim()) {
         matchedGuest = await findRegisteredGuestByName(weddingId, payload.invitedGuest, locals.runtime?.env);
       }
     }
 
-    if (settings.private_guest_only) {
-      const session = locals.session || await getSessionFromCookies(cookies);
-      const isAuthorizedSession = session
-        ? await hasWeddingWriteAccess(await getSupabaseAdmin(locals.runtime?.env), session, weddingId)
-        : false;
-      if (!isAuthorizedSession && !matchedGuest) {
-        return jsonResponse(
-          { error: 'Undangan ini bersifat privat. Hanya tamu terdaftar yang dapat mengirim konfirmasi.' },
-          403
-        );
-      }
+    if (settings.private_guest_only && !isAuthorizedSession && !matchedGuest) {
+      return jsonResponse(
+        { error: 'Undangan ini bersifat privat. Hanya tamu terdaftar yang dapat mengirim konfirmasi.' },
+        403
+      );
     }
 
     const resolvedEventGroup = settings.double_event_enabled
@@ -146,7 +164,10 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
         guest_name: validated.name,
         attendance_status: validated.status,
         guest_count: validated.count,
-        has_message: Boolean(normalizedMessage)
+        has_message: Boolean(normalizedMessage),
+        ...(matchedGuest && matchedGuest.guest_name !== validated.name
+          ? { matched_guest_name: matchedGuest.guest_name }
+          : {})
       }
     }, locals.runtime?.env);
 

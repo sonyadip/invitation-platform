@@ -346,11 +346,11 @@ if (Astro.request.method === 'POST') {
           <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
             <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; color: var(--admin-zinc-900);">
               <input type="checkbox" name="privateGuestOnly" id="privateGuestOnlyToggle" checked={values.privateGuestOnly} style="width: 16px; height: 16px; margin: 0;" />
-              <span>Aktifkan Private Link (Wajib Terdaftar / 404 Jika Tidak Ada)</span>
+              <span>Aktifkan Mode Private Link (Khusus Tamu Terdaftar)</span>
             </label>
-            <span style="font-size: 11px; color: var(--admin-text-muted);">Owner &amp; Admin Bypass</span>
+            <span style="font-size: 11px; color: var(--admin-text-muted);">Private Link · HTTP 403</span>
           </div>
-          <span class="hint">Pengunjung tanpa <code>?to=Nama</code> yang terdaftar di Daftar Tamu akan mendapat 404. Hanya Admin atau Client pemilik undangan yang sedang login dapat tetap membuka undangan.</span>
+          <span class="hint">Pengunjung tanpa <code>?to=Nama</code> atau yang belum terdaftar di Daftar Tamu akan diblokir (halaman Undangan Privat HTTP 403, termasuk blokir RSVP &amp; ucapan). Admin &amp; Client pemilik yang sedang login tetap dapat membuka tanpa <code>?to=Nama</code>.</span>
         </div>
 
         <div style="background: var(--admin-card-bg); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); padding: 14px; display: flex; flex-direction: column; gap: 6px;">

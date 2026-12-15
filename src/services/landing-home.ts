@@ -109,97 +109,97 @@ export const LANDING_NAV_ITEMS: ReadonlyArray<readonly [string, string]> = [
 export const LANDING_FEATURES: readonly FeatureItem[] = [
   {
     name: 'Tamu Tanpa Batas',
-    desc: 'Undang sebanyak mungkin keluarga dan rekan dengan sapaan nama tamu personal di link maupun via Dashboard Tamu.'
+    desc: 'Undangan dapat dibagikan kepada tamu tanpa batas.'
   },
   {
     name: 'RSVP & Ucapan',
-    desc: 'Form konfirmasi kehadiran dan doa restu langsung di halaman undangan yang terekap otomatis secara real-time.'
+    desc: 'Tamu dapat mengonfirmasi kehadiran dan mengirimkan ucapan langsung melalui undangan.'
   },
   {
     name: 'Amplop Digital',
-    desc: 'Cantumkan nomor rekening atau QR dompet digital lengkap dengan tombol salin cepat untuk memudahkan tamu.'
+    desc: 'Cantumkan nomor rekening atau QRIS agar tamu dapat mengirimkan hadiah secara digital.'
   },
   {
     name: 'Navigasi Maps',
-    desc: 'Sematkan titik lokasi acara yang terhubung langsung dengan Google Maps agar tamu tidak kesulitan menuju venue.'
+    desc: 'Lokasi acara terhubung langsung dengan Google Maps sehingga tamu dapat menemukan tempat acara dengan mudah.'
   },
   {
     name: 'Total 15 Foto',
-    desc: 'Kuota standar hingga 15 foto resolusi tinggi untuk foto sampul, profil mempelai, galeri, dan bagian penutup.'
+    desc: 'Tampilkan hingga 15 foto pada sampul, profil, galeri, dan bagian lainnya.'
   },
   {
     name: 'Musik Latar',
-    desc: 'Bebas request lagu favorit Anda—putar musik latar otomatis dengan kontrol putar/jeda saat undangan dibuka tamu.'
+    desc: 'Bebas request lagu pilihan sebagai musik latar undangan, dengan kontrol putar dan jeda.'
   },
   {
     name: 'Hitung Mundur',
-    desc: 'Penghitung waktu mundur real-time menuju hari, jam, dan menit acara dimulai untuk menjaga antusiasme tamu.'
+    desc: 'Tampilkan hitung mundur menuju hari acara dalam hari, jam, menit, dan detik.'
   },
   {
     name: 'Kisah Cinta',
-    desc: 'Abadikan perjalanan momen spesial Anda dan pasangan dalam linimasa cerita yang ringkas dan menyentuh.'
+    desc: 'Ceritakan perjalanan Anda bersama pasangan melalui bagian cerita di undangan.'
   },
   {
     name: 'Total 1 Video',
-    desc: 'Kuota 1 video untuk latar sinematik di pembuka atau cuplikan prewedding pada tema yang mendukung video.'
+    desc: 'Tampilkan 1 video pilihan, seperti video prewedding atau dokumentasi lainnya.'
   },
   {
     name: 'Simpan Kalender',
-    desc: 'Tombol sekali ketuk bagi tamu untuk menyimpan jadwal acara langsung ke Google Calendar atau kalender ponsel.'
+    desc: 'Tamu dapat menyimpan jadwal acara langsung ke Google Calendar atau kalender ponsel.'
   },
   {
     name: 'Link Instagram',
-    desc: 'Tautkan profil Instagram mempelai di bagian profil agar tamu dapat terhubung lebih dekat sebelum hari H.'
+    desc: 'Tambahkan tautan Instagram pada profil agar tamu dapat mengunjungi akun Anda.'
   },
   {
     name: 'Aktif 3 Bulan',
-    desc: 'Tautan undangan tetap dapat diakses hingga 3 bulan setelah acara selesai beserta seluruh arsip ucapan & RSVP.'
+    desc: 'Undangan tetap dapat dibuka hingga 3 bulan setelah acara, termasuk untuk melihat kembali ucapan dan konfirmasi kehadiran tamu.'
   },
   {
     name: 'Dashboard Analytics',
-    desc: 'Pantau jumlah pengunjung, status pengiriman link undangan, dan ringkasan kehadiran tamu langsung dari dashboard.'
+    desc: 'Lihat jumlah pengunjung undangan, status pengiriman link, dan ringkasan kehadiran tamu.'
   },
   {
     name: 'Export Data Tamu',
-    desc: 'Unduh rekap daftar tamu, konfirmasi kehadiran, jumlah pax, dan doa restu ke format Excel/CSV kapan saja.'
+    desc: 'Unduh daftar tamu, konfirmasi kehadiran, jumlah tamu, dan ucapan dalam format Excel atau CSV.'
   }
 ];
 
 export const LANDING_ADDONS: readonly AddonItem[] = [
   {
-    name: 'Prioritas 12 jam',
-    price: '+ 50.000',
-    desc: 'Pengerjaan ekspres sehingga undangan digital siap ditinjau dan disebar maksimal 12 jam setelah seluruh data acara dan materi foto kami terima lengkap.'
+    name: 'Prioritas 12 Jam',
+    price: '+ Rp50.000',
+    desc: 'Undangan diprioritaskan untuk selesai maksimal 12 jam setelah seluruh data dan foto diterima lengkap.'
   },
   {
     name: 'Multi-Sesi Tamu (1 Link)',
-    price: '+ 75.000',
-    desc: 'Satu link undangan yang otomatis menampilkan jadwal hadir, kuota, dan rekap RSVP berbeda untuk tiap kelompok tamu (misalnya Sesi Pagi, Sesi Sore, atau VIP).'
+    price: '+ Rp75.000',
+    desc: 'Satu link undangan dapat digunakan untuk beberapa acara atau sesi dengan jadwal dan daftar tamu yang berbeda. Misalnya, Tamu A menerima undangan Akad Nikah, sedangkan Tamu B menerima undangan Resepsi. Bisa juga digunakan untuk membagi tamu berdasarkan sesi pagi atau sesi sore.'
   },
   {
     name: 'Mode Private Link',
-    price: '+ 50.000',
-    desc: 'Akses undangan dibatasi khusus bagi tamu yang terdaftar di Dashboard Tamu melalui link personalnya, sehingga pengunjung tanpa undangan resmi tidak dapat membuka detail acara.'
+    price: '+ Rp50.000',
+    desc: 'Undangan hanya dapat dibuka melalui link khusus yang diberikan kepada tamu terdaftar.'
   },
   {
     name: 'Bundle Multi-Sesi + Private',
-    price: '+ 100.000',
-    desc: 'Paket gabungan Multi-Sesi Tamu dan Mode Private Link dalam satu link undangan—jadwal tamu tertata per sesi sekaligus menjaga privasi acara secara penuh (hemat 25rb).'
+    price: '+ Rp100.000',
+    desc: 'Gabungan Multi-Sesi Tamu dan Private Link. Atur kelompok tamu sekaligus batasi akses undangan melalui link khusus.'
   },
   {
     name: 'Tambah Foto',
-    price: '+ 20.000 / 5 foto',
-    desc: 'Tambahan kapasitas galeri kelipatan 5 foto dari kuota standar 15 foto, ideal untuk menampilkan lebih banyak momen prewedding maupun rangkaian acara.'
+    price: '+ Rp20.000 / 5 foto',
+    desc: 'Tambahkan kapasitas hingga 5 foto untuk setiap pembelian, di luar kuota standar.'
   },
   {
     name: 'Tambah Video',
-    price: '+ 20.000 / video',
-    desc: 'Tambahan slot 1 video di luar kuota standar 1 video untuk menyisipkan teaser prewedding, dokumentasi, atau video ucapan tambahan di dalam undangan.'
+    price: '+ Rp20.000 / video',
+    desc: 'Tambahkan 1 slot video untuk setiap pembelian, di luar kuota standar.'
   },
   {
     name: 'Aktif Selamanya',
-    price: '+ 50.000',
-    desc: 'Masa aktif tautan undangan diperpanjang secara permanen tanpa batas 3 bulan—seluruh foto, cerita, dan arsip ucapan & RSVP tetap dapat dibuka sebagai kenangan.'
+    price: '+ Rp50.000',
+    desc: 'Undangan dapat diakses tanpa batas waktu. Foto, cerita, ucapan, dan arsip RSVP tetap tersimpan.'
   }
 ];
 
@@ -300,11 +300,11 @@ export const LANDING_FAQS: readonly FaqItem[] = [
   },
   {
     q: 'Apakah 1 link undangan bisa membagi jam hadir tamu yang berbeda-beda (Multi-Sesi)?',
-    a: 'Bisa. Dengan fitur <strong>Multi-Sesi Tamu</strong>, Anda cukup memakai satu link utama yang sama. Sistem otomatis menampilkan jadwal sesi, kuota, dan rekap RSVP masing-masing kelompok tamu (misalnya Sesi Siang, Sesi Sore, atau VIP) tanpa membingungkan tamu.'
+    a: 'Bisa. Dengan fitur <strong>Multi-Sesi Tamu</strong>, Anda cukup memakai satu link utama yang sama. Sistem otomatis menampilkan jadwal sesi, kuota, dan rekap RSVP masing-masing kelompok tamu (misalnya Sesi Siang atau Sesi Sore) tanpa membingungkan tamu.'
   },
   {
-    q: 'Bisakah undangan dibuat khusus untuk tamu terdaftar saja (Private Link)?',
-    a: 'Bisa. Saat mode <strong>Private Guest Only</strong> diaktifkan, hanya tamu yang namanya terdaftar di Dashboard Tamu (dibuka melalui link personalnya) yang dapat mengakses detail undangan dan mengirim ucapan. Pengunjung tanpa undangan resmi akan melihat halaman pemberitahuan acara privat.'
+    q: 'Bisakah undangan dibuat khusus untuk tamu terdaftar saja (Mode Private Link)?',
+    a: 'Bisa. Saat <strong>Mode Private Link</strong> diaktifkan, hanya tamu yang terdaftar di Dashboard (bisa input satuan atau <strong>import massal dari Excel</strong>) yang dapat mengakses detail undangan dan mengirim ucapan. Pengunjung tanpa tautan personal akan melihat halaman pemberitahuan acara privat, sehingga foto, lokasi, dan amplop digital Anda tetap terlindungi.'
   }
 ];
 
@@ -731,6 +731,8 @@ export function buildHomeJsonLd(params: {
           'Undangan Pawiwahan Bali',
           'Undangan Metatah Bali',
           'Undangan Mepandes Bali',
+          'Undangan Privat',
+          'Undangan Digital Private Link',
           'RSVP Online',
           'Website Pernikahan'
         ]

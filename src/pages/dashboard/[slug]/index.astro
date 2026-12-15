@@ -24,6 +24,8 @@ if (!report) {
 }
 
 const doubleEventEnabled = Boolean(report.settings?.doubleEventEnabled);
+const privateGuestOnly = Boolean(report.settings?.privateGuestOnly);
+const registeredGuestCount = report.sentInvitations?.length || 0;
 const sessionSummaries = doubleEventEnabled
   ? buildSessionRsvpSummary(
       buildGuestEventOptions(
@@ -107,13 +109,39 @@ const showCoupleIgStat = Boolean(
       <div class="hero-card__bg" style={`background-image: url('${coverImage}')`}></div>
       <div class="hero-card__content">
         <h1 class="hero-card__title">{coupleName}</h1>
-        <a href={link} target="_blank" rel="noopener noreferrer" class="hero-card__link">
-          <span>{link.replace('https://', '')}</span>
-          <span class="material-symbols-outlined" style="font-size: 14px;">open_in_new</span>
-        </a>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px;">
+          <a href={link} target="_blank" rel="noopener noreferrer" class="hero-card__link" style="margin-top: 0;">
+            <span>{link.replace('https://', '')}</span>
+            <span class="material-symbols-outlined" style="font-size: 14px;">open_in_new</span>
+          </a>
+          {privateGuestOnly && (
+            <a href={`/dashboard/${slug}/kirim-undangan`} class="hero-card__link" style="margin-top: 0;" title="Mode Private Link aktif — kelola tautan personal tamu">
+              <span>🔒 Private Link</span>
+            </a>
+          )}
+        </div>
       </div>
     </div>
   </section>
+
+  {privateGuestOnly && registeredGuestCount === 0 && (
+    <section class="fade-in-bottom animate-on-scroll">
+      <div class="bento-card" style="border-left: 3px solid var(--color-primary, #17160f);">
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 240px;">
+            <h3 class="bento-card__title" style="margin-bottom: 6px;">🔒 Mode Private Link Aktif — Isi Daftar Tamu</h3>
+            <p style="margin: 0; font-size: 13px; line-height: 1.55; color: var(--color-on-surface-variant);">
+              Saat ini belum ada tamu terdaftar. Tambahkan nama tamu atau import dari Excel di menu <strong>Kirim Undangan</strong>, lalu bagikan link personalnya (<code>?to=Nama</code>). Link umum tanpa nama tamu tidak dapat dibuka oleh tamu.
+            </p>
+          </div>
+          <a href={`/dashboard/${slug}/kirim-undangan`} class="btn-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap;">
+            <span>Isi Daftar Tamu</span>
+            <span class="material-symbols-outlined" style="font-size: 16px;">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  )}
 
   <section class="fade-in-bottom animate-on-scroll">
     <div class="bento-card bento-card--overview">

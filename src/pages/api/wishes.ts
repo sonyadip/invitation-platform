@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { supabase } from '../../lib/supabase';
 import { getSupabaseAdmin, hasWeddingWriteAccess } from '../../lib/supabase-admin';
 import { findRegisteredGuestByName } from '../../services/invitation';
+import { isInvitationUnlocked } from '../../services/invitation-runtime';
 import { jsonResponse, parseBoundedInt } from '../../utils/http';
 import { getSessionFromCookies } from '../../utils/session';
 import { decodeHtmlEntities, isMissingColumnError } from '../../utils/template-helpers';
@@ -47,27 +48,49 @@ export const GET: APIRoute = async ({ url, cookies, locals }) => {
       });
     }
 
-    const { data: settings, error: settingsError } = await (supabase
+    let settings: any = null;
+    const fullSettingsRes = await (supabase
       .from('invitation_settings')
-      .select('private_guest_only')
+      .select('private_guest_only, maintenance_mode, password_protection_enabled, access_password')
       .eq('wedding_id', weddingId)
       .maybeSingle() as any);
 
-    if (!settingsError && settings?.private_guest_only) {
+    if (fullSettingsRes.error && isMissingColumnError(fullSettingsRes.error, ['private_guest_only'])) {
+      const fallbackRes = await (supabase
+        .from('invitation_settings')
+        .select('maintenance_mode, password_protection_enabled, access_password')
+        .eq('wedding_id', weddingId)
+        .maybeSingle() as any);
+      if (fallbackRes.error) throw fallbackRes.error;
+      settings = fallbackRes.data;
+    } else if (fullSettingsRes.error) {
+      throw fullSettingsRes.error;
+    } else {
+      settings = fullSettingsRes.data;
+    }
+
+    const needsPasswordCheck = Boolean(settings?.password_protection_enabled && settings?.access_password);
+    if (settings?.private_guest_only || settings?.maintenance_mode || needsPasswordCheck) {
       const session = locals.session || await getSessionFromCookies(cookies);
       const isAuthorizedSession = session
         ? await hasWeddingWriteAccess(await getSupabaseAdmin(locals.runtime?.env), session, weddingId)
         : false;
       if (!isAuthorizedSession) {
-        const matched = guestName
-          ? await findRegisteredGuestByName(weddingId, guestName, locals.runtime?.env)
-          : null;
-        if (!matched) {
-          return jsonResponse({ error: 'Undangan bersifat privat.' }, 403);
+        if (settings?.maintenance_mode) {
+          return jsonResponse({ error: 'Undangan sedang dalam pemeliharaan.' }, 403);
+        }
+        if (needsPasswordCheck && !(await isInvitationUnlocked(cookies, weddingId, settings.access_password))) {
+          return jsonResponse({ error: 'Undangan terproteksi kata sandi.' }, 403);
+        }
+        if (settings?.private_guest_only) {
+          const matched = guestName
+            ? await findRegisteredGuestByName(weddingId, guestName, locals.runtime?.env)
+            : null;
+          if (!matched) {
+            return jsonResponse({ error: 'Undangan bersifat privat.' }, 403);
+          }
         }
       }
-    } else if (settingsError && !isMissingColumnError(settingsError, ['private_guest_only'])) {
-      throw settingsError;
     }
 
     const { data, count, error } = await supabase

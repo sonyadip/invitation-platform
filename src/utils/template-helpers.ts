@@ -495,6 +495,28 @@ export function normalizeGuestNameKey(name: unknown): string {
 }
 
 /**
+ * Encodes a guest name for `?to=` links while also percent-encoding trailing-risk
+ * punctuation (`! ' ( ) * ~ .`) so WhatsApp auto-linking never clips the end of the URL.
+ */
+export function encodeGuestQueryValue(name: unknown): string {
+  const clean = String(name || '').trim().replace(/\s+/g, ' ');
+  return encodeURIComponent(clean).replace(/[!'()*~.]/g, (ch) =>
+    `%${ch.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
+/**
+ * Returns candidate `guest_name_key` values in priority order, including a trailing-dot
+ * recovery key in case messaging apps clipped a final period (e.g. `S.E.`).
+ */
+export function buildGuestLookupKeys(rawGuestName: unknown): string[] {
+  const targetKey = normalizeGuestNameKey(rawGuestName);
+  if (!targetKey) return [];
+  if (targetKey.endsWith('.')) return [targetKey];
+  return [targetKey, `${targetKey}.`];
+}
+
+/**
  * Normalizes Indonesian phone numbers for WhatsApp `wa.me` links, including Excel imports that drop leading zero.
  */
 export function normalizeIndonesianPhone(raw: unknown): string {

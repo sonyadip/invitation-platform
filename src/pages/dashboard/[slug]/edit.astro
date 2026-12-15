@@ -399,11 +399,11 @@ const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
                   <div class="security-card__top">
                     <label class="checkbox-label">
                       <input type="checkbox" name="privateGuestOnly" id="privateGuestOnlyToggle" checked={settings?.privateGuestOnly ?? false} />
-                      <span class="checkbox-text">Aktifkan Private Link (Wajib Terdaftar / 404 Jika Tidak Ada)</span>
+                      <span class="checkbox-text">Aktifkan Mode Private Link (Khusus Tamu Terdaftar)</span>
                     </label>
-                    <span class="security-badge">Private 404</span>
+                    <span class="security-badge">Private Link</span>
                   </div>
-                  <p class="hint" style="margin: 0;">Jika aktif, pengunjung tanpa <code>?to=Nama</code> atau yang namanya tidak ada di Daftar Tamu akan mendapat <strong>404</strong> (termasuk memblokir submit RSVP dari luar daftar). Hanya <strong>Admin &amp; Client pemilik yang login</strong> yang tetap bisa membuka undangan.</p>
+                  <p class="hint" style="margin: 0;">Jika aktif, pengunjung tanpa <code>?to=Nama</code> atau yang namanya belum ada di Daftar Tamu akan diblokir dengan halaman <strong>Undangan Privat (HTTP 403)</strong>, termasuk memblokir submit RSVP &amp; ucapan. Hanya <strong>Admin &amp; Client pemilik yang login</strong> yang dapat membuka tanpa <code>?to=Nama</code>.</p>
                 </div>
 
                 <div class="security-card">
@@ -414,7 +414,7 @@ const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
                     </label>
                     <span class="security-badge">Cover Tamu</span>
                   </div>
-                  <p class="hint" style="margin: 0;">Jika dicentang dan link dibuka tanpa <code>?to=Nama</code>, bagian <strong>&ldquo;Kepada Yth. &amp; Nama Tamu&rdquo;</strong> di cover undangan disembunyikan (hanya tombol Buka Undangan). Jika link memakai <code>?to=Nama</code>, nama tamu tetap tampil.</p>
+                  <p class="hint" style="margin: 0;">Jika dicentang dan link dibuka tanpa <code>?to=Nama</code>, bagian <strong>&ldquo;Kepada Yth. &amp; Nama Tamu&rdquo;</strong> di cover undangan disembunyikan (hanya tombol Buka Undangan). Jika link memakai <code>?to=Nama</code>, nama tamu tetap tampil. (Catatan: jika Mode Private Link aktif, pengunjung publik tanpa <code>?to=Nama</code> sudah diblokir lebih dulu).</p>
                 </div>
 
                 <div class="security-card">

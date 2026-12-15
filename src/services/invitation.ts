@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '../lib/supabase-admin';
 import type { FullInvitationData, GuestEventGroup, LoveStoryItem, SlugAliasConfig } from '../types';
 import {
   buildGuestEventOptions,
+  buildGuestLookupKeys,
   decodeHtmlEntities,
   getEventSessionLabels,
   isMissingColumnError,
@@ -27,7 +28,8 @@ export async function findRegisteredGuestByName(
   rawGuestName: string | null | undefined,
   runtimeEnv?: Record<string, string | undefined>
 ): Promise<{ id: string; guest_name: string; event_group: GuestEventGroup } | null> {
-  const targetKey = normalizeGuestNameKey(rawGuestName);
+  const candidateKeys = buildGuestLookupKeys(rawGuestName);
+  const targetKey = candidateKeys[0];
   if (!targetKey) return null;
 
   const adminSupabase = await getSupabaseAdmin(runtimeEnv);
@@ -37,21 +39,23 @@ export async function findRegisteredGuestByName(
   let supportsNameKey = true;
   const keyMatchRes = await adminSupabase
     .from('sent_invitations')
-    .select('id, guest_name, event_group')
+    .select('id, guest_name, guest_name_key, event_group')
     .eq('wedding_id', weddingId)
-    .eq('guest_name_key', targetKey)
-    .limit(1)
-    .maybeSingle();
+    .in('guest_name_key', candidateKeys)
+    .limit(2);
 
   if (keyMatchRes.error) {
     if (isMissingColumnError(keyMatchRes.error, ['guest_name_key', 'event_group'])) {
       supportsNameKey = false;
     }
-  } else if (keyMatchRes.data) {
+  } else if (keyMatchRes.data && keyMatchRes.data.length > 0) {
+    const picked =
+      keyMatchRes.data.find((row: any) => row.guest_name_key === targetKey) ||
+      keyMatchRes.data[0];
     return {
-      id: (keyMatchRes.data as any).id,
-      guest_name: (keyMatchRes.data as any).guest_name,
-      event_group: normalizeEventGroup((keyMatchRes.data as any).event_group)
+      id: (picked as any).id,
+      guest_name: (picked as any).guest_name,
+      event_group: normalizeEventGroup((picked as any).event_group)
     };
   }
 
@@ -76,6 +80,13 @@ export async function findRegisteredGuestByName(
   }
 
   if (data) {
+    if (supportsNameKey) {
+      void adminSupabase
+        .from('sent_invitations')
+        .update({ guest_name_key: normalizeGuestNameKey((data as any).guest_name) || targetKey })
+        .eq('id', (data as any).id)
+        .is('guest_name_key', null);
+    }
     return {
       id: (data as any).id,
       guest_name: (data as any).guest_name,
@@ -83,25 +94,31 @@ export async function findRegisteredGuestByName(
     };
   }
 
-  // Fallback for legacy guest rows with irregular spacing or unbackfilled guest_name_key
+  // Fallback only for unbackfilled rows (`guest_name_key IS NULL`) or pre-migration schemas.
   const fallbackRows = await fetchAllRows<any>(
-    (from, to) =>
-      adminSupabase
+    (from, to) => {
+      let q = adminSupabase
         .from('sent_invitations')
         .select(supportsEventGroup ? 'id, guest_name, event_group' : 'id, guest_name')
-        .eq('wedding_id', weddingId)
-        .range(from, to),
+        .eq('wedding_id', weddingId);
+      if (supportsNameKey) {
+        q = q.is('guest_name_key', null);
+      }
+      return q.range(from, to);
+    },
     1000,
-    20
+    supportsNameKey ? 1 : 5
   );
 
-  const matched = fallbackRows.find((row: any) => normalizeGuestNameKey(row.guest_name) === targetKey);
+  const matched =
+    fallbackRows.find((row: any) => normalizeGuestNameKey(row.guest_name) === targetKey) ||
+    fallbackRows.find((row: any) => candidateKeys.includes(normalizeGuestNameKey(row.guest_name)));
   if (!matched) return null;
 
   if (supportsNameKey) {
     void adminSupabase
       .from('sent_invitations')
-      .update({ guest_name_key: targetKey })
+      .update({ guest_name_key: normalizeGuestNameKey(matched.guest_name) || targetKey })
       .eq('id', matched.id);
   }
 

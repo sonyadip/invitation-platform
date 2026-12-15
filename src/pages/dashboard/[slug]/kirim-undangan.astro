@@ -114,7 +114,7 @@ const slugOptions = [
 
       {privateGuestOnly && (
         <div class="kirim-alert kirim-alert--info">
-          🔒 <strong>Mode Private Link Aktif</strong> — hanya tamu yang terdaftar di daftar di bawah ini yang dapat membuka undangan.
+          🔒 <strong>Mode Private Link Aktif</strong> — hanya tamu yang terdaftar di daftar ini yang dapat membuka undangan. Hindari mengubah nama tamu setelah tautan dikirim agar link lama tetap valid.
         </div>
       )}
 
@@ -213,7 +213,7 @@ const slugOptions = [
     </section>
   </div>
   
-  <script is:inline define:vars={{ initialGuests, initialTemplates, defaultTemplates, weddingId, slug, isMetatah, doubleEventEnabled, eventOptions }}>
+  <script is:inline define:vars={{ initialGuests, initialTemplates, defaultTemplates, weddingId, slug, isMetatah, doubleEventEnabled, privateGuestOnly, eventOptions }}>
     document.addEventListener('DOMContentLoaded', () => {
       function mapGuestRecord(raw) {
         const defaultVal = (eventOptions && eventOptions[0] && eventOptions[0].value) || 'event_a';
@@ -469,9 +469,12 @@ const slugOptions = [
         const paginatedData = filteredData.slice(start, end);
         
         if (paginatedData.length === 0) {
+          const emptyMsg = privateGuestOnly && guestsData.length === 0
+            ? 'Belum ada tamu terdaftar. Karena Mode Private Link aktif, tambahkan atau import daftar tamu terlebih dahulu sebelum membagikan undangan.'
+            : 'Tidak ada data tamu yang sesuai filter.';
           guestsContainer.innerHTML = `
             <div style="text-align: center; padding: 32px 16px; color: var(--color-on-surface-variant); font-size: 14px;">
-              Tidak ada data tamu yang sesuai filter.
+              ${emptyMsg}
             </div>
           `;
         }
@@ -671,6 +674,12 @@ const slugOptions = [
             if (cancelBtn) cancelBtn.style.display = 'none';
             filterContainer.style.pointerEvents = 'auto';
             filterContainer.style.opacity = '1';
+            if (privateGuestOnly && !String(templateEditor.value || '').includes('[LINK]')) {
+              window.showToast({
+                type: 'warning',
+                message: 'Mode Private Link aktif: sertakan kode [LINK] pada template agar tamu menerima tautan personalnya.'
+              });
+            }
           } else {
             templateEditor.value = templates[currentCategory];
             templateEditor.style.display = 'block';
@@ -827,6 +836,12 @@ const slugOptions = [
         });
       }
 
+      function encodeGuestQueryValue(name) {
+        return encodeURIComponent(name).replace(/[!'()*~.]/g, (ch) =>
+          '%' + ch.charCodeAt(0).toString(16).toUpperCase()
+        );
+      }
+
       function buildRowGuestShare(btn) {
         const row = btn.closest('.kirim-guests__item');
         const nameEl = row?.querySelector('.kirim-guests__name');
@@ -835,7 +850,7 @@ const slugOptions = [
         const guest = guestsData.find((g) => String(g.id) === String(row.dataset.id));
         const guestNameText = nameEl.innerText.trim();
         const origin = window.location.hostname === 'www.senadda.id' ? 'https://senadda.id' : window.location.origin;
-        const guestLink = `${origin}/${activeSlug}?to=${encodeURIComponent(guestNameText)}`;
+        const guestLink = `${origin}/${activeSlug}?to=${encodeGuestQueryValue(guestNameText)}`;
         const text = buildGuestMessageText(templateEl.innerText, guestNameText, guestLink, guest?.eventGroup);
         return { rowId: row.dataset.id, guest, text };
       }
@@ -939,7 +954,9 @@ const slugOptions = [
 
           const confirmed = await window.showConfirm({
             title: `Hapus ${ids.length} Tamu Terpilih`,
-            message: `Apakah Anda yakin ingin menghapus ${ids.length} data tamu sekaligus? Tindakan ini tidak dapat dibatalkan.`,
+            message: privateGuestOnly
+              ? `Apakah Anda yakin ingin menghapus ${ids.length} data tamu sekaligus? Karena Mode Private Link aktif, tamu yang dihapus tidak akan bisa lagi membuka tautan undangannya.`
+              : `Apakah Anda yakin ingin menghapus ${ids.length} data tamu sekaligus? Tindakan ini tidak dapat dibatalkan.`,
             confirmText: `Hapus ${ids.length} Tamu`,
             cancelText: 'Batal',
             variant: 'danger',
@@ -1029,6 +1046,23 @@ const slugOptions = [
               window.showToast({ type: 'warning', message: `Nama tamu "${nextName}" sudah ada dalam daftar.` });
               return;
             }
+            const existingGuest = guestsData.find((g) => String(g.id) === String(id));
+            if (
+              privateGuestOnly &&
+              existingGuest &&
+              normalizeGuestKey(existingGuest.name) !== nextKey &&
+              (existingGuest.sentAt || existingGuest.openedAt)
+            ) {
+              const confirmRename = await window.showConfirm({
+                title: 'Ubah Nama Tamu Private Link?',
+                message: `Undangan untuk "${existingGuest.name}" sudah pernah dikirim/dibuka. Mengubah nama akan membuat tautan personal yang lama tidak dapat dibuka lagi oleh tamu tersebut. Lanjutkan?`,
+                confirmText: 'Tetap Ubah Nama',
+                cancelText: 'Batal',
+                variant: 'warning',
+                icon: 'edit'
+              });
+              if (!confirmRename) return;
+            }
             nextPhone = normalizePhoneNumber(nextPhone);
 
             saveEditBtn.disabled = true;
@@ -1069,7 +1103,9 @@ const slugOptions = [
 
             const confirmed = await window.showConfirm({
               title: 'Hapus Data Tamu',
-              message: `Apakah Anda yakin ingin menghapus data tamu "${guestName}"?`,
+              message: privateGuestOnly
+                ? `Apakah Anda yakin ingin menghapus "${guestName}"? Karena Mode Private Link aktif, tamu ini tidak akan bisa lagi membuka tautan undangannya.`
+                : `Apakah Anda yakin ingin menghapus data tamu "${guestName}"?`,
               confirmText: 'Hapus Tamu',
               cancelText: 'Batal',
               variant: 'danger',

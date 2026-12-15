@@ -130,6 +130,7 @@ const expirationDateFormatted = report.settings?.expirationDate ? new Date(repor
 const familyInviting = report.settings?.content?.familyInviting || (isMetatah ? 'Keluarga Besar' : '');
 const participants = Array.isArray(report.settings?.content?.participants) ? report.settings.content.participants : [];
 const gifts = report.gifts || [];
+const privateGuestOnly = Boolean(report.settings?.privateGuestOnly);
 const invitationUrl = `${Astro.url.origin}/${slug}`;
 ---
 
@@ -166,10 +167,22 @@ const invitationUrl = `${Astro.url.origin}/${slug}`;
           <span class="material-symbols-outlined" style="font-size: 17px;">open_in_new</span>
           Buka Undangan
         </a>
-        <button id="btn-copy-invitation" data-url={invitationUrl} class="filter-btn filter-btn--outline" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; font-size: 13px; font-weight: 500; border-radius: 8px; margin: 0; cursor: pointer;">
-          <span class="material-symbols-outlined" style="font-size: 17px;">link</span>
-          <span id="btn-copy-text">Salin Tautan Undangan</span>
-        </button>
+        {privateGuestOnly ? (
+          <>
+            <a href={`/dashboard/${slug}/kirim-undangan`} class="filter-btn filter-btn--outline" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; font-size: 13px; font-weight: 500; border-radius: 8px; margin: 0; text-decoration: none;">
+              <span class="material-symbols-outlined" style="font-size: 17px;">send</span>
+              <span>Bagikan Link Tamu</span>
+            </a>
+            <p style="margin: 4px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--color-outline); text-align: left;">
+              🔒 <strong>Mode Private Link aktif:</strong> tautan umum hanya bisa dibuka saat Anda login. Bagikan link personal tiap tamu lewat menu <em>Kirim Undangan</em>.
+            </p>
+          </>
+        ) : (
+          <button id="btn-copy-invitation" data-url={invitationUrl} class="filter-btn filter-btn--outline" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; font-size: 13px; font-weight: 500; border-radius: 8px; margin: 0; cursor: pointer;">
+            <span class="material-symbols-outlined" style="font-size: 17px;">link</span>
+            <span id="btn-copy-text">Salin Tautan Undangan</span>
+          </button>
+        )}
       </div>
     </section>
   </div>
@@ -243,6 +256,13 @@ const invitationUrl = `${Astro.url.origin}/${slug}`;
                 Masa aktif s/d {expirationDateFormatted}
               </span>
             )}
+          </div>
+        </div>
+
+        <div class="info-field">
+          <label class="info-field__label">Mode Akses</label>
+          <div class="info-field__value">
+            <span>{privateGuestOnly ? '🔒 Mode Private Link (Khusus Tamu Terdaftar)' : 'Publik (Terbuka)'}</span>
           </div>
         </div>
       </div>

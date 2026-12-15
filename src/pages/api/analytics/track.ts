@@ -76,20 +76,20 @@ export const POST: APIRoute = async ({ request, url, cookies, locals }) => {
     const twoSecondsAgo = new Date(Date.now() - 2000).toISOString();
     const sanitizedGuest = guestName ? String(guestName).trim().slice(0, 255) : null;
 
-    if (sanitizedGuest) {
-      const { data: settingsRow, error: settingsErr } = await (adminSupabase
-        .from('invitation_settings')
-        .select('private_guest_only')
-        .eq('wedding_id', weddingId)
-        .maybeSingle() as any);
-      if (!settingsErr && settingsRow?.private_guest_only) {
-        const matched = await findRegisteredGuestByName(weddingId, sanitizedGuest, runtimeEnv);
-        if (!matched) {
-          return jsonResponse({ success: true, ignored: 'private_unregistered' });
-        }
-      } else if (settingsErr && !isMissingColumnError(settingsErr, ['private_guest_only'])) {
-        console.warn('Track settings lookup warning:', settingsErr.message);
+    const { data: settingsRow, error: settingsErr } = await (adminSupabase
+      .from('invitation_settings')
+      .select('private_guest_only')
+      .eq('wedding_id', weddingId)
+      .maybeSingle() as any);
+    if (!settingsErr && settingsRow?.private_guest_only) {
+      const matched = sanitizedGuest
+        ? await findRegisteredGuestByName(weddingId, sanitizedGuest, runtimeEnv)
+        : null;
+      if (!matched) {
+        return jsonResponse({ success: true, ignored: 'private_unregistered' });
       }
+    } else if (settingsErr && !isMissingColumnError(settingsErr, ['private_guest_only'])) {
+      console.warn('Track settings lookup warning:', settingsErr.message);
     }
 
     let checkQuery = adminSupabase

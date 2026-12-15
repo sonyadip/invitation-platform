@@ -32,6 +32,8 @@ Senadda (https://senadda.id) adalah penyedia jasa pembuatan undangan pernikahan 
 - **Galeri Foto & Video Prewedding**: Tampilan galeri foto berkualitas tinggi dan dukungan video latar (background video / slideshow) sinematik.
 - **Musik Latar (Audio Player)**: Pengiring musik romantis atau instrumen tradisional khas Bali yang dapat diputar secara otomatis dengan kontrol interaktif.
 - **Hitung Mundur (Countdown Timer) & Add to Calendar**: Pengingat waktu acara dan tombol simpan ke Google Calendar.
+- **Mode Private Link (Undangan Privat)**: Fitur opsional agar undangan hanya dapat dibuka melalui tautan personal tamu terdaftar (melindungi privasi, mencegah link diteruskan sembarang orang, dan terlindung dari indeks mesin pencari).
+- **Multi-Sesi Tamu (1 Link)**: Fitur opsional untuk membagi jadwal acara berbeda (misal Sesi Siang & Sesi Sore) dalam satu tautan undangan utama.
 - **Dashboard Pengantin Terpadu**: Pantau statistik RSVP, kelola daftar tamu, salin tautan personal, dan ekspor data tamu.
 
 ## Koleksi Template & Harga

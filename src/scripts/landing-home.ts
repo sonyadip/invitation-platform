@@ -14,6 +14,9 @@ const INTRO_EXIT_MS = 1250;
 const INTRO_TOTAL_MS = INTRO_ENTER_MS + INTRO_HOLD_MS + INTRO_RING_SHRINK_MS + INTRO_EXIT_MS;
 const HERO_REVEAL_MS = 3600;
 const HERO_REVEAL_INTERVAL_MS = 6000;
+const HERO_SWIPE_REVEAL_MS = 550;
+const HERO_SWIPE_THRESHOLD_PX = 36;
+const HERO_DRAG_INTENT_PX = 10;
 const HERO_INTRO_REVEAL_MS = 650;
 const HERO_INTRO_INTERVAL_MS = 820;
 const POST_INTRO_DELAY_MS = 1800;
@@ -708,6 +711,7 @@ function initHeroAndScroll() {
   );
   const heroSection = document.querySelector<HTMLElement>('.hero-shell');
   const heroPlaceholder = document.querySelector<HTMLElement>('.hero-shell-placeholder');
+  const heroMotionEl = document.querySelector<HTMLElement>('.hero-motion');
   const heroMotionCards = Array.from(document.querySelectorAll<HTMLElement>('[data-hero-motion-card]'));
   const anchorLinks = document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]');
   const menuBtn = document.getElementById('menu-toggle');
@@ -732,6 +736,9 @@ function initHeroAndScroll() {
   let lastScrollY = 0;
   let activeHeroMotionCard = 0;
   let isHeroMotionAnimating = false;
+  let isPointerDraggingHero = false;
+  let heroRevealFinishTimer = 0;
+  let heroAutoSlideTimer = 0;
   let scrollRafId = 0;
 
   const isIntroScrollLocked = () =>
@@ -936,47 +943,128 @@ function initHeroAndScroll() {
     });
   });
 
-  const revealNextHeroMotionCard = (duration = HERO_REVEAL_MS) => {
-    if (document.hidden || heroMotionCards.length <= 1 || isHeroMotionAnimating) return;
+  const syncHeroCardA11y = (activeIndex: number) => {
+    heroMotionCards.forEach((card, index) => {
+      const isCurrent = index === activeIndex;
+      const link = card.querySelector<HTMLAnchorElement>('.hero-motion__link');
+      if (isCurrent) {
+        card.removeAttribute('aria-hidden');
+        link?.removeAttribute('tabindex');
+      } else {
+        card.setAttribute('aria-hidden', 'true');
+        link?.setAttribute('tabindex', '-1');
+      }
+    });
+  };
+
+  const settleHeroMotionCards = () => {
+    if (heroRevealFinishTimer) {
+      window.clearTimeout(heroRevealFinishTimer);
+      heroRevealFinishTimer = 0;
+    }
+
+    heroMotionCards.forEach((card, index) => {
+      const isCurrent = index === activeHeroMotionCard;
+      card.style.transition = 'none';
+      card.classList.remove('is-next', 'is-revealing', 'is-swipe-next', 'is-swipe-prev');
+      card.classList.toggle('is-active', isCurrent);
+      void card.offsetWidth;
+      card.style.removeProperty('transition');
+    });
+
+    syncHeroCardA11y(activeHeroMotionCard);
+    isHeroMotionAnimating = false;
+  };
+
+  const revealHeroMotionCard = ({
+    step = 1,
+    duration = HERO_REVEAL_MS,
+    mode = 'auto'
+  }: {
+    step?: 1 | -1;
+    duration?: number;
+    mode?: 'auto' | 'swipe';
+  } = {}) => {
+    if (heroMotionCards.length <= 1) return;
+    if (mode === 'auto' && (document.hidden || isHeroMotionAnimating || isPointerDraggingHero)) return;
+
+    if (mode === 'swipe' && isHeroMotionAnimating) {
+      settleHeroMotionCards();
+    }
 
     const previous = heroMotionCards[activeHeroMotionCard];
-    activeHeroMotionCard = (activeHeroMotionCard + 1) % heroMotionCards.length;
+    activeHeroMotionCard = (activeHeroMotionCard + step + heroMotionCards.length) % heroMotionCards.length;
     const next = heroMotionCards[activeHeroMotionCard];
     if (!previous || !next) return;
 
+    const nextImg = next.querySelector<HTMLImageElement>('img');
+    if (nextImg && nextImg.loading === 'lazy') {
+      nextImg.loading = 'eager';
+    }
+
+    if (duration <= 0 || reduceMotion) {
+      settleHeroMotionCards();
+      return;
+    }
+
     isHeroMotionAnimating = true;
     previous.classList.remove('is-revealing');
+    next.classList.remove('is-revealing', 'is-swipe-next', 'is-swipe-prev');
     next.classList.add('is-next');
+    if (mode === 'swipe') {
+      next.classList.add(step > 0 ? 'is-swipe-next' : 'is-swipe-prev');
+    }
+
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         next.classList.add('is-revealing');
       });
     });
 
-    window.setTimeout(() => {
+    heroRevealFinishTimer = window.setTimeout(() => {
+      heroRevealFinishTimer = 0;
       previous.classList.remove('is-active', 'is-revealing');
-      next.classList.remove('is-next');
+      next.classList.remove('is-next', 'is-swipe-next', 'is-swipe-prev');
       next.classList.add('is-active', 'is-revealing');
+      syncHeroCardA11y(activeHeroMotionCard);
       isHeroMotionAnimating = false;
     }, duration);
   };
 
+  const scheduleNextHeroAutoSlide = (delayMs = HERO_REVEAL_INTERVAL_MS) => {
+    if (heroAutoSlideTimer) {
+      window.clearTimeout(heroAutoSlideTimer);
+      heroAutoSlideTimer = 0;
+    }
+    if (heroMotionCards.length <= 1) return;
+
+    heroAutoSlideTimer = window.setTimeout(() => {
+      heroAutoSlideTimer = 0;
+      revealHeroMotionCard({ step: 1, duration: HERO_REVEAL_MS, mode: 'auto' });
+      scheduleNextHeroAutoSlide(HERO_REVEAL_INTERVAL_MS);
+    }, delayMs);
+  };
+
+  const triggerManualHeroSlide = (step: 1 | -1) => {
+    const duration = reduceMotion ? 0 : HERO_SWIPE_REVEAL_MS;
+    revealHeroMotionCard({ step, duration, mode: 'swipe' });
+    scheduleNextHeroAutoSlide(duration + HERO_REVEAL_INTERVAL_MS);
+  };
+
   const hasPrecompletedIntro = document.body.classList.contains('intro-complete');
+  syncHeroCardA11y(activeHeroMotionCard);
 
   if (heroMotionCards.length > 1) {
     let introRevealTimer = 0;
     const startNormalHeroReveal = () => {
-      window.setTimeout(() => {
-        revealNextHeroMotionCard(HERO_REVEAL_MS);
-        window.setInterval(() => revealNextHeroMotionCard(HERO_REVEAL_MS), HERO_REVEAL_INTERVAL_MS);
-      }, POST_INTRO_DELAY_MS);
+      scheduleNextHeroAutoSlide(POST_INTRO_DELAY_MS);
     };
 
     if (!reduceMotion && !hasPrecompletedIntro) {
       window.setTimeout(() => {
-        revealNextHeroMotionCard(HERO_INTRO_REVEAL_MS);
+        revealHeroMotionCard({ step: 1, duration: HERO_INTRO_REVEAL_MS, mode: 'auto' });
         introRevealTimer = window.setInterval(
-          () => revealNextHeroMotionCard(HERO_INTRO_REVEAL_MS),
+          () => revealHeroMotionCard({ step: 1, duration: HERO_INTRO_REVEAL_MS, mode: 'auto' }),
           HERO_INTRO_INTERVAL_MS
         );
       }, 260);
@@ -988,6 +1076,110 @@ function initHeroAndScroll() {
     }
 
     window.setTimeout(startNormalHeroReveal, reduceMotion || hasPrecompletedIntro ? 0 : INTRO_TOTAL_MS);
+  }
+
+  if (heroMotionEl && heroMotionCards.length > 1) {
+    let activePointerId: number | null = null;
+    let startX = 0;
+    let startY = 0;
+    let gestureAxis: 'x' | 'y' | null = null;
+    let suppressNextClick = false;
+    let suppressClickResetTimer = 0;
+
+    const resetPointerGesture = () => {
+      activePointerId = null;
+      gestureAxis = null;
+      isPointerDraggingHero = false;
+      heroMotionEl.classList.remove('is-dragging');
+    };
+
+    const armClickSuppression = () => {
+      suppressNextClick = true;
+      if (suppressClickResetTimer) window.clearTimeout(suppressClickResetTimer);
+      suppressClickResetTimer = window.setTimeout(() => {
+        suppressNextClick = false;
+        suppressClickResetTimer = 0;
+      }, 250);
+    };
+
+    heroMotionEl.addEventListener('dragstart', (event) => {
+      event.preventDefault();
+    });
+
+    heroMotionEl.addEventListener(
+      'click',
+      (event) => {
+        if (!document.body.classList.contains('intro-complete') || suppressNextClick) {
+          event.preventDefault();
+          event.stopPropagation();
+          suppressNextClick = false;
+        }
+      },
+      true
+    );
+
+    heroMotionEl.addEventListener('pointerdown', (event) => {
+      if (!document.body.classList.contains('intro-complete')) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+      activePointerId = event.pointerId;
+      startX = event.clientX;
+      startY = event.clientY;
+      gestureAxis = null;
+      isPointerDraggingHero = true;
+    });
+
+    window.addEventListener('pointermove', (event) => {
+      if (activePointerId === null || event.pointerId !== activePointerId) return;
+
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+
+      if (gestureAxis === null) {
+        if (Math.abs(dx) < HERO_DRAG_INTENT_PX && Math.abs(dy) < HERO_DRAG_INTENT_PX) return;
+        gestureAxis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+        if (gestureAxis === 'y') {
+          resetPointerGesture();
+          return;
+        }
+        heroMotionEl.classList.add('is-dragging');
+      }
+    });
+
+    const handlePointerFinish = (event: PointerEvent) => {
+      if (activePointerId === null || event.pointerId !== activePointerId) return;
+
+      const dx = event.clientX - startX;
+      const wasHorizontalGesture = gestureAxis === 'x';
+      resetPointerGesture();
+
+      if (wasHorizontalGesture) {
+        armClickSuppression();
+      }
+
+      if (wasHorizontalGesture && Math.abs(dx) >= HERO_SWIPE_THRESHOLD_PX) {
+        triggerManualHeroSlide(dx < 0 ? 1 : -1);
+      }
+    };
+
+    window.addEventListener('pointerup', handlePointerFinish);
+    window.addEventListener('pointercancel', (event) => {
+      if (activePointerId === null || event.pointerId !== activePointerId) return;
+      resetPointerGesture();
+    });
+
+    heroMotionEl.addEventListener('keydown', (event) => {
+      if (!document.body.classList.contains('intro-complete')) return;
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        triggerManualHeroSlide(1);
+        heroMotionCards[activeHeroMotionCard]?.querySelector<HTMLAnchorElement>('.hero-motion__link')?.focus();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        triggerManualHeroSlide(-1);
+        heroMotionCards[activeHeroMotionCard]?.querySelector<HTMLAnchorElement>('.hero-motion__link')?.focus();
+      }
+    });
   }
 
   if (reduceMotion || hasPrecompletedIntro || window.location.hash) {

@@ -311,27 +311,42 @@ const schemaData = buildHomeJsonLd({
 
         <section class="hero-shell section-observe is-visible" data-section>
           <div class="hero-sticky">
-            <div class="hero-motion-wrap" aria-hidden="true">
+            <div class="hero-motion-wrap">
               <div class="hero-motion">
                 {
-                  heroMotionCards.map((template, index) => (
-                    <figure
-                      class={`hero-motion__card${index === 0 ? " is-active" : ""}`}
-                      data-hero-motion-card
-                    >
-                      <img
-                        src={template.image}
-                        alt={`Desain Undangan Digital Bali - ${template.name}`}
-                        loading={index === 0 ? "eager" : "lazy"}
-                        decoding={index === 0 ? "sync" : "async"}
-                        fetchpriority={index === 0 ? "high" : undefined}
-                      />
-                    </figure>
-                  ))
+                  heroMotionCards.map((template, index) => {
+                    const previewUrl = template.variants ? template.variants[0].previewUrl : `/preview/${template.key}`;
+                    return (
+                      <figure
+                        class={`hero-motion__card${index === 0 ? " is-active" : ""}`}
+                        data-hero-motion-card
+                        aria-hidden={index === 0 ? undefined : "true"}
+                      >
+                        <a
+                          href={previewUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          class="hero-motion__link"
+                          aria-label={`Lihat preview tema ${template.name}`}
+                          tabindex={index === 0 ? undefined : -1}
+                          draggable="false"
+                        >
+                          <img
+                            src={template.image}
+                            alt={`Desain Undangan Digital Bali - ${template.name}`}
+                            loading={index === 0 ? "eager" : "lazy"}
+                            decoding={index === 0 ? "sync" : "async"}
+                            fetchpriority={index === 0 ? "high" : undefined}
+                            draggable="false"
+                          />
+                        </a>
+                      </figure>
+                    );
+                  })
                 }
               </div>
 
-              <div class="hero-motion-seal">
+              <div class="hero-motion-seal" aria-hidden="true">
                 <svg viewBox="0 0 120 120">
                   <defs>
                     <path
@@ -409,7 +424,7 @@ const schemaData = buildHomeJsonLd({
             <p>{siteSettings.home_templates_eyebrow || "Koleksi Desain"}</p>
             <h2>{siteSettings.home_templates_heading || "Pilih Tema."}</h2>
             <p class="section-subheading">
-              Pilihan desain bersih dengan gaya minimalis. Setiap tema sudah termasuk <a href="#features" class="section-subheading__link">fitur lengkap</a>.
+              Pilihan desain bersih dengan gaya minimalis. Semua tema sudah termasuk <a href="#features" class="section-subheading__link">fitur lengkap</a>.
             </p>
           </div>
 
@@ -786,8 +801,8 @@ const schemaData = buildHomeJsonLd({
             </ul>
 
             <div class="section-heading-centered section-heading-centered--addon reveal-blur">
-              <p class="section-heading-centered__eyebrow">Opsional</p>
-              <h2>Addon</h2>
+              <p class="section-heading-centered__eyebrow">Fitur Opsional</p>
+              <h2>Add-ons</h2>
             </div>
 
             <ul class="addon-list">

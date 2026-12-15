@@ -424,7 +424,7 @@ export function computeSnapshotDiff(
       { key: 'maintenance_mode', label: 'Maintenance Mode' },
       { key: 'password_protection_enabled', label: 'Password Protection' },
       { key: 'double_event_enabled', label: 'Double Event (Event A / B)' },
-      { key: 'private_guest_only', label: 'Private Guest List (404)' }
+      { key: 'private_guest_only', label: 'Mode Private Link' }
     ];
 
     featureToggles.forEach(({ key, label }) => {

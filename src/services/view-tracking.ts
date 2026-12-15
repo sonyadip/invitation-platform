@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from '../lib/supabase-admin';
 import type { InvitationSettings, WeddingStatus } from '../types';
 import { hashPasswordSHA256 } from '../utils/security';
 import { isLiveTrackingEnvironment, isPreviewBotUserAgent } from '../utils/analytics';
+import { buildGuestLookupKeys, isMissingColumnError } from '../utils/template-helpers';
 
 interface TrackInvitationViewInput {
   weddingId: string;
@@ -152,14 +153,44 @@ export async function syncGuestReadReceipt({
   onlyIfUnopened = false
 }: SyncGuestReadReceiptInput): Promise<void> {
   try {
-    const cleanGuestName = normalizeGuestLookupName(guestName);
-    if (!cleanGuestName) return;
+    const cleanGuestName = normalizeGuestLookupName(guestName).replace(/\s+/g, ' ');
+    const lookupKeys = buildGuestLookupKeys(cleanGuestName);
+    const targetKey = lookupKeys[0];
+    if (!cleanGuestName || !targetKey) return;
 
     const supabase = adminSupabase || (await getSupabaseAdmin(runtimeEnv));
     const escapedGuestName = escapeIlikePattern(cleanGuestName);
     const nowIso = now.toISOString();
 
+    let guest: any = null;
+    const keyRes = await supabase
+      .from('sent_invitations')
+      .select('id, guest_name, guest_name_key, open_count, opened_at')
+      .eq('wedding_id', weddingId)
+      .in('guest_name_key', lookupKeys)
+      .limit(2);
+
+    if (!keyRes.error && keyRes.data && keyRes.data.length > 0) {
+      guest = keyRes.data.find((row: any) => row.guest_name_key === targetKey) || keyRes.data[0];
+    } else if (!keyRes.error || isMissingColumnError(keyRes.error, ['guest_name_key'])) {
+      const { data: ilikeGuests, error: lookupError } = await supabase
+        .from('sent_invitations')
+        .select('id, guest_name, open_count, opened_at')
+        .eq('wedding_id', weddingId)
+        .ilike('guest_name', escapedGuestName)
+        .limit(1);
+
+      if (!lookupError && ilikeGuests && ilikeGuests.length > 0) {
+        guest = ilikeGuests[0];
+      }
+    }
+
+    if (!guest) {
+      return;
+    }
+
     if (onlyIfUnopened) {
+      if (guest.opened_at) return;
       const { error: backfillError } = await supabase
         .from('sent_invitations')
         .update({
@@ -167,8 +198,7 @@ export async function syncGuestReadReceipt({
           last_opened_at: nowIso,
           open_count: 1
         })
-        .eq('wedding_id', weddingId)
-        .ilike('guest_name', escapedGuestName)
+        .eq('id', guest.id)
         .is('opened_at', null);
 
       if (backfillError) {
@@ -177,18 +207,6 @@ export async function syncGuestReadReceipt({
       return;
     }
 
-    const { data: guests, error: lookupError } = await supabase
-      .from('sent_invitations')
-      .select('id, guest_name, open_count, opened_at')
-      .eq('wedding_id', weddingId)
-      .ilike('guest_name', escapedGuestName)
-      .limit(1);
-
-    if (lookupError || !guests || guests.length === 0) {
-      return;
-    }
-
-    const guest = guests[0];
     const currentCount = Number(guest.open_count || 0);
     const updatePayload: Record<string, any> = {
       open_count: currentCount + 1,
