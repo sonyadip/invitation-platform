@@ -18,10 +18,10 @@ import clientYudhaNinda from "../../assets/clients/yudha-ninda-serenade.webp";
 import clientYudhaNindaHover from "../../assets/clients/yudha-ninda-serenade-hover.webp";
 import clientKrisnaSetiani from "../../assets/clients/krisna-setiani-lumiere.webp";
 import clientKrisnaSetianiHover from "../../assets/clients/krisna-setiani-lumiere-hover.webp";
-import clientWahyuAmelia from "../../assets/clients/wahyu-amelia-memoire.webp";
-import clientWahyuAmeliaHover from "../../assets/clients/wahyu-amelia-memoire-hover.webp";
-import clientYandreFenni from "../../assets/clients/yandre-fenni-deauville.webp";
-import clientYandreFenniHover from "../../assets/clients/yandre-fenni-deauville-hover.webp";
+import clientMuspaKristina from "../../assets/clients/muspa-kristina-terre.webp";
+import clientMuspaKristinaHover from "../../assets/clients/muspa-kristina-terre-hover.webp";
+import clientPriadnyanaNila from "../../assets/clients/priadnyana-nila-deauville.webp";
+import clientPriadnyanaNilaHover from "../../assets/clients/priadnyana-nila-deauville-hover.webp";
 import clientTuAdeSuaryani from "../../assets/clients/tu-ade-suaryani-air.webp";
 import clientTuAdeSuaryaniHover from "../../assets/clients/tu-ade-suaryani-air-hover.webp";
 import GoogleAnalytics from "../common/GoogleAnalytics.astro";
@@ -47,13 +47,6 @@ interface Props {
 const { variant = "home" } = Astro.props;
 const isFlashSale = variant === "flash-sale";
 const isSpecialDeal = variant !== "home";
-const requestHost = Astro.url.hostname.toLowerCase();
-const isLocalHost =
-  import.meta.env.DEV ||
-  requestHost === "localhost" ||
-  requestHost === "127.0.0.1" ||
-  requestHost.endsWith(".local");
-const hideClientsOnLive = !isLocalHost || Astro.url.searchParams.get("preview") === "live";
 
 const siteSettings = await getPlatformSettings();
 const getWaUrl = (templateName?: string, promoPrice?: string | null) =>
@@ -127,11 +120,11 @@ const clientShowcaseTop = [
     parallax: "-35"
   },
   {
-    src: clientYandreFenni.src,
-    hoverSrc: clientYandreFenniHover.src,
-    href: "/yandre-fenni/ads",
-    ariaLabel: "Lihat undangan digital Yandre & Fenni (Tema Deauville)",
-    alt: "Undangan Digital Pernikahan Bali Yandre & Fenni - Tema Deauville - Senadda",
+    src: clientPriadnyanaNila.src,
+    hoverSrc: clientPriadnyanaNilaHover.src,
+    href: "/priadnyana-nila/ads",
+    ariaLabel: "Lihat undangan digital Priadnyana & Nila (Tema Deauville)",
+    alt: "Undangan Digital Pernikahan Bali Priadnyana & Nila - Tema Deauville - Senadda",
     className: "clients-collage__card clients-collage__card--3",
     parallax: "-110"
   }
@@ -139,11 +132,11 @@ const clientShowcaseTop = [
 
 const clientShowcaseBottom = [
   {
-    src: clientWahyuAmelia.src,
-    hoverSrc: clientWahyuAmeliaHover.src,
-    href: "/wahyu-amelia/ads",
-    ariaLabel: "Lihat undangan digital Wahyu & Amelia (Tema Memoire)",
-    alt: "Undangan Digital Pernikahan Bali Wahyu & Amelia - Tema Memoire - Senadda",
+    src: clientMuspaKristina.src,
+    hoverSrc: clientMuspaKristinaHover.src,
+    href: "/muspa-kristina/ads",
+    ariaLabel: "Lihat undangan digital Muspa & Kristina (Tema Terre)",
+    alt: "Undangan Digital Pernikahan Bali Muspa & Kristina - Tema Terre - Senadda",
     className: "clients-collage__card clients-collage__card--4",
     parallax: "95"
   },
@@ -519,11 +512,10 @@ const schemaData = buildHomeJsonLd({
         </section>
 
         <section
-          class={`clients-section${hideClientsOnLive ? " clients-section--hidden" : ""} section-observe`}
+          class="clients-section section-observe"
           id="clients"
           aria-labelledby="clients-heading"
-          aria-hidden={hideClientsOnLive ? "true" : undefined}
-          data-section={hideClientsOnLive ? undefined : ""}
+          data-section
         >
           <div class="section-heading-centered section-heading-centered--dark section-heading-centered--clients reveal-blur">
             <h2 id="clients-heading">Karya Kami.</h2>
@@ -905,7 +897,7 @@ const schemaData = buildHomeJsonLd({
       <footer class="start-footer">
         <div class="start-footer__links">
           <a href="#templates">Koleksi</a>
-          <a href="#clients" class={hideClientsOnLive ? "clients-link--hidden" : undefined}>Karya</a>
+          <a href="#clients">Karya</a>
           <a href="#process">Alur</a>
           <a href="#dashboard">Dashboard</a>
           <a href="#features">Fitur</a>

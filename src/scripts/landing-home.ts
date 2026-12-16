@@ -706,9 +706,7 @@ function initHeroAndScroll() {
   const mainEl = document.querySelector<HTMLElement>('main');
   const startEl = document.querySelector<HTMLElement>('.start');
   const sections = document.querySelectorAll<HTMLElement>('[data-section]');
-  const parallaxItems = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]')).filter(
-    (item) => !item.closest('.clients-section--hidden')
-  );
+  const parallaxItems = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]'));
   const heroSection = document.querySelector<HTMLElement>('.hero-shell');
   const heroPlaceholder = document.querySelector<HTMLElement>('.hero-shell-placeholder');
   const heroMotionEl = document.querySelector<HTMLElement>('.hero-motion');

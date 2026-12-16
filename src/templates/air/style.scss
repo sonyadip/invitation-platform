@@ -691,7 +691,7 @@ body.template-air {
   .event-card {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     min-height: 380px;
     padding: 24px;
     background: var(--air-dark);
@@ -709,6 +709,7 @@ body.template-air {
     align-items: center;
     gap: 8px;
     font-weight: 500;
+    margin-bottom: 16px !important;
   }
 
   .event-card__venue {

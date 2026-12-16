@@ -311,8 +311,8 @@ export const LANDING_FAQS: readonly FaqItem[] = [
 export const PUBLIC_CLIENT_ADS_SLUGS: ReadonlySet<string> = new Set([
   'krisna-setiani',
   'yudha-ninda',
-  'yandre-fenni',
-  'wahyu-amelia',
+  'priadnyana-nila',
+  'muspa-kristina',
   'tu-ade-suaryani'
 ]);
 
