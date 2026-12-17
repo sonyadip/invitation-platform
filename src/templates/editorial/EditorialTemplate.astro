@@ -33,6 +33,7 @@ import {
 import CountdownTimer from '../../components/common/CountdownTimer.astro';
 import GiftGrid from '../../components/common/GiftGrid.astro';
 import RsvpCountOptions from '../../components/common/RsvpCountOptions.astro';
+import ParentLines from '../../components/common/ParentLines.astro';
 interface Props {
   data: FullInvitationData;
   guestName: string | null;
@@ -363,9 +364,7 @@ const activeGifts = gifts && gifts.length > 0
               </div>
               <h3 class="couple-section__name" data-animate>{wedding.groom_full_name || wedding.groom_name}</h3>
               <p class="couple-section__parents" data-animate>
-                {groomParentLines.map((line) => (
-                  <span class="couple-section__parent-line">{line}</span>
-                ))}
+                <ParentLines lines={groomParentLines} content={themeContent} lineClass="couple-section__parent-line" />
               </p>
               {groomInstagramUrl && (
                 <a class="couple-section__social" href={groomInstagramUrl} target="_blank" rel="noopener noreferrer" aria-label={`${wedding.groom_name} Instagram`} data-animate data-track-couple-instagram="groom">
@@ -384,9 +383,7 @@ const activeGifts = gifts && gifts.length > 0
               </div>
               <h3 class="couple-section__name" data-animate>{wedding.bride_full_name || wedding.bride_name}</h3>
               <p class="couple-section__parents" data-animate>
-                {brideParentLines.map((line) => (
-                  <span class="couple-section__parent-line">{line}</span>
-                ))}
+                <ParentLines lines={brideParentLines} content={themeContent} lineClass="couple-section__parent-line" />
               </p>
               {brideInstagramUrl && (
                 <a class="couple-section__social" href={brideInstagramUrl} target="_blank" rel="noopener noreferrer" aria-label={`${wedding.bride_name} Instagram`} data-animate data-track-couple-instagram="bride">

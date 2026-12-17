@@ -92,6 +92,7 @@ const defaults = {
   brideMotherName: '',
   brideChildNumber: '',
   brideAddress: '',
+  parentDeceasedStyle: 'default' as 'default' | 'cross',
   giftDescription: '',
   rsvpDescription: '',
   rsvpMaxGuests: '' as number | string,
@@ -172,6 +173,7 @@ if (Astro.request.method === 'POST') {
     brideMotherName: parsed.brideMotherName || '',
     brideChildNumber: parsed.brideChildNumber || '',
     brideAddress: parsed.brideAddress || '',
+    parentDeceasedStyle: parsed.parentDeceasedStyle,
     giftDescription: parsed.giftDescription || '',
     rsvpDescription: parsed.rsvpDescription || '',
     rsvpMaxGuests: Number.isFinite(parsed.rsvpMaxGuests as number) ? (parsed.rsvpMaxGuests as number) : '',
@@ -620,6 +622,15 @@ if (Astro.request.method === 'POST') {
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="field-group" style="margin-top: 16px;">
+        <label>Penanda Almarhum Orang Tua (Opsional)</label>
+        <select name="parentDeceasedStyle">
+          <option value="default" selected={values.parentDeceasedStyle !== 'cross'}>Default — Sesuai teks (Alm. / Almh. / lainnya)</option>
+          <option value="cross" selected={values.parentDeceasedStyle === 'cross'}>Ikon Salib (✝) — Ubah Alm./Almh./✝ jadi ikon salib seragam</option>
+        </select>
+        <span class="hint">Opsional (mis. Kristen/Katolik). Mengubah penanda Alm./Almh./✝/† pada nama orang tua menjadi ikon salib monokrom.</span>
       </div>
     </div>
 

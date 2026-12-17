@@ -387,6 +387,17 @@ function mergeThemeConfig(
     if (mergedContent.fgLogoColorMode !== undefined) {
       mergedContent.fgLogoColorMode = mergedContent.fgLogoColorMode === 'white' ? 'white' : 'original';
     }
+    if (mergedContent.parentDeceasedStyle !== undefined) {
+      const rawStyle = mergedContent.parentDeceasedStyle;
+      const normalized = rawStyle === null ? '' : String(rawStyle).trim().toLowerCase();
+      if (!normalized || normalized === 'default') {
+        delete mergedContent.parentDeceasedStyle;
+      } else if (normalized === 'cross') {
+        mergedContent.parentDeceasedStyle = 'cross';
+      } else {
+        throw new AdminApiError(400, "Invalid parentDeceasedStyle. Allowed values: 'default', 'cross'.");
+      }
+    }
     if (mergedContent.rsvpMaxGuests !== undefined) {
       try {
         const parsedMax = parseRsvpMaxGuestsInput(mergedContent.rsvpMaxGuests);
@@ -851,9 +862,11 @@ export async function createAdminInvitation(
 
     const incomingThemeConfig = pickFrom([settingsSrc, body], 'themeConfig', 'theme_config');
     const topRsvpMaxGuests = pickFrom([settingsSrc, body], 'rsvpMaxGuests', 'rsvp_max_guests');
+    const topParentDeceasedStyle = pickFrom([settingsSrc, body], 'parentDeceasedStyle', 'parent_deceased_style');
     const createContent = {
       ...(asRecord(pick(body, 'content')) || {}),
-      ...(topRsvpMaxGuests !== undefined ? { rsvpMaxGuests: topRsvpMaxGuests } : {})
+      ...(topRsvpMaxGuests !== undefined ? { rsvpMaxGuests: topRsvpMaxGuests } : {}),
+      ...(topParentDeceasedStyle !== undefined ? { parentDeceasedStyle: topParentDeceasedStyle } : {})
     };
     const themeConfig = mergeThemeConfig(defaultThemeConfig, incomingThemeConfig, {
       theme: asRecord(pick(body, 'theme')),
@@ -1200,9 +1213,15 @@ export async function patchAdminInvitation(
   const topAssets = pick(body, 'assets');
   const topContent = pick(body, 'content');
   const topRsvpMaxGuests = pickFrom([settingsSrc, body], 'rsvpMaxGuests', 'rsvp_max_guests');
-  const mergedTopContent = topRsvpMaxGuests !== undefined
-    ? { ...(asRecord(topContent) || {}), rsvpMaxGuests: topRsvpMaxGuests }
-    : asRecord(topContent);
+  const topParentDeceasedStyle = pickFrom([settingsSrc, body], 'parentDeceasedStyle', 'parent_deceased_style');
+  const mergedTopContent =
+    topRsvpMaxGuests !== undefined || topParentDeceasedStyle !== undefined
+      ? {
+          ...(asRecord(topContent) || {}),
+          ...(topRsvpMaxGuests !== undefined ? { rsvpMaxGuests: topRsvpMaxGuests } : {}),
+          ...(topParentDeceasedStyle !== undefined ? { parentDeceasedStyle: topParentDeceasedStyle } : {})
+        }
+      : asRecord(topContent);
   const topCustomCss = pickFrom([body, settingsSrc], 'customCss', 'custom_css');
 
   if (

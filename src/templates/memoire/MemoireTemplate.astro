@@ -5,6 +5,7 @@ import SmartImage from "../../components/common/SmartImage.astro";
 import FgLogoCredit from "../../components/common/FgLogoCredit.astro";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import RsvpCountOptions from "../../components/common/RsvpCountOptions.astro";
+import ParentLines from "../../components/common/ParentLines.astro";
 import type { FullInvitationData } from '../../types';
 import { getPlatformSettings } from '../../services/platform-settings';
 import { toCdnUrl } from '../../utils/cdn';
@@ -477,7 +478,7 @@ const navItems = [
                   <div class="couple-slide__rule" data-animate="expand-x" data-animate-origin="left"></div>
                 </div>
                 <p class="couple-slide__parents" data-animate="fade-up" style="--animate-delay: 580ms;">
-                  {groomFather} &amp; {groomMother}
+                  <ParentLines lines={[`${groomFather} & ${groomMother}`]} content={themeContent} />
                   {groomAddressText && <><br />{groomAddressText}</>}
                 </p>
 
@@ -519,7 +520,7 @@ const navItems = [
                   <div class="couple-slide__rule" data-animate="expand-x" data-animate-origin="left"></div>
                 </div>
                 <p class="couple-slide__parents" data-animate="fade-up" style="--animate-delay: 580ms;">
-                  {brideFather} &amp; {brideMother}
+                  <ParentLines lines={[`${brideFather} & ${brideMother}`]} content={themeContent} />
                   {brideAddressText && <><br />{brideAddressText}</>}
                 </p>
 

@@ -5,6 +5,7 @@ import SmartImage from "../../components/common/SmartImage.astro";
 import FgLogoCredit from "../../components/common/FgLogoCredit.astro";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import RsvpCountOptions from "../../components/common/RsvpCountOptions.astro";
+import ParentLines from "../../components/common/ParentLines.astro";
 import type { FullInvitationData } from '../../types';
 import { getPlatformSettings } from '../../services/platform-settings';
 import { toCdnUrl } from '../../utils/cdn';
@@ -486,7 +487,7 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
                 <p class="couple-card__fullname">{groomFullName}</p>
                 <p class="couple-card__parents">
                   {groomPrefix}<br />
-                  {groomFather} &amp; {groomMother}
+                  <ParentLines lines={[`${groomFather} & ${groomMother}`]} content={themeContent} />
                   {groomAddressText && <><br />{groomAddressText}</>}
                 </p>
                 {(groomInstagramUrl || isPreview) && (
@@ -525,7 +526,7 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
                 <p class="couple-card__fullname">{brideFullName}</p>
                 <p class="couple-card__parents">
                   {bridePrefix}<br />
-                  {brideFather} &amp; {brideMother}
+                  <ParentLines lines={[`${brideFather} & ${brideMother}`]} content={themeContent} />
                   {brideAddressText && <><br />{brideAddressText}</>}
                 </p>
                 {(brideInstagramUrl || isPreview) && (

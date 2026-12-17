@@ -5,6 +5,7 @@ import FgLogoCredit from "../../components/common/FgLogoCredit.astro";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import GiftGrid from "../../components/common/GiftGrid.astro";
 import RsvpCountOptions from "../../components/common/RsvpCountOptions.astro";
+import ParentLines from "../../components/common/ParentLines.astro";
 import ClassicIntro from "../../components/common/ClassicIntro.astro";
 import type { FullInvitationData } from '../../types';
 import { getPlatformSettings } from '../../services/platform-settings';
@@ -559,9 +560,7 @@ const metaDescription = text.metaDescription || (isTitleRedundant
                   <h2 class="couple-section__name">{person.fullName || person.name}</h2>
                   {person.parents && person.parents.length > 0 && (
                     <p class="couple-section__parents">
-                      {person.parents.map((line: string) => (
-                        <span class="couple-section__parent-line">{line}</span>
-                      ))}
+                      <ParentLines lines={person.parents} content={themeContent} lineClass="couple-section__parent-line" />
                     </p>
                   )}
                   {person.description && (

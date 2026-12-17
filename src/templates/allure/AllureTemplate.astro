@@ -5,6 +5,7 @@ import SmartImage from "../../components/common/SmartImage.astro";
 import FgLogoCredit from "../../components/common/FgLogoCredit.astro";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import RsvpCountOptions from "../../components/common/RsvpCountOptions.astro";
+import ParentLines from "../../components/common/ParentLines.astro";
 import type { FullInvitationData } from '../../types';
 import { getPlatformSettings } from '../../services/platform-settings';
 import GiftGrid from '../../components/common/GiftGrid.astro';
@@ -361,12 +362,7 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
                 </div>
                 <h4 class="person__fullname" data-animate="fade-up" style="--animate-delay: 550ms;">{groomFullName}</h4>
                 <p class="person__parents" data-animate="fade-up" style="--animate-delay: 800ms;">
-                  {groomParentLines.map((line, index) => (
-                    <>
-                      {index > 0 && <br />}
-                      {line}
-                    </>
-                  ))}
+                  <ParentLines lines={groomParentLines} content={themeContent} />
                 </p>
                 {groomInstagramUrl && (
                   <a class="person-card__social" href={groomInstagramUrl} target="_blank" rel="noopener noreferrer" aria-label={`${groomNickname} Instagram`} data-track-couple-instagram="groom" data-animate="fade-up" style="--animate-delay: 1050ms;">
@@ -404,12 +400,7 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
                 </div>
                 <h4 class="person__fullname" data-animate="fade-up" style="--animate-delay: 550ms;">{brideFullName}</h4>
                 <p class="person__parents" data-animate="fade-up" style="--animate-delay: 800ms;">
-                  {brideParentLines.map((line, index) => (
-                    <>
-                      {index > 0 && <br />}
-                      {line}
-                    </>
-                  ))}
+                  <ParentLines lines={brideParentLines} content={themeContent} />
                 </p>
                 {brideInstagramUrl && (
                   <a class="person-card__social" href={brideInstagramUrl} target="_blank" rel="noopener noreferrer" aria-label={`${brideNickname} Instagram`} data-track-couple-instagram="bride" data-animate="fade-up" style="--animate-delay: 1050ms;">

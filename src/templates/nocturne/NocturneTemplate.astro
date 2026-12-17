@@ -5,6 +5,7 @@ import SmartImage from "../../components/common/SmartImage.astro";
 import FgLogoCredit from "../../components/common/FgLogoCredit.astro";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import RsvpCountOptions from "../../components/common/RsvpCountOptions.astro";
+import ParentLines from "../../components/common/ParentLines.astro";
 import type { FullInvitationData } from '../../types';
 import { getPlatformSettings } from '../../services/platform-settings';
 
@@ -450,8 +451,7 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
                 <h3 class="couple-card__name" data-animate="fade-up" style="--animate-delay: 750ms;">{groomFullName}</h3>
                 <p class="couple-card__parents" data-animate="fade-up" style="--animate-delay: 1000ms;">
                   {groomPrefix}<br />
-                  {groomFather} &amp;<br />
-                  {groomMother}
+                  <ParentLines lines={[`${groomFather} &`, groomMother]} content={themeContent} />
                   {groomAddressText && <><br />{groomAddressText}</>}
                 </p>
 
@@ -486,8 +486,7 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
                 <h3 class="couple-card__name" data-animate="fade-up" style="--animate-delay: 750ms;">{brideFullName}</h3>
                 <p class="couple-card__parents" data-animate="fade-up" style="--animate-delay: 1000ms;">
                   {bridePrefix}<br />
-                  {brideFather} &amp;<br />
-                  {brideMother}
+                  <ParentLines lines={[`${brideFather} &`, brideMother]} content={themeContent} />
                   {brideAddressText && <><br />{brideAddressText}</>}
                 </p>
 

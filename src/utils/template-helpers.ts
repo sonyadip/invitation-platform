@@ -1033,3 +1033,54 @@ export function buildRsvpGuestCountOptions(
   });
 }
 
+export type ParentDeceasedStyle = 'default' | 'cross';
+
+export interface ParentLineToken {
+  type: 'text' | 'cross';
+  value: string;
+}
+
+const DECEASED_MARKER_RE = /✝[\uFE0E\uFE0F]?|†|\b(?:Almarhumah\.?|Almarhum\.?|Almh\.?|Alm\.?)(?=\s|\)|,|;|$)/gi;
+
+/**
+ * Normalizes the deceased-parent rendering option (`'cross'` triggers inline cross SVG icons).
+ */
+export function normalizeParentDeceasedStyle(raw: unknown): ParentDeceasedStyle {
+  return typeof raw === 'string' && raw.trim().toLowerCase() === 'cross' ? 'cross' : 'default';
+}
+
+/**
+ * Returns true only when an invitation explicitly opts in to rendering cross SVG icons.
+ */
+export function shouldUseDeceasedCrossIcon(content?: Record<string, any> | null): boolean {
+  return normalizeParentDeceasedStyle(content?.parentDeceasedStyle) === 'cross';
+}
+
+/**
+ * Splits a rendered parent line into plain text and cross-marker tokens when `useCrossIcon` is enabled.
+ */
+export function splitDeceasedMarkerTokens(line: string, useCrossIcon = false): ParentLineToken[] {
+  if (!line) return [];
+  if (!useCrossIcon) return [{ type: 'text', value: line }];
+
+  const tokens: ParentLineToken[] = [];
+  const regex = new RegExp(DECEASED_MARKER_RE.source, 'gi');
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(line)) !== null) {
+    if (match.index > lastIndex) {
+      tokens.push({ type: 'text', value: line.slice(lastIndex, match.index) });
+    }
+    tokens.push({ type: 'cross', value: match[0] });
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < line.length) {
+    tokens.push({ type: 'text', value: line.slice(lastIndex) });
+  }
+
+  return tokens.length > 0 ? tokens : [{ type: 'text', value: line }];
+}
+
+

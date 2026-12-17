@@ -34,6 +34,7 @@ import {
 import CountdownTimer from '../../components/common/CountdownTimer.astro';
 import GiftGrid from '../../components/common/GiftGrid.astro';
 import RsvpCountOptions from '../../components/common/RsvpCountOptions.astro';
+import ParentLines from '../../components/common/ParentLines.astro';
 interface Props {
   data: FullInvitationData;
   guestName: string | null;
@@ -290,12 +291,7 @@ const activeGifts = gifts && gifts.length > 0
                   <p class="person-card__role" data-animate="fade-right">Groom</p>
                   <p class="person-card__fullname" data-animate="fade-right">{wedding.groom_full_name}</p>
                   <p class="person-card__parents" data-animate="fade-right">
-                    {groomParentLines.map((line, index) => (
-                      <>
-                        {index > 0 && <br />}
-                        {line}
-                      </>
-                    ))}
+                    <ParentLines lines={groomParentLines} content={themeContent} />
                   </p>
                   {groomInstagramUrl && (
                     <a class="person-card__social" data-animate="fade-right" href={groomInstagramUrl} target="_blank" rel="noopener noreferrer" aria-label={`${wedding.groom_name} Instagram`} data-track-couple-instagram="groom">
@@ -324,12 +320,7 @@ const activeGifts = gifts && gifts.length > 0
                   <p class="person-card__role" data-animate="fade-left">Bride</p>
                   <p class="person-card__fullname" data-animate="fade-left">{wedding.bride_full_name}</p>
                   <p class="person-card__parents" data-animate="fade-left">
-                    {brideParentLines.map((line, index) => (
-                      <>
-                        {index > 0 && <br />}
-                        {line}
-                      </>
-                    ))}
+                    <ParentLines lines={brideParentLines} content={themeContent} />
                   </p>
                   {brideInstagramUrl && (
                     <a class="person-card__social" data-animate="fade-left" href={brideInstagramUrl} target="_blank" rel="noopener noreferrer" aria-label={`${wedding.bride_name} Instagram`} data-track-couple-instagram="bride">

@@ -9,7 +9,8 @@ import {
   isMissingRelationError,
   isMissingRpcError,
   normalizeEventGroup,
-  normalizeGuestNameKey
+  normalizeGuestNameKey,
+  normalizeParentDeceasedStyle
 } from '../utils/template-helpers';
 import { ANALYTICS_EVENT_CONFIG, VENDOR_EVENT_TYPE_SET, fetchWeddingViewCountsMap } from './analytics-api';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
@@ -1311,6 +1312,7 @@ export async function getSlugReportDetail(
         brideMotherName: content.brideMotherName || '',
         brideChildNumber: content.brideChildNumber || '',
         brideAddress: content.brideAddress || '',
+        parentDeceasedStyle: normalizeParentDeceasedStyle(content.parentDeceasedStyle),
         giftDescription: content.giftDescription || '',
         rsvpDescription: content.rsvpDescription || '',
         rsvpMaxGuests: content.rsvpMaxGuests ?? '',

@@ -146,6 +146,7 @@ const content = settings?.content || {
   brideMotherName: '',
   brideChildNumber: '',
   brideAddress: '',
+  parentDeceasedStyle: 'default' as 'default' | 'cross',
   giftDescription: '',
   rsvpDescription: '',
   rsvpMaxGuests: '',
@@ -664,6 +665,16 @@ const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
                       <label class="wide">Instagram URL<input name="brideInstagramUrl" value={content.brideInstagramUrl || content.instagramUrl} placeholder="https://www.instagram.com/username" /></label>
                     </div>
                   </fieldset>
+                </div>
+                <div class="form-grid" style="margin-top: 12px;">
+                  <label class="wide">
+                    Penanda Almarhum Orang Tua (Opsional)
+                    <select name="parentDeceasedStyle">
+                      <option value="default" selected={content.parentDeceasedStyle !== 'cross'}>Default — Sesuai teks (Alm. / Almh. / lainnya)</option>
+                      <option value="cross" selected={content.parentDeceasedStyle === 'cross'}>Ikon Salib (✝) — Ubah Alm./Almh./✝ jadi ikon salib seragam</option>
+                    </select>
+                    <span class="hint">Opsional (mis. Kristen/Katolik). Aktifkan untuk mengubah Alm./Almh./✝/† menjadi ikon salib monokrom seragam di semua HP.</span>
+                  </label>
                 </div>
               </div>
             </section>

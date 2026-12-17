@@ -1,7 +1,13 @@
 import { getSupabaseAdmin } from '../lib/supabase-admin';
 import type { LoveStoryItem, SectionToggles, ThemeConfig } from '../types';
 import { formatSafeExternalUrl, sanitizeSvgMarkup } from '../utils/security';
-import { isMissingColumnError, parseRsvpMaxGuestsInput, stripCoverFromSliderImages } from '../utils/template-helpers';
+import {
+  isMissingColumnError,
+  normalizeParentDeceasedStyle,
+  parseRsvpMaxGuestsInput,
+  stripCoverFromSliderImages,
+  type ParentDeceasedStyle
+} from '../utils/template-helpers';
 import { normalizeAcquisitionData } from '../utils/acquisition';
 import { findOrCreateFgPartner, getFgPartnerById } from './acquisition';
 import { logActivity } from './activity-log';
@@ -95,6 +101,7 @@ export interface InvitationFormInput {
   brideMotherName: string | null;
   brideChildNumber: string | null;
   brideAddress: string | null;
+  parentDeceasedStyle: ParentDeceasedStyle;
   giftDescription: string | null;
   rsvpDescription: string | null;
   rsvpMaxGuests: number | null;
@@ -390,6 +397,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     brideMotherName: nullableValue('brideMotherName'),
     brideChildNumber: nullableValue('brideChildNumber'),
     brideAddress: nullableValue('brideAddress'),
+    parentDeceasedStyle: normalizeParentDeceasedStyle(nullableValue('parentDeceasedStyle')),
     giftDescription: nullableValue('giftDescription'),
     rsvpDescription: nullableValue('rsvpDescription'),
     rsvpMaxGuests,
@@ -822,6 +830,7 @@ export function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInpu
     brideMotherName: input.brideMotherName || undefined,
     brideChildNumber: input.brideChildNumber || undefined,
     brideAddress: input.brideAddress || undefined,
+    parentDeceasedStyle: input.parentDeceasedStyle === 'cross' ? ('cross' as const) : undefined,
     galleryVideoUrls: input.galleryVideoUrls?.length ? input.galleryVideoUrls : undefined,
     giftDescription: input.giftDescription || undefined,
     rsvpDescription: input.rsvpDescription || undefined,

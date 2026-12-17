@@ -86,6 +86,7 @@ export interface ThemeConfig {
     brideMotherName?: string;
     groomAddress?: string;
     brideAddress?: string;
+    parentDeceasedStyle?: 'default' | 'cross';
     rsvpMaxGuests?: number;
     heroEyebrow?: string;
     galleryVideoUrls?: string[];

@@ -29,6 +29,7 @@ import {
 import CountdownTimer from '../../components/common/CountdownTimer.astro';
 import GiftGrid from '../../components/common/GiftGrid.astro';
 import RsvpCountOptions from '../../components/common/RsvpCountOptions.astro';
+import ParentLines from '../../components/common/ParentLines.astro';
 import ClassicIntro from '../../components/common/ClassicIntro.astro';
 
 interface Props {
@@ -351,12 +352,7 @@ const rsvpDescription = themeContent.rsvpDescription || 'Mohon konfirmasi kehadi
                 <div class="couple-card__details couple-card__details--groom">
                   <h3 class="couple-card__fullname" data-animate="fade-up" style="--animate-delay: 300ms;">{wedding.groom_full_name}</h3>
                   <p class="couple-card__parents" data-animate="fade-up" style="--animate-delay: 480ms;">
-                    {groomParentLines.map((line, idx) => (
-                      <>
-                        {idx > 0 && <br />}
-                        {line}
-                      </>
-                    ))}
+                    <ParentLines lines={groomParentLines} content={themeContent} />
                   </p>
                   {groomInstagramUrl && (
                     <a
@@ -392,12 +388,7 @@ const rsvpDescription = themeContent.rsvpDescription || 'Mohon konfirmasi kehadi
                 <div class="couple-card__details couple-card__details--bride">
                   <h3 class="couple-card__fullname" data-animate="fade-up" style="--animate-delay: 300ms;">{wedding.bride_full_name}</h3>
                   <p class="couple-card__parents" data-animate="fade-up" style="--animate-delay: 480ms;">
-                    {brideParentLines.map((line, idx) => (
-                      <>
-                        {idx > 0 && <br />}
-                        {line}
-                      </>
-                    ))}
+                    <ParentLines lines={brideParentLines} content={themeContent} />
                   </p>
                   {brideInstagramUrl && (
                     <a

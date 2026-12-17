@@ -1,0 +1,48 @@
+---
+import {
+  shouldUseDeceasedCrossIcon,
+  splitDeceasedMarkerTokens,
+} from '../../utils/template-helpers';
+
+interface Props {
+  lines: string[];
+  content?: Record<string, any> | null;
+  useCrossIcon?: boolean;
+  lineClass?: string;
+  lineAnimate?: boolean;
+}
+
+const { lines, content, useCrossIcon, lineClass, lineAnimate = false } = Astro.props;
+const enableCrossIcon = useCrossIcon ?? shouldUseDeceasedCrossIcon(content);
+---
+
+{lines.map((line, idx) => {
+  const tokens = splitDeceasedMarkerTokens(line, enableCrossIcon);
+  const rendered = tokens.map((token) =>
+    token.type === 'cross' ? (
+      <svg
+        class="couple-cross-icon"
+        style="display:inline-block;width:0.65em;height:0.85em;vertical-align:-0.1em;"
+        viewBox="0 0 14 18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        role="img"
+        aria-label="Almarhum"
+      >
+        <line x1="7" y1="1.5" x2="7" y2="16.5" />
+        <line x1="2.5" y1="6" x2="11.5" y2="6" />
+      </svg>
+    ) : token.value
+  );
+
+  return lineClass ? (
+    <span class={lineClass} data-animate={lineAnimate ? '' : undefined}>{rendered}</span>
+  ) : (
+    <>
+      {idx > 0 && <br />}
+      {rendered}
+    </>
+  );
+})}
