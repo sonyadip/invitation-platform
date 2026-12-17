@@ -1313,6 +1313,7 @@ export async function getSlugReportDetail(
         brideAddress: content.brideAddress || '',
         giftDescription: content.giftDescription || '',
         rsvpDescription: content.rsvpDescription || '',
+        rsvpMaxGuests: content.rsvpMaxGuests ?? '',
         thankYouMessage: content.closingMessage || '',
         heroEyebrow: content.heroEyebrow || '',
         introVerse: content.verse || '',

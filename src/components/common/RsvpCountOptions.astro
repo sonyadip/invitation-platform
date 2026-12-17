@@ -1,0 +1,15 @@
+---
+import { buildRsvpGuestCountOptions } from '../../utils/template-helpers';
+
+interface Props {
+  content?: Record<string, any> | null;
+  locale?: 'id' | 'en';
+}
+
+const { content, locale = 'id' } = Astro.props;
+const options = buildRsvpGuestCountOptions(content, locale);
+---
+
+{options.map((opt) => (
+  <option value={opt.value} selected={opt.value === 1}>{opt.label}</option>
+))}

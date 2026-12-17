@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from '../lib/supabase-admin';
 import type { LoveStoryItem, SectionToggles, ThemeConfig } from '../types';
 import { formatSafeExternalUrl, sanitizeSvgMarkup } from '../utils/security';
-import { isMissingColumnError, stripCoverFromSliderImages } from '../utils/template-helpers';
+import { isMissingColumnError, parseRsvpMaxGuestsInput, stripCoverFromSliderImages } from '../utils/template-helpers';
 import { normalizeAcquisitionData } from '../utils/acquisition';
 import { findOrCreateFgPartner, getFgPartnerById } from './acquisition';
 import { logActivity } from './activity-log';
@@ -97,6 +97,7 @@ export interface InvitationFormInput {
   brideAddress: string | null;
   giftDescription: string | null;
   rsvpDescription: string | null;
+  rsvpMaxGuests: number | null;
   thankYouMessage: string | null;
   heroEyebrow: string | null;
   introVerse: string | null;
@@ -305,6 +306,8 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
   const purchasePrice = rawPurchasePrice === '' ? null : Number(rawPurchasePrice);
   const rawFgCommission = value('fgCommission');
   const fgCommission = rawFgCommission === '' ? null : Number(rawFgCommission);
+  const rawRsvpMaxGuests = value('rsvpMaxGuests');
+  const rsvpMaxGuests = rawRsvpMaxGuests === '' ? null : Number(rawRsvpMaxGuests);
 
   return {
     slug: value('slug'),
@@ -389,6 +392,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     brideAddress: nullableValue('brideAddress'),
     giftDescription: nullableValue('giftDescription'),
     rsvpDescription: nullableValue('rsvpDescription'),
+    rsvpMaxGuests,
     thankYouMessage: nullableValue('thankYouMessage'),
     heroEyebrow: nullableValue('heroEyebrow'),
     introVerse: nullableValue('introVerse'),
@@ -445,6 +449,8 @@ export function validateInvitationForm(input: InvitationFormInput) {
   if (input.fgCommission !== undefined && input.fgCommission !== null && (!Number.isFinite(input.fgCommission) || input.fgCommission < 0)) {
     throw new Error('FG commission must be a non-negative number.');
   }
+
+  parseRsvpMaxGuestsInput(input.rsvpMaxGuests);
 
   if (!input.events.length) {
     throw new Error('At least one event is required.');
@@ -819,6 +825,7 @@ export function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInpu
     galleryVideoUrls: input.galleryVideoUrls?.length ? input.galleryVideoUrls : undefined,
     giftDescription: input.giftDescription || undefined,
     rsvpDescription: input.rsvpDescription || undefined,
+    rsvpMaxGuests: input.rsvpMaxGuests ?? undefined,
     closingMessage: input.thankYouMessage || undefined,
     heroEyebrow: input.heroEyebrow || undefined,
     verse: input.introVerse || undefined,

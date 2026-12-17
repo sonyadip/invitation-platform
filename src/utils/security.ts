@@ -18,7 +18,12 @@ export function sanitizeHTML(input: string): string {
  * Validates RSVP inputs on the server/API layer.
  * Enforces field lengths, data types, and bounds.
  */
-export function validateRSVPInput(name: string, status: string, countStr: string | number) {
+export function validateRSVPInput(
+  name: string,
+  status: string,
+  countStr: string | number,
+  maxCount: number = 50
+) {
   const cleanName = String(name || '').trim().slice(0, 80);
   if (!cleanName || cleanName.length < 2) {
     throw new Error('Guest name is required (2 - 80 characters).');
@@ -28,9 +33,10 @@ export function validateRSVPInput(name: string, status: string, countStr: string
     throw new Error('Invalid attendance status.');
   }
 
+  const ceiling = Number.isInteger(maxCount) && maxCount >= 1 && maxCount <= 50 ? maxCount : 50;
   const count = parseInt(countStr as string, 10);
-  if (isNaN(count) || count < 1 || count > 50) {
-    throw new Error('Guest count must be a number between 1 and 50.');
+  if (isNaN(count) || count < 1 || count > ceiling) {
+    throw new Error(`Guest count must be a number between 1 and ${ceiling}.`);
   }
 
   return {

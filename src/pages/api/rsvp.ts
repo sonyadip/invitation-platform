@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { getSupabaseAdmin, hasWeddingWriteAccess } from '../../lib/supabase-admin';
 import { findRegisteredGuestByName } from '../../services/invitation';
 import { jsonResponse } from '../../utils/http';
-import { isMissingColumnError } from '../../utils/template-helpers';
+import { getConfiguredRsvpMaxGuests, isMissingColumnError } from '../../utils/template-helpers';
 import { validateRSVPInput } from '../../utils/security';
 import { getSessionFromCookies } from '../../utils/session';
 import { logActivity } from '../../services/activity-log';
@@ -51,7 +51,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
         .maybeSingle(),
       supabase
         .from('invitation_settings')
-        .select('rsvp_enabled, expiration_date, maintenance_mode, private_guest_only, double_event_enabled')
+        .select('rsvp_enabled, expiration_date, maintenance_mode, private_guest_only, double_event_enabled, theme_config')
         .eq('wedding_id', weddingId)
         .maybeSingle() as any
     ]);
@@ -63,7 +63,7 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
     if (fullSettingsRes.error && isMissingColumnError(fullSettingsRes.error, ['private_guest_only', 'double_event_enabled'])) {
       const fallbackRes = await (supabase
         .from('invitation_settings')
-        .select('rsvp_enabled, expiration_date, maintenance_mode')
+        .select('rsvp_enabled, expiration_date, maintenance_mode, theme_config')
         .eq('wedding_id', weddingId)
         .maybeSingle() as any);
       settings = fallbackRes.data;
@@ -86,7 +86,13 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
       return jsonResponse({ error: 'The online invitation has expired. RSVP submission is closed.' }, 403);
     }
 
-    const validated = validateRSVPInput(name, attendance, count);
+    const configuredMaxGuests = getConfiguredRsvpMaxGuests(settings.theme_config?.content);
+    let validated: ReturnType<typeof validateRSVPInput>;
+    try {
+      validated = validateRSVPInput(name, attendance, count, configuredMaxGuests ?? 50);
+    } catch (validationErr: any) {
+      return jsonResponse({ error: validationErr?.message || 'Invalid RSVP input.' }, 400);
+    }
 
     let isAuthorizedSession = false;
     if (settings.private_guest_only || settings.maintenance_mode) {

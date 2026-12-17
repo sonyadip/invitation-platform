@@ -981,3 +981,55 @@ export function resolveBgSliderImages<T = any>(options: {
   return normalizeSlideUrl(fallbackCover) ? [fallbackCover as T] : [];
 }
 
+export const DEFAULT_RSVP_MAX_GUESTS = 5;
+export const MAX_RSVP_GUEST_LIMIT = 50;
+
+/**
+ * Validates user/API-supplied RSVP max-guest input (`1..50` or blank for default).
+ */
+export function parseRsvpMaxGuestsInput(raw: unknown): number | null {
+  if (raw === undefined || raw === null) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > MAX_RSVP_GUEST_LIMIT) {
+    throw new Error(`Maksimal tamu RSVP harus bilangan bulat antara 1 dan ${MAX_RSVP_GUEST_LIMIT}.`);
+  }
+  return parsed;
+}
+
+/**
+ * Reads an explicitly configured RSVP guest-count limit if valid, or null when unconfigured.
+ */
+export function getConfiguredRsvpMaxGuests(content?: Record<string, any> | null): number | null {
+  const raw = content?.rsvpMaxGuests ?? content?.rsvpMaxCount ?? content?.maxRsvpGuests;
+  if (raw === undefined || raw === null || String(raw).trim() === '') return null;
+  const parsed = Number(String(raw).trim());
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > MAX_RSVP_GUEST_LIMIT) return null;
+  return parsed;
+}
+
+/**
+ * Resolves the max guest count shown in RSVP form dropdowns (defaults to 5).
+ */
+export function resolveRsvpMaxGuests(content?: Record<string, any> | null): number {
+  return getConfiguredRsvpMaxGuests(content) ?? DEFAULT_RSVP_MAX_GUESTS;
+}
+
+/**
+ * Builds `<option>` entries `1..max` for the invitation RSVP guest-count selector.
+ */
+export function buildRsvpGuestCountOptions(
+  content?: Record<string, any> | null,
+  locale: 'id' | 'en' = 'id'
+): Array<{ value: number; label: string }> {
+  const max = resolveRsvpMaxGuests(content);
+  return Array.from({ length: max }, (_, idx) => {
+    const value = idx + 1;
+    const label = locale === 'en'
+      ? `${value} ${value === 1 ? 'Guest' : 'Guests'}`
+      : `${value} Orang`;
+    return { value, label };
+  });
+}
+

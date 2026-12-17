@@ -4,6 +4,7 @@ import SmartImage from "../../components/common/SmartImage.astro";
 import FgLogoCredit from "../../components/common/FgLogoCredit.astro";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import GiftGrid from "../../components/common/GiftGrid.astro";
+import RsvpCountOptions from "../../components/common/RsvpCountOptions.astro";
 import ClassicIntro from "../../components/common/ClassicIntro.astro";
 import type { FullInvitationData } from '../../types';
 import { getPlatformSettings } from '../../services/platform-settings';
@@ -596,11 +597,7 @@ const activeStory = wedding.story && wedding.story.length > 0
                         </div>
                         <div class="rsvp-form__field">
                           <select name="count" class="rsvp-form__select">
-                            <option value="1" selected>1 Orang</option>
-                            <option value="2">2 Orang</option>
-                            <option value="3">3 Orang</option>
-                            <option value="4">4 Orang</option>
-                            <option value="5">5 Orang</option>
+                            <RsvpCountOptions content={themeContent} />
                           </select>
                         </div>
                         <div class="rsvp-form__field">

@@ -6,7 +6,7 @@ import { jsonResponse } from '../utils/http';
 import { getSessionFromCookies } from '../utils/session';
 import { constantTimeEqual } from '../utils/token';
 import { formatSafeExternalUrl, hashPasswordSHA256 } from '../utils/security';
-import { isMissingColumnError, stripCoverFromSliderImages } from '../utils/template-helpers';
+import { isMissingColumnError, parseRsvpMaxGuestsInput, stripCoverFromSliderImages } from '../utils/template-helpers';
 import { normalizeAcquisitionData } from '../utils/acquisition';
 import { findOrCreateFgPartner } from './acquisition';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
@@ -386,6 +386,15 @@ function mergeThemeConfig(
     }
     if (mergedContent.fgLogoColorMode !== undefined) {
       mergedContent.fgLogoColorMode = mergedContent.fgLogoColorMode === 'white' ? 'white' : 'original';
+    }
+    if (mergedContent.rsvpMaxGuests !== undefined) {
+      try {
+        const parsedMax = parseRsvpMaxGuestsInput(mergedContent.rsvpMaxGuests);
+        if (parsedMax === null) delete mergedContent.rsvpMaxGuests;
+        else mergedContent.rsvpMaxGuests = parsedMax;
+      } catch (err) {
+        throw new AdminApiError(400, err instanceof Error ? err.message : 'Invalid rsvpMaxGuests.');
+      }
     }
     next.content = mergedContent;
   } else {
@@ -841,11 +850,16 @@ export async function createAdminInvitation(
       : defaultExpirationIso(weddingDate);
 
     const incomingThemeConfig = pickFrom([settingsSrc, body], 'themeConfig', 'theme_config');
+    const topRsvpMaxGuests = pickFrom([settingsSrc, body], 'rsvpMaxGuests', 'rsvp_max_guests');
+    const createContent = {
+      ...(asRecord(pick(body, 'content')) || {}),
+      ...(topRsvpMaxGuests !== undefined ? { rsvpMaxGuests: topRsvpMaxGuests } : {})
+    };
     const themeConfig = mergeThemeConfig(defaultThemeConfig, incomingThemeConfig, {
       theme: asRecord(pick(body, 'theme')),
       layout: asRecord(pick(body, 'layout')),
       assets: asRecord(pick(body, 'assets')),
-      content: asRecord(pick(body, 'content')),
+      content: Object.keys(createContent).length ? createContent : undefined,
       customCss: pickFrom([body, settingsSrc], 'customCss', 'custom_css')
     });
 
@@ -1185,6 +1199,10 @@ export async function patchAdminInvitation(
   const topLayout = pick(body, 'layout');
   const topAssets = pick(body, 'assets');
   const topContent = pick(body, 'content');
+  const topRsvpMaxGuests = pickFrom([settingsSrc, body], 'rsvpMaxGuests', 'rsvp_max_guests');
+  const mergedTopContent = topRsvpMaxGuests !== undefined
+    ? { ...(asRecord(topContent) || {}), rsvpMaxGuests: topRsvpMaxGuests }
+    : asRecord(topContent);
   const topCustomCss = pickFrom([body, settingsSrc], 'customCss', 'custom_css');
 
   if (
@@ -1192,14 +1210,14 @@ export async function patchAdminInvitation(
     topTheme !== undefined ||
     topLayout !== undefined ||
     topAssets !== undefined ||
-    topContent !== undefined ||
+    mergedTopContent !== undefined ||
     topCustomCss !== undefined
   ) {
     settingsPatch.theme_config = mergeThemeConfig(currentSettings.theme_config, incomingThemeConfig, {
       theme: asRecord(topTheme),
       layout: asRecord(topLayout),
       assets: asRecord(topAssets),
-      content: asRecord(topContent),
+      content: mergedTopContent,
       customCss: topCustomCss
     });
   }

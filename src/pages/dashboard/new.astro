@@ -94,6 +94,7 @@ const defaults = {
   brideAddress: '',
   giftDescription: '',
   rsvpDescription: '',
+  rsvpMaxGuests: '' as number | string,
   thankYouMessage: '',
   heroEyebrow: '',
   introVerse: '',
@@ -173,6 +174,7 @@ if (Astro.request.method === 'POST') {
     brideAddress: parsed.brideAddress || '',
     giftDescription: parsed.giftDescription || '',
     rsvpDescription: parsed.rsvpDescription || '',
+    rsvpMaxGuests: Number.isFinite(parsed.rsvpMaxGuests as number) ? (parsed.rsvpMaxGuests as number) : '',
     thankYouMessage: parsed.thankYouMessage || '',
     heroEyebrow: parsed.heroEyebrow || '',
     introVerse: parsed.introVerse || '',
@@ -825,6 +827,11 @@ if (Astro.request.method === 'POST') {
         <div class="field-group wide">
           <label>RSVP Description / Teks Pengantar</label>
           <textarea name="rsvpDescription" rows="2" placeholder="Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir...">{values.rsvpDescription}</textarea>
+        </div>
+        <div class="field-group wide">
+          <label>Maksimal Pilihan Tamu RSVP (Orang/Pax)</label>
+          <input type="number" name="rsvpMaxGuests" min="1" max="50" step="1" value={values.rsvpMaxGuests} placeholder="5 (Default: 1–5 Orang)" />
+          <span class="hint">Kosongkan untuk default 1–5 Orang. Isi 2 jika form hanya menampilkan pilihan 1–2 Orang.</span>
         </div>
         <div class="field-group wide">
           <label>Wedding Gift Description</label>

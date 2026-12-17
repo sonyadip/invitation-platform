@@ -148,6 +148,7 @@ const content = settings?.content || {
   brideAddress: '',
   giftDescription: '',
   rsvpDescription: '',
+  rsvpMaxGuests: '',
   thankYouMessage: '',
   heroEyebrow: '',
   waTemplateReligion: 'auto'
@@ -840,6 +841,7 @@ const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
                 <button type="button" id="add_gift_btn" class="secondary-action" style="margin-top: 16px; margin-bottom: 24px;">+ Add Gift Account</button>
                 <div class="form-grid">
                   <label class="wide">RSVP Description / Teks Pengantar<textarea name="rsvpDescription" rows="2" placeholder="Merupakan suatu kehormatan dan kebahagiaan bagi kami...">{content.rsvpDescription || ''}</textarea></label>
+                  <label class="wide">Maksimal Pilihan Tamu RSVP (Orang/Pax)<input type="number" name="rsvpMaxGuests" min="1" max="50" step="1" value={content.rsvpMaxGuests ?? ''} placeholder="5 (Default: 1–5 Orang)" /><span class="hint">Kosongkan untuk default 1–5 Orang (contoh: isi 2 untuk 1–2 Orang).</span></label>
                   <label class="wide">Wedding Gift Description<textarea name="giftDescription" rows="4" placeholder="Description or gift address instructions...">{content.giftDescription || ''}</textarea></label>
                   <label class="wide">Thank You Message<textarea name="thankYouMessage" rows="4" placeholder="Gratitude and closing remarks...">{content.thankYouMessage || ''}</textarea></label>
                   <label class="wide">Closing Image URL<input name="closingImageUrl" value={assets.closingImage || ''} placeholder="https://example.com/closing.jpg" /></label>

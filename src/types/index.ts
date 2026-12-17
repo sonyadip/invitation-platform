@@ -86,6 +86,7 @@ export interface ThemeConfig {
     brideMotherName?: string;
     groomAddress?: string;
     brideAddress?: string;
+    rsvpMaxGuests?: number;
     heroEyebrow?: string;
     galleryVideoUrls?: string[];
     fgLogoLabel?: string;
