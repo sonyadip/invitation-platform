@@ -12,14 +12,14 @@ import { shouldTrackInvitationView, trackInvitationView } from '../services/view
 import { loadTemplate } from '../templates/registry';
 import { extractClientContext, isPreviewBotUserAgent } from '../utils/analytics';
 import { getSessionFromCookies } from '../utils/session';
-import { normalizeGuestQueryParam, resolveInvitationSeo } from '../utils/template-helpers';
+import { extractGuestQueryParam, resolveInvitationSeo } from '../utils/template-helpers';
 
 export const prerender = false;
 
 const { slug } = Astro.params;
 
 const { identifier, isDomain } = resolveInvitationIdentifier(Astro.url, slug);
-const guestName = normalizeGuestQueryParam(Astro.url.searchParams.get('to'));
+const guestName = extractGuestQueryParam(Astro.url);
 const session = Astro.locals.session !== undefined
   ? Astro.locals.session
   : await getSessionFromCookies(Astro.cookies);

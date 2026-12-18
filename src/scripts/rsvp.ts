@@ -1,4 +1,5 @@
 import { sendAnalyticsEvent } from './analytics';
+import { extractGuestQueryParam } from '../utils/template-helpers';
 
 export function generatePaginationItems(currentPage: number, totalPages: number): (number | string)[] {
   if (totalPages <= 1) return [1];
@@ -215,8 +216,7 @@ export function initRSVPForm(root: Element | Document = document) {
 
   const nameInput = form.querySelector('input[name="name"]') as HTMLInputElement | null;
   if (nameInput && !nameInput.value) {
-    const urlParams = new URLSearchParams(window.location.search);
-    const toParam = urlParams.get('to');
+    const toParam = extractGuestQueryParam(window.location.search);
     if (toParam) {
       nameInput.value = toParam;
     }

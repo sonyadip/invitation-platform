@@ -5,7 +5,7 @@ import { findRegisteredGuestByName } from '../../services/invitation';
 import { isInvitationUnlocked } from '../../services/invitation-runtime';
 import { jsonResponse, parseBoundedInt } from '../../utils/http';
 import { getSessionFromCookies } from '../../utils/session';
-import { decodeHtmlEntities, isMissingColumnError } from '../../utils/template-helpers';
+import { decodeHtmlEntities, extractGuestQueryParam, isMissingColumnError, normalizeGuestQueryParam } from '../../utils/template-helpers';
 import { buildMockWishes, isNonLiveInvitationId } from '../../services/invitation-preview';
 
 export const prerender = false;
@@ -13,7 +13,7 @@ export const prerender = false;
 export const GET: APIRoute = async ({ url, cookies, locals }) => {
   try {
     const weddingId = url.searchParams.get('weddingId');
-    const guestName = url.searchParams.get('guestName') || url.searchParams.get('to');
+    const guestName = normalizeGuestQueryParam(url.searchParams.get('guestName')) || extractGuestQueryParam(url);
     const pageParam = url.searchParams.get('page');
     const offsetParam = url.searchParams.get('offset');
     const limit = parseBoundedInt(url.searchParams.get('limit'), 4, 1, 50);

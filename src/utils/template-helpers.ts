@@ -857,6 +857,8 @@ export function buildSessionRsvpSummary(
   return Array.from(buckets.values());
 }
 
+const QUERY_PARAM_TOKEN_RE = /^[A-Za-z_][A-Za-z0-9_.-]*=/;
+
 /**
  * Trims the `?to=` query parameter and treats blank/whitespace values as `null`.
  */
@@ -864,6 +866,55 @@ export function normalizeGuestQueryParam(rawValue: string | null | undefined): s
   if (typeof rawValue !== 'string') return null;
   const trimmed = rawValue.trim();
   return trimmed ? trimmed : null;
+}
+
+/**
+ * Extracts the `?to=` guest name from a URL or raw query string while recovering
+ * unencoded `&` inside the name (e.g. `?to=Tes+&+Admin` -> `"Tes & Admin"`).
+ * Stops before any subsequent `key=value` parameter such as `fbclid=` or `utm_source=`.
+ */
+export function extractGuestQueryParam(urlOrSearch: URL | string | null | undefined): string | null {
+  if (!urlOrSearch) return null;
+
+  let rawSearch = '';
+  if (typeof urlOrSearch === 'string') {
+    const withoutHash = urlOrSearch.split('#')[0];
+    const qIndex = withoutHash.indexOf('?');
+    if (qIndex !== -1) {
+      rawSearch = withoutHash.slice(qIndex + 1);
+    } else if (/^https?:\/\//i.test(withoutHash)) {
+      return null;
+    } else {
+      rawSearch = withoutHash;
+    }
+  } else {
+    rawSearch = urlOrSearch.search.replace(/^\?/, '');
+  }
+
+  if (!rawSearch) return null;
+
+  const match = /(?:^|&)to=/.exec(rawSearch);
+  if (!match) return null;
+
+  const afterTo = rawSearch.slice(match.index + match[0].length);
+  const segments = afterTo.split('&');
+  const keptSegments: string[] = [segments[0]];
+
+  for (let i = 1; i < segments.length; i++) {
+    if (QUERY_PARAM_TOKEN_RE.test(segments[i])) break;
+    keptSegments.push(segments[i]);
+  }
+
+  while (keptSegments.length > 1 && keptSegments[keptSegments.length - 1] === '') {
+    keptSegments.pop();
+  }
+
+  const rawValue = keptSegments.join('&');
+  if (!rawValue) return null;
+
+  // Protect literal `&` as `%26` so URLSearchParams decodes `+` as space and `%xx` sequences safely.
+  const decoded = new URLSearchParams(`to=${rawValue.replace(/&/g, '%26')}`).get('to');
+  return normalizeGuestQueryParam(decoded);
 }
 
 /**
