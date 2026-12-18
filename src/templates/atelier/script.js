@@ -107,9 +107,27 @@ function initCoverSlideshow() {
   const slides = Array.from(slider.querySelectorAll('.cover-section__slide'));
   if (slides.length <= 1) return;
 
+  const decodedSlides = new WeakSet();
+  const markDecoded = (slide) => {
+    if (slide instanceof HTMLImageElement && slide.complete && slide.naturalWidth > 0) {
+      if (typeof slide.decode === 'function') {
+        slide.decode().then(() => decodedSlides.add(slide)).catch(() => decodedSlides.add(slide));
+      } else {
+        decodedSlides.add(slide);
+      }
+    }
+  };
+
   slides.forEach((slide) => {
-    if (slide instanceof HTMLImageElement && slide.dataset.src && !slide.getAttribute('src')) {
-      slide.src = slide.dataset.src;
+    if (slide instanceof HTMLImageElement) {
+      if (slide.dataset.src && !slide.getAttribute('src')) {
+        slide.src = slide.dataset.src;
+      }
+      if (slide.complete && slide.naturalWidth > 0) {
+        markDecoded(slide);
+      } else {
+        slide.addEventListener('load', () => markDecoded(slide), { once: true });
+      }
     }
   });
 
@@ -129,8 +147,13 @@ function initCoverSlideshow() {
     if (!(slide instanceof HTMLElement)) return;
     slide.style.transition = 'none';
     slide.classList.remove('is-prev', 'is-active');
-    void slide.offsetWidth;
-    slide.style.transition = '';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!slide.classList.contains('is-active') && !slide.classList.contains('is-prev')) {
+          slide.style.transition = '';
+        }
+      });
+    });
   };
 
   const advance = () => {
@@ -148,6 +171,9 @@ function initCoverSlideshow() {
         }
         if (candidate.naturalWidth === 0) {
           continue;
+        }
+        if (!decodedSlides.has(candidate)) {
+          markDecoded(candidate);
         }
       }
       nextIndex = candidateIdx;
@@ -172,7 +198,10 @@ function initCoverSlideshow() {
     });
 
     if (nextSlide?.classList.contains('is-prev')) {
-      resetSlideInstant(nextSlide);
+      nextSlide.style.transition = 'none';
+      nextSlide.classList.remove('is-prev');
+      void nextSlide.offsetWidth;
+      nextSlide.style.transition = '';
     }
 
     if (prevSlide) {
@@ -202,9 +231,12 @@ function initCoverSlideshow() {
     }
   };
 
-  const startCycling = () => {
+  const startCycling = (triggerImmediately = false) => {
     if (stopped || intervalId !== null) return;
     clearWaiters();
+    if (triggerImmediately) {
+      advance();
+    }
     intervalId = window.setInterval(advance, 4000);
   };
 
@@ -229,13 +261,14 @@ function initCoverSlideshow() {
     introObserver = new MutationObserver(() => {
       if (document.body.classList.contains('is-intro-finished')) {
         clearWaiters();
-        startTimerId = window.setTimeout(startCycling, 800);
+        // ClassicIntro fades out over 1200ms; hold Slide 0 briefly once revealed, then start cycling immediately.
+        startTimerId = window.setTimeout(() => startCycling(true), 2200);
       }
     });
     introObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    startTimerId = window.setTimeout(startCycling, 5500);
+    startTimerId = window.setTimeout(() => startCycling(true), 7000);
   } else {
-    startCycling();
+    startCycling(false);
   }
 }
 
