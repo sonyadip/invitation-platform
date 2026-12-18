@@ -289,6 +289,7 @@ export interface SlugReportDetail {
     hideGuestWithoutTo: boolean;
     videoEnabled: boolean;
     heroVideoEnabled: boolean;
+    coverSlideshowEnabled: boolean;
     introAnimationEnabled: boolean;
     customCss: string;
     assets: {
@@ -303,6 +304,7 @@ export interface SlugReportDetail {
       rsvpImage?: string;
       countdownImage?: string;
       sliderImages?: string[];
+      coverSliderImages?: string[];
       [key: string]: any;
     };
 
@@ -1277,6 +1279,9 @@ export async function getSlugReportDetail(
       heroVideoEnabled: typeof settings.sections?.heroVideoEnabled === 'boolean'
         ? settings.sections.heroVideoEnabled
         : Boolean(typeof assets.heroVideo === 'string' && assets.heroVideo.trim()),
+      coverSlideshowEnabled: typeof settings.sections?.coverSlideshowEnabled === 'boolean'
+        ? settings.sections.coverSlideshowEnabled
+        : (Array.isArray(assets.coverSliderImages) && assets.coverSliderImages.length > 0),
       introAnimationEnabled: settings.sections?.introAnimation !== false,
       expirationDate: settings.expiration_date,
       passwordProtectionEnabled: Boolean(settings.password_protection_enabled),
@@ -1297,7 +1302,8 @@ export async function getSlugReportDetail(
         eventImage: assets.eventImage || '',
         rsvpImage: assets.rsvpImage || '',
         countdownImage: assets.countdownImage || '',
-        sliderImages: Array.isArray(assets.sliderImages) ? assets.sliderImages : []
+        sliderImages: Array.isArray(assets.sliderImages) ? assets.sliderImages : [],
+        coverSliderImages: Array.isArray(assets.coverSliderImages) ? assets.coverSliderImages : []
       },
       content: {
         ...content,

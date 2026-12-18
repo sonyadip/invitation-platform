@@ -981,6 +981,40 @@ export function resolveBgSliderImages<T = any>(options: {
   return normalizeSlideUrl(fallbackCover) ? [fallbackCover as T] : [];
 }
 
+/**
+ * Normalizes and deduplicates an ordered list of cover slideshow image URLs.
+ */
+export function normalizeCoverSliderUrls(urls: unknown[] | null | undefined): string[] {
+  return stripCoverFromSliderImages(urls, []);
+}
+
+/**
+ * Resolves cover-only slideshow images when `sections.coverSlideshowEnabled` is not disabled.
+ * Keeps cover slides strictly isolated from the background slider and gallery.
+ */
+export function resolveCoverSliderImages<T = any>(options: {
+  sections?: Partial<SectionToggles> | Record<string, any> | null;
+  themeAssets?: Record<string, any> | null;
+  coverImage?: unknown;
+}): T[] {
+  const { sections, themeAssets, coverImage } = options;
+  if (sections?.coverSlideshowEnabled === false) return [];
+
+  const slides = normalizeCoverSliderUrls(themeAssets?.coverSliderImages);
+  if (slides.length === 0) return [];
+
+  // A single extra cover slide alternates with the primary cover photo so it still cycles.
+  if (slides.length === 1) {
+    const mainCover = coverImage || themeAssets?.coverImage;
+    const mainUrl = normalizeSlideUrl(mainCover);
+    if (mainUrl && mainUrl !== slides[0]) {
+      return [mainCover, ...slides] as T[];
+    }
+  }
+
+  return slides as T[];
+}
+
 export const DEFAULT_RSVP_MAX_GUESTS = 5;
 export const MAX_RSVP_GUEST_LIMIT = 50;
 

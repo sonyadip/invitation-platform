@@ -30,6 +30,7 @@ export interface InvitationFormOptions {
 }
 
 const DEFAULT_REPEATERS: readonly RepeaterConfig[] = [
+  { containerId: 'cover_slider_container', btnId: 'add_cover_slider_btn', templateId: 'cover_slider_template' },
   { containerId: 'slider_container', btnId: 'add_slider_btn', templateId: 'slider_template' },
   { containerId: 'events_container', btnId: 'add_event_btn', templateId: 'event_template' },
   { containerId: 'stories_container', btnId: 'add_story_btn', templateId: 'story_template' },
@@ -162,6 +163,16 @@ function initSettingToggles() {
         heroVideoEnabledToggle.checked = true;
       }
     });
+  }
+
+  const coverSlideshowToggle = document.getElementById('coverSlideshowEnabledToggle') as HTMLInputElement | null;
+  const coverSliderPanel = document.getElementById('cover_slider_panel') as HTMLElement | null;
+  if (coverSlideshowToggle && coverSliderPanel) {
+    const syncCoverSliderPanel = () => {
+      coverSliderPanel.hidden = !coverSlideshowToggle.checked;
+    };
+    coverSlideshowToggle.addEventListener('change', syncCoverSliderPanel);
+    syncCoverSliderPanel();
   }
 }
 

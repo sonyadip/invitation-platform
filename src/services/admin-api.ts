@@ -6,7 +6,12 @@ import { jsonResponse } from '../utils/http';
 import { getSessionFromCookies } from '../utils/session';
 import { constantTimeEqual } from '../utils/token';
 import { formatSafeExternalUrl, hashPasswordSHA256 } from '../utils/security';
-import { isMissingColumnError, parseRsvpMaxGuestsInput, stripCoverFromSliderImages } from '../utils/template-helpers';
+import {
+  isMissingColumnError,
+  normalizeCoverSliderUrls,
+  parseRsvpMaxGuestsInput,
+  stripCoverFromSliderImages
+} from '../utils/template-helpers';
 import { normalizeAcquisitionData } from '../utils/acquisition';
 import { findOrCreateFgPartner } from './acquisition';
 import { buildTemplateHalfPriceMap, getPlatformSettings } from './platform-settings';
@@ -107,6 +112,7 @@ const DEFAULT_SECTIONS: SectionToggles = {
   share: true,
   video: true,
   heroVideoEnabled: false,
+  coverSlideshowEnabled: false,
   livestream: true,
   introAnimation: true,
   hideGuestWithoutTo: false
@@ -364,6 +370,11 @@ function mergeThemeConfig(
       const cleanedBg = stripCoverFromSliderImages(mergedAssets.bgSliderImages, coverRefs);
       if (cleanedBg.length) mergedAssets.bgSliderImages = cleanedBg;
       else delete mergedAssets.bgSliderImages;
+    }
+    if (Array.isArray(mergedAssets.coverSliderImages)) {
+      const cleanedCoverSlides = normalizeCoverSliderUrls(mergedAssets.coverSliderImages);
+      if (cleanedCoverSlides.length) mergedAssets.coverSliderImages = cleanedCoverSlides;
+      else delete mergedAssets.coverSliderImages;
     }
     next.assets = mergedAssets;
   } else {
@@ -882,19 +893,28 @@ export async function createAdminInvitation(
     };
     const incomingHideGuest = pickFrom(settingsSources, 'hideGuestWithoutTo', 'hide_guest_without_to');
     const incomingHeroVideoEnabled = pickFrom(settingsSources, 'heroVideoEnabled', 'hero_video_enabled');
+    const incomingCoverSlideshowEnabled = pickFrom(settingsSources, 'coverSlideshowEnabled', 'cover_slideshow_enabled');
     const hasInitialHeroVideo = Boolean(
       typeof (themeConfig as any)?.assets?.heroVideo === 'string' &&
       (themeConfig as any).assets.heroVideo.trim()
     );
+    const hasInitialCoverSlides = Array.isArray((themeConfig as any)?.assets?.coverSliderImages)
+      && (themeConfig as any).assets.coverSliderImages.length > 0;
     const resolvedCreateHeroVideoEnabled = typeof incomingHeroVideoEnabled === 'boolean'
       ? incomingHeroVideoEnabled
       : (typeof rawSectionsCreate.heroVideoEnabled === 'boolean'
           ? rawSectionsCreate.heroVideoEnabled
           : hasInitialHeroVideo);
+    const resolvedCreateCoverSlideshowEnabled = typeof incomingCoverSlideshowEnabled === 'boolean'
+      ? incomingCoverSlideshowEnabled
+      : (typeof rawSectionsCreate.coverSlideshowEnabled === 'boolean'
+          ? rawSectionsCreate.coverSlideshowEnabled
+          : hasInitialCoverSlides);
     const sections: SectionToggles = {
       ...DEFAULT_SECTIONS,
       ...rawSectionsCreate,
       heroVideoEnabled: resolvedCreateHeroVideoEnabled,
+      coverSlideshowEnabled: resolvedCreateCoverSlideshowEnabled,
       ...(typeof incomingHideGuest === 'boolean' ? { hideGuestWithoutTo: incomingHideGuest } : {})
     };
 
@@ -1195,18 +1215,6 @@ export async function patchAdminInvitation(
       : toIsoDate(nextExpiration, 'expirationDate');
   }
 
-  const rawSections = asRecord(pick(body, 'sections') ?? pick(settingsSrc, 'sections'));
-  const incomingHideGuest = pickFrom(settingsSources, 'hideGuestWithoutTo', 'hide_guest_without_to');
-  const incomingHeroVideoEnabled = pickFrom(settingsSources, 'heroVideoEnabled', 'hero_video_enabled');
-  if (rawSections || typeof incomingHideGuest === 'boolean' || typeof incomingHeroVideoEnabled === 'boolean') {
-    settingsPatch.sections = {
-      ...(currentSettings.sections || DEFAULT_SECTIONS),
-      ...(rawSections || {}),
-      ...(typeof incomingHideGuest === 'boolean' ? { hideGuestWithoutTo: incomingHideGuest } : {}),
-      ...(typeof incomingHeroVideoEnabled === 'boolean' ? { heroVideoEnabled: incomingHeroVideoEnabled } : {})
-    };
-  }
-
   const incomingThemeConfig = pickFrom([settingsSrc, body], 'themeConfig', 'theme_config');
   const topTheme = pick(body, 'theme');
   const topLayout = pick(body, 'layout');
@@ -1239,6 +1247,40 @@ export async function patchAdminInvitation(
       content: mergedTopContent,
       customCss: topCustomCss
     });
+  }
+
+  const rawSections = asRecord(pick(body, 'sections') ?? pick(settingsSrc, 'sections'));
+  const incomingHideGuest = pickFrom(settingsSources, 'hideGuestWithoutTo', 'hide_guest_without_to');
+  const incomingHeroVideoEnabled = pickFrom(settingsSources, 'heroVideoEnabled', 'hero_video_enabled');
+  const incomingCoverSlideshowEnabled = pickFrom(settingsSources, 'coverSlideshowEnabled', 'cover_slideshow_enabled');
+  const explicitCoverSlidesPatch =
+    Array.isArray((asRecord(topAssets) as any)?.coverSliderImages) ||
+    Array.isArray((asRecord((asRecord(incomingThemeConfig) as any)?.assets) as any)?.coverSliderImages);
+  const hasPatchedCoverSlides =
+    explicitCoverSlidesPatch &&
+    Array.isArray((settingsPatch.theme_config as any)?.assets?.coverSliderImages) &&
+    (settingsPatch.theme_config as any).assets.coverSliderImages.length > 0;
+  const shouldAutoEnableCoverSlideshow =
+    hasPatchedCoverSlides &&
+    typeof incomingCoverSlideshowEnabled !== 'boolean' &&
+    typeof rawSections?.coverSlideshowEnabled !== 'boolean';
+
+  if (
+    rawSections ||
+    typeof incomingHideGuest === 'boolean' ||
+    typeof incomingHeroVideoEnabled === 'boolean' ||
+    typeof incomingCoverSlideshowEnabled === 'boolean' ||
+    shouldAutoEnableCoverSlideshow
+  ) {
+    settingsPatch.sections = {
+      ...(currentSettings.sections || DEFAULT_SECTIONS),
+      ...(rawSections || {}),
+      ...(typeof incomingHideGuest === 'boolean' ? { hideGuestWithoutTo: incomingHideGuest } : {}),
+      ...(typeof incomingHeroVideoEnabled === 'boolean' ? { heroVideoEnabled: incomingHeroVideoEnabled } : {}),
+      ...(typeof incomingCoverSlideshowEnabled === 'boolean'
+        ? { coverSlideshowEnabled: incomingCoverSlideshowEnabled }
+        : (shouldAutoEnableCoverSlideshow ? { coverSlideshowEnabled: true } : {}))
+    };
   }
 
   const incomingWaTemplates = pickFrom([settingsSrc, body], 'waTemplates', 'wa_templates');

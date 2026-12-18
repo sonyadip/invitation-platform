@@ -22,7 +22,8 @@ import {
   generatePaginationItems,
   shouldShowCoverGuestName,
   resolveEffectiveHeroVideo,
-  resolveBgSliderImages
+  resolveBgSliderImages,
+  resolveCoverSliderImages
 } from '../../utils/template-helpers';
 
 import coverPhoto    from './assets/cover-photo.webp';
@@ -59,10 +60,25 @@ const closingImage  = themeAssets.closingImage  || (isPreview ? closingPhoto.src
 const saveDateImage = themeAssets.countdownImage || (isPreview ? saveDatePhoto.src : undefined);
 
 const heroImage = themeAssets.heroImage;
-const videoPoster = themeAssets.videoPoster || themeAssets.posterImage || eventImage || coverImage || heroImage || saveDateImage || (isPreview ? eventPhoto.src : undefined);
+const coverSlides = resolveCoverSliderImages({
+  sections,
+  themeAssets,
+  coverImage
+});
+const effectiveCoverSlides = coverSlides.length > 0
+  ? coverSlides
+  : (isPreview && sections.coverSlideshowEnabled === true
+      ? [coverPhoto, eventPhoto, saveDatePhoto]
+      : []);
+const hasCoverSlideshow = effectiveCoverSlides.length > 1;
+const effectiveCoverImage = coverImage || effectiveCoverSlides[0];
+const effectiveCoverImageUrl = typeof effectiveCoverImage === 'string'
+  ? effectiveCoverImage
+  : (effectiveCoverImage as any)?.src;
+const videoPoster = themeAssets.videoPoster || themeAssets.posterImage || eventImage || effectiveCoverImage || heroImage || saveDateImage || (isPreview ? eventPhoto.src : undefined);
 const heroSlides = resolveBgSliderImages({
   themeAssets,
-  coverImage,
+  coverImage: effectiveCoverImage,
   fallbackImages: [
     heroImage || groomImage,
     brideImage,
@@ -204,7 +220,7 @@ const activeStory = wedding.story && wedding.story.length > 0
   settings={settings}
   to={guestName}
   templateClass="template-atelier"
-  image={coverImage}
+  image={effectiveCoverImageUrl}
   styleUrl={styleUrl}
 >
   <div class="invitation-root" data-template-root>
@@ -275,7 +291,7 @@ const activeStory = wedding.story && wedding.story.length > 0
               alt=""
               loading="eager"
               fetchpriority="high"
-              data-cover-slide={slide === coverImage ? 'true' : 'false'}
+              data-cover-slide={slide === effectiveCoverImage ? 'true' : 'false'}
             />
           ) : (
             <img
@@ -284,7 +300,7 @@ const activeStory = wedding.story && wedding.story.length > 0
               alt=""
               loading="lazy"
               decoding="async"
-              data-cover-slide={slide === coverImage ? 'true' : 'false'}
+              data-cover-slide={slide === effectiveCoverImage ? 'true' : 'false'}
             />
           );
         })
@@ -292,7 +308,35 @@ const activeStory = wedding.story && wedding.story.length > 0
     </div>
 
     <section class="cover-section" data-template-cover>
-      <SmartImage src={coverImage} alt="" aria-hidden="true" loading="eager" fetchpriority="high" />
+      {hasCoverSlideshow ? (
+        <div class="cover-section__slides" data-cover-slider aria-hidden="true">
+          {effectiveCoverSlides.map((slide, index) => {
+            const isInitial = index === 0;
+            const slideUrl = typeof slide === 'string' ? toCdnUrl(slide) : (slide as any)?.src;
+            return isInitial ? (
+              <SmartImage
+                class="cover-section__slide is-active"
+                src={slide}
+                alt=""
+                aria-hidden="true"
+                loading="eager"
+                fetchpriority="high"
+              />
+            ) : (
+              <img
+                class="cover-section__slide"
+                data-src={slideUrl}
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <SmartImage src={effectiveCoverImage} alt="" aria-hidden="true" loading="eager" fetchpriority="high" />
+      )}
       <div class="cover-section__overlay"></div>
       <div class="cover-section__body">
         <div class="cover-section__title-block">
@@ -320,7 +364,7 @@ const activeStory = wedding.story && wedding.story.length > 0
     <div class="invitation-layout" data-template-layout>
       <div class="sidebar-section-wrap">
         <aside class="sidebar-section">
-          <SmartImage class="section-bg section-bg--sidebar" src={coverImage} alt="" aria-hidden="true" />
+          <SmartImage class="section-bg section-bg--sidebar" src={effectiveCoverImage} alt="" aria-hidden="true" />
           <div class="sidebar-section__inner" data-animate>
             <p class="sidebar-section__eyebrow">The Wedding Of</p>
             <h2 class="sidebar-section__groom">{wedding.groom_name}</h2>

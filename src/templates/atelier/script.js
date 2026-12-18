@@ -96,7 +96,152 @@ if (cover instanceof HTMLElement) {
   document.body.classList.add('template-no-scroll', 'template-cover-active');
 }
 
+let stopCoverSlideshow = () => {};
+
+function initCoverSlideshow() {
+  if (!(cover instanceof HTMLElement) || cover.style.display === 'none') return;
+
+  const slider = cover.querySelector('[data-cover-slider]');
+  if (!(slider instanceof HTMLElement)) return;
+
+  const slides = Array.from(slider.querySelectorAll('.cover-section__slide'));
+  if (slides.length <= 1) return;
+
+  slides.forEach((slide) => {
+    if (slide instanceof HTMLImageElement && slide.dataset.src && !slide.getAttribute('src')) {
+      slide.src = slide.dataset.src;
+    }
+  });
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let activeIndex = Math.max(slides.findIndex((slide) => slide.classList.contains('is-active')), 0);
+  slides.forEach((slide, index) => slide.classList.toggle('is-active', index === activeIndex));
+
+  if (reduceMotion) return;
+
+  let intervalId = null;
+  let cleanupTimerId = null;
+  let startTimerId = null;
+  let introObserver = null;
+  let stopped = false;
+
+  const resetSlideInstant = (slide) => {
+    if (!(slide instanceof HTMLElement)) return;
+    slide.style.transition = 'none';
+    slide.classList.remove('is-prev', 'is-active');
+    void slide.offsetWidth;
+    slide.style.transition = '';
+  };
+
+  const advance = () => {
+    if (stopped) return;
+
+    let nextIndex = -1;
+    for (let offset = 1; offset < slides.length; offset += 1) {
+      const candidateIdx = (activeIndex + offset) % slides.length;
+      const candidate = slides[candidateIdx];
+      if (candidate instanceof HTMLImageElement) {
+        if (!candidate.complete) {
+          // Wait for the upcoming image instead of flashing blank or jumping out of order.
+          if (offset === 1) return;
+          continue;
+        }
+        if (candidate.naturalWidth === 0) {
+          continue;
+        }
+      }
+      nextIndex = candidateIdx;
+      break;
+    }
+
+    if (nextIndex === -1 || nextIndex === activeIndex) return;
+
+    if (cleanupTimerId !== null) {
+      clearTimeout(cleanupTimerId);
+      cleanupTimerId = null;
+    }
+
+    const prevIndex = activeIndex;
+    const prevSlide = slides[prevIndex];
+    const nextSlide = slides[nextIndex];
+
+    slides.forEach((slide, idx) => {
+      if (idx !== prevIndex && idx !== nextIndex && slide.classList.contains('is-prev')) {
+        resetSlideInstant(slide);
+      }
+    });
+
+    if (nextSlide?.classList.contains('is-prev')) {
+      resetSlideInstant(nextSlide);
+    }
+
+    if (prevSlide) {
+      prevSlide.classList.remove('is-active');
+      prevSlide.classList.add('is-prev');
+    }
+
+    nextSlide?.classList.add('is-active');
+    activeIndex = nextIndex;
+
+    cleanupTimerId = window.setTimeout(() => {
+      if (prevSlide && prevSlide !== slides[activeIndex]) {
+        resetSlideInstant(prevSlide);
+      }
+      cleanupTimerId = null;
+    }, 1700);
+  };
+
+  const clearWaiters = () => {
+    if (startTimerId !== null) {
+      clearTimeout(startTimerId);
+      startTimerId = null;
+    }
+    if (introObserver) {
+      introObserver.disconnect();
+      introObserver = null;
+    }
+  };
+
+  const startCycling = () => {
+    if (stopped || intervalId !== null) return;
+    clearWaiters();
+    intervalId = window.setInterval(advance, 4000);
+  };
+
+  stopCoverSlideshow = () => {
+    stopped = true;
+    clearWaiters();
+    if (intervalId !== null) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+    if (cleanupTimerId !== null) {
+      clearTimeout(cleanupTimerId);
+      cleanupTimerId = null;
+    }
+  };
+
+  const hasPendingIntro =
+    Boolean(document.getElementById('intro-awal') || document.getElementById('cinematic-preloader')) &&
+    !document.body.classList.contains('is-intro-finished');
+
+  if (hasPendingIntro) {
+    introObserver = new MutationObserver(() => {
+      if (document.body.classList.contains('is-intro-finished')) {
+        clearWaiters();
+        startTimerId = window.setTimeout(startCycling, 800);
+      }
+    });
+    introObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    startTimerId = window.setTimeout(startCycling, 5500);
+  } else {
+    startCycling();
+  }
+}
+
 openBtn?.addEventListener('click', () => {
+  stopCoverSlideshow();
+
   if (cover instanceof HTMLElement) {
     cover.classList.add('is-opening');
     setTimeout(() => {
@@ -172,6 +317,7 @@ if (root) {
   initRSVPForm(root);
   initWishesLoadMore(root);
   initGiftInteractions(root);
+  initCoverSlideshow();
 
   if (!cover || !openBtn || cover.style.display === 'none') {
     introSection?.classList.add('is-active');

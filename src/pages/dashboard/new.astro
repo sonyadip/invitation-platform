@@ -56,6 +56,7 @@ const defaults = {
   viewCounterEnabled: true,
   videoEnabled: true,
   heroVideoEnabled: false,
+  coverSlideshowEnabled: false,
   introAnimationEnabled: true,
   maintenanceMode: false,
   passwordProtectionEnabled: false,
@@ -79,6 +80,7 @@ const defaults = {
   fgLogoColorMode: 'original' as 'original' | 'white',
   closingImageUrl: '',
   sliderImageUrls: [] as string[],
+  coverSliderImageUrls: [] as string[],
   galleryImageUrls: [] as string[],
   galleryVideoUrls: [] as string[],
   instagramUrl: '',
@@ -160,6 +162,7 @@ if (Astro.request.method === 'POST') {
     fgLogoColorMode: parsed.fgLogoColorMode,
     closingImageUrl: parsed.closingImageUrl || '',
     sliderImageUrls: parsed.sliderImageUrls || [],
+    coverSliderImageUrls: parsed.coverSliderImageUrls || [],
     galleryImageUrls: parsed.galleryImageUrls || [],
     galleryVideoUrls: parsed.galleryVideoUrls || [],
     instagramUrl: parsed.instagramUrl || '',
@@ -428,6 +431,32 @@ if (Astro.request.method === 'POST') {
 
         <input type="hidden" name="ogImageUrl" id="og-image-url-input" value={values.ogImageUrl || ''} />
         <input type="file" name="ogImageFile" id="og-image-file-input" style="display: none;" />
+
+        <div class="field-group wide" style="background: var(--admin-zinc-50); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); padding: 12px; gap: 8px;">
+          <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin: 0;">
+            <input type="checkbox" name="coverSlideshowEnabled" id="coverSlideshowEnabledToggle" checked={values.coverSlideshowEnabled} style="width: 16px; height: 16px; margin: 0; flex-shrink: 0;" />
+            <span>Gunakan Slideshow Foto di Cover (Khusus Tema Atelier)</span>
+          </label>
+          <span class="hint" style="margin: 0;">Opsional untuk tema Atelier. Jika diaktifkan, foto cover depan akan berganti-ganti secara otomatis (khusus cover saja, terpisah dari Background Slider utama).</span>
+          <div id="cover_slider_panel" class="cover-slider-panel" hidden={!values.coverSlideshowEnabled}>
+            <span class="hint" style="margin: 0;">Masukkan 2 foto atau lebih khusus untuk cover (jika hanya 1 foto tambahan, otomatis bergantian dengan Popup / Cover Hero Image utama).</span>
+            <div id="cover_slider_container" style="display: flex; flex-direction: column; gap: 8px;">
+              {(Array.isArray(values.coverSliderImageUrls) ? values.coverSliderImageUrls : []).map((url) => (
+                <div class="repeater-item" style="display: flex; align-items: center; gap: 8px;">
+                  <input style="flex: 1;" name="coverSliderImageUrl" value={url} placeholder="https://media.senadda.id/.../cover-slide.webp" />
+                  <button type="button" class="btn-shadcn btn-shadcn--destructive-outline btn-shadcn--sm remove-btn">Delete</button>
+                </div>
+              ))}
+            </div>
+            <div>
+              <button type="button" id="add_cover_slider_btn" class="btn-shadcn btn-shadcn--outline btn-shadcn--sm">+ Add Cover Slide URL</button>
+            </div>
+            <div class="field-group wide" style="margin-top: 2px;">
+              <label>Upload Multiple Cover Slide Images</label>
+              <input type="file" name="coverSliderImageFiles" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple />
+            </div>
+          </div>
+        </div>
 
         <div class="field-group wide" style="background: var(--admin-zinc-50); border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); padding: 12px; gap: 6px;">
           <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin: 0;">
@@ -1059,6 +1088,13 @@ if (Astro.request.method === 'POST') {
     </div>
   </template>
 
+  <template id="cover_slider_template">
+    <div class="repeater-item" style="display: flex; align-items: center; gap: 8px;">
+      <input style="flex: 1;" name="coverSliderImageUrl" placeholder="https://media.senadda.id/.../cover-slide.webp" />
+      <button type="button" class="btn-shadcn btn-shadcn--destructive-outline btn-shadcn--sm remove-btn">Delete</button>
+    </div>
+  </template>
+
   <template id="slider_template">
     <div class="repeater-item" style="display: flex; align-items: center; gap: 8px;">
       <input style="flex: 1;" name="sliderImageUrl" placeholder="https://example.com/slide.jpg" />
@@ -1115,6 +1151,14 @@ if (Astro.request.method === 'POST') {
   .secondary-quote-group {
     display: grid;
     gap: 12px;
+    &[hidden] { display: none !important; }
+  }
+  .cover-slider-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--admin-border);
     &[hidden] { display: none !important; }
   }
   .toggle-card {

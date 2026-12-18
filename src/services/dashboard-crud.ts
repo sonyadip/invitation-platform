@@ -3,6 +3,7 @@ import type { LoveStoryItem, SectionToggles, ThemeConfig } from '../types';
 import { formatSafeExternalUrl, sanitizeSvgMarkup } from '../utils/security';
 import {
   isMissingColumnError,
+  normalizeCoverSliderUrls,
   normalizeParentDeceasedStyle,
   parseRsvpMaxGuestsInput,
   stripCoverFromSliderImages,
@@ -60,6 +61,7 @@ export interface InvitationFormInput {
   viewCounterEnabled: boolean;
   videoEnabled: boolean;
   heroVideoEnabled: boolean;
+  coverSlideshowEnabled: boolean;
   introAnimationEnabled: boolean;
   maintenanceMode: boolean;
   passwordProtectionEnabled: boolean;
@@ -88,6 +90,7 @@ export interface InvitationFormInput {
   rsvpImageUrl: string | null;
   countdownImageUrl: string | null;
   sliderImageUrls: string[];
+  coverSliderImageUrls: string[];
   galleryImageUrls: string[];
   galleryVideoUrls: string[];
   instagramUrl: string | null;
@@ -128,6 +131,7 @@ export interface InvitationFormInput {
   rsvpImageFile: File | null;
   countdownImageFile: File | null;
   sliderImageFiles: File[];
+  coverSliderImageFiles: File[];
   galleryImageFiles: File[];
   musicFile: File | null;
 }
@@ -254,6 +258,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
   const giftAccountNames = values('giftAccountName');
   const giftQrisUrls = values('giftQrisUrl');
   const sliderImageUrlValues = values('sliderImageUrl');
+  const coverSliderImageUrlValues = values('coverSliderImageUrl');
   const galleryImageUrlValues = values('galleryImageUrl');
   const galleryVideoUrlValues = values('galleryVideoUrl');
   const rawEventsWithLabels = eventNames
@@ -348,6 +353,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     viewCounterEnabled: checked('viewCounterEnabled'),
     videoEnabled: checked('videoEnabled'),
     heroVideoEnabled: checked('heroVideoEnabled'),
+    coverSlideshowEnabled: checked('coverSlideshowEnabled'),
     introAnimationEnabled: checked('introAnimationEnabled'),
     maintenanceMode: checked('maintenanceMode'),
     passwordProtectionEnabled: checked('passwordProtectionEnabled'),
@@ -384,6 +390,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     rsvpImageUrl: nullableValue('rsvpImageUrl'),
     countdownImageUrl: nullableValue('countdownImageUrl'),
     sliderImageUrls: sliderImageUrlValues.filter(Boolean),
+    coverSliderImageUrls: coverSliderImageUrlValues.filter(Boolean),
     galleryImageUrls: galleryImageUrlValues.filter(Boolean),
     galleryVideoUrls: galleryVideoUrlValues.filter(Boolean),
     instagramUrl: formatInstagramUrl(nullableValue('instagramUrl')),
@@ -424,6 +431,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
     rsvpImageFile: fileValue('rsvpImageFile'),
     countdownImageFile: fileValue('countdownImageFile'),
     sliderImageFiles: fileList('sliderImageFiles'),
+    coverSliderImageFiles: fileList('coverSliderImageFiles'),
     galleryImageFiles: fileList('galleryImageFiles'),
     musicFile: fileValue('musicFile')
   };
@@ -712,6 +720,7 @@ async function resolveUploadedImages(
     rsvpImageUrl,
     countdownImageUrl,
     sliderImageUrls,
+    coverSliderImageUrls,
     galleryImageUrls,
     musicUrl
   ] = await Promise.all([
@@ -746,6 +755,7 @@ async function resolveUploadedImages(
       ? uploadImageFile(supabase, input.slug, 'countdown', input.countdownImageFile, runtimeEnv)
       : Promise.resolve(input.countdownImageUrl),
     Promise.all((input.sliderImageFiles || []).map((file) => uploadImageFile(supabase, input.slug, 'slider', file, runtimeEnv))),
+    Promise.all((input.coverSliderImageFiles || []).map((file) => uploadImageFile(supabase, input.slug, 'cover-slider', file, runtimeEnv))),
     Promise.all((input.galleryImageFiles || []).map((file) => uploadImageFile(supabase, input.slug, 'gallery', file, runtimeEnv))),
     input.musicFile
       ? uploadAudioFile(supabase, input.slug, input.musicFile, runtimeEnv)
@@ -769,6 +779,10 @@ async function resolveUploadedImages(
       ...(input.sliderImageUrls || []),
       ...sliderImageUrls
     ],
+    coverSliderImageUrls: [
+      ...(input.coverSliderImageUrls || []),
+      ...coverSliderImageUrls
+    ],
     galleryImageUrls: [
       ...(input.galleryImageUrls || []),
       ...galleryImageUrls
@@ -789,6 +803,7 @@ export function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInpu
     input.heroImageUrl,
     themeConfig.assets?.coverImage
   ]);
+  const cleanedCoverSliderImages = normalizeCoverSliderUrls(input.coverSliderImageUrls);
 
   const assets = {
     ...(themeConfig.assets || {}),
@@ -797,6 +812,7 @@ export function buildThemeConfig(baseThemeConfig: any, input: InvitationFormInpu
     heroImage: input.heroImageUrl || undefined,
     ogImage: input.ogImageUrl || undefined,
     sliderImages: filteredSliderImages.length ? filteredSliderImages : undefined,
+    coverSliderImages: cleanedCoverSliderImages.length ? cleanedCoverSliderImages : undefined,
     brideImage: input.brideImageUrl || undefined,
     groomImage: input.groomImageUrl || undefined,
     logoImage: input.logoImageUrl || undefined,
@@ -889,6 +905,7 @@ function buildSections(baseSections: any, input: InvitationFormInput): SectionTo
     share: true,
     video: true,
     heroVideoEnabled: false,
+    coverSlideshowEnabled: false,
     livestream: true,
     introAnimation: true,
     hideGuestWithoutTo: false
@@ -906,6 +923,7 @@ function buildSections(baseSections: any, input: InvitationFormInput): SectionTo
     music: input.musicEnabled,
     video: input.videoEnabled,
     heroVideoEnabled: input.heroVideoEnabled,
+    coverSlideshowEnabled: input.coverSlideshowEnabled,
     introAnimation: input.introAnimationEnabled,
     hideGuestWithoutTo: input.hideGuestWithoutTo
   };
@@ -1017,6 +1035,7 @@ function extractStoragePath(url: string | null | undefined) {
 function collectThemeConfigMediaUrls(themeConfig: any): string[] {
   const assets = themeConfig?.assets || {};
   const sliderUrls = Array.isArray(assets.sliderImages) ? assets.sliderImages : [];
+  const coverSliderUrls = Array.isArray(assets.coverSliderImages) ? assets.coverSliderImages : [];
   return [
     assets.coverImage,
     assets.heroImage,
@@ -1030,7 +1049,8 @@ function collectThemeConfigMediaUrls(themeConfig: any): string[] {
     assets.rsvpImage,
     assets.countdownImage,
     assets.heroVideo,
-    ...sliderUrls
+    ...sliderUrls,
+    ...coverSliderUrls
   ].filter((url): url is string => typeof url === 'string' && url.trim() !== '');
 }
 
@@ -1285,6 +1305,7 @@ export async function createInvitation(input: InvitationFormInput, runtimeEnv?: 
       rsvpImageUrl: resolvedInput.rsvpImageUrl,
       countdownImageUrl: resolvedInput.countdownImageUrl,
       sliderImageUrls: resolvedInput.sliderImageUrls,
+      coverSliderImageUrls: resolvedInput.coverSliderImageUrls,
       galleryImageUrls: resolvedInput.galleryImageUrls,
       gifts: resolvedInput.gifts
     });
@@ -1421,6 +1442,7 @@ export async function updateInvitation(weddingId: string, input: InvitationFormI
         rsvpImageUrl: resolvedInput.rsvpImageUrl,
         countdownImageUrl: resolvedInput.countdownImageUrl,
         sliderImageUrls: resolvedInput.sliderImageUrls,
+        coverSliderImageUrls: resolvedInput.coverSliderImageUrls,
         galleryImageUrls: resolvedInput.galleryImageUrls,
         gifts: resolvedInput.gifts
       },

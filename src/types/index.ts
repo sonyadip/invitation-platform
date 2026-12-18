@@ -75,6 +75,7 @@ export interface ThemeConfig {
     rsvpImage?: string;
     countdownImage?: string;
     sliderImages?: string[];
+    coverSliderImages?: string[];
   };
   content?: {
     instagramUrl?: string;
@@ -117,6 +118,7 @@ export interface SectionToggles {
   share: boolean;
   video?: boolean;
   heroVideoEnabled?: boolean;
+  coverSlideshowEnabled?: boolean;
   livestream?: boolean;
   introAnimation?: boolean;
   dresscode?: boolean;

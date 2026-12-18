@@ -29,6 +29,8 @@ const templateKey = isWithVideoSlug
 
 const bgParam = (Astro.url.searchParams.get('bg') || '').trim().toLowerCase();
 const videoParam = (Astro.url.searchParams.get('video') || '').trim().toLowerCase();
+const coverSlideshowParam = (Astro.url.searchParams.get('coverSlideshow') || '').trim().toLowerCase();
+const isCoverSlideshowMode = coverSlideshowParam === '1' || coverSlideshowParam === 'true';
 const isBgVideoMode =
   isWithVideoSlug ||
   bgParam === 'video' ||
@@ -116,6 +118,7 @@ const defaultData: FullInvitationData = {
       music: true,
       video: true,
       heroVideoEnabled: isBgVideoMode,
+      coverSlideshowEnabled: isCoverSlideshowMode,
       share: true,
       livestream: false,
       introAnimation: true,

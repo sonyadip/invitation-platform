@@ -156,6 +156,7 @@ const content = settings?.content || {
 };
 const galleryImageUrls = detail.galleryImages.map((image) => image.imageUrl);
 const sliderImageUrls = assets.sliderImages || [];
+const coverSliderImageUrls = assets.coverSliderImages || [];
 const galleryVideoUrls = content.galleryVideoUrls || [];
 const eventValues = detail.events;
 const eventSessionLabels = getEventSessionLabels(content, eventValues.length);
@@ -533,6 +534,32 @@ const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
                   </label>
                   <input type="hidden" name="ogImageUrl" id="og-image-url-input" value={assets.ogImage || ''} />
                   <input type="file" name="ogImageFile" id="og-image-file-input" style="display: none;" />
+                  <div class="wide" style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface-subtle);">
+                    <label style="display: flex; flex-direction: row; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin: 0;">
+                      <input type="checkbox" name="coverSlideshowEnabled" id="coverSlideshowEnabledToggle" checked={settings?.coverSlideshowEnabled ?? false} style="width: 16px; height: 16px; margin: 0; flex-shrink: 0;" />
+                      <span>Gunakan Slideshow Foto di Cover (Khusus Tema Atelier)</span>
+                    </label>
+                    <span class="hint" style="margin: 0;">Opsional untuk tema Atelier. Jika diaktifkan, foto cover depan akan berganti-ganti secara otomatis (khusus cover saja, terpisah dari Background Slider utama).</span>
+                    <div id="cover_slider_panel" class="cover-slider-panel" hidden={!(settings?.coverSlideshowEnabled ?? false)}>
+                      <div>
+                        <strong style="font-size: 13px; display: block; margin-bottom: 2px;">Foto Slideshow Cover (Atelier)</strong>
+                        <span class="hint" style="margin: 0;">Masukkan 2 foto atau lebih khusus untuk cover (jika hanya 1 foto tambahan, otomatis bergantian dengan Popup / Hero Image utama).</span>
+                      </div>
+                      <div class="wide gallery-list" id="cover_slider_container" style="margin: 0;">
+                        {coverSliderImageUrls.map((url: string, index: number) => (
+                          <div class="repeater-item form-grid" style="align-items: flex-end; margin-bottom: 10px;">
+                            <label style="flex: 1; margin: 0;">Cover Slide URL <span class="idx">{index + 1}</span><input name="coverSliderImageUrl" value={url} placeholder="https://media.senadda.id/.../cover-slide.webp" /></label>
+                            <button type="button" class="remove-btn secondary-action">Delete</button>
+                          </div>
+                        ))}
+                      </div>
+                      <button type="button" id="add_cover_slider_btn" class="secondary-action" style="width: fit-content;">+ Add Cover Slide URL</button>
+                      <label class="wide" style="margin-top: 4px;">
+                        Upload Multiple Cover Slide Images
+                        <input type="file" name="coverSliderImageFiles" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple />
+                      </label>
+                    </div>
+                  </div>
                   <div class="wide" style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--admin-border); border-radius: 8px; background: var(--admin-surface-subtle);">
                     <label style="display: flex; flex-direction: row; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; margin: 0;">
                       <input type="checkbox" name="heroVideoEnabled" id="heroVideoEnabledToggle" checked={settings?.heroVideoEnabled ?? false} style="width: 16px; height: 16px; margin: 0; flex-shrink: 0;" />
@@ -1186,6 +1213,13 @@ const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
       </fieldset>
     </template>
 
+    <template id="cover_slider_template">
+      <div class="repeater-item form-grid" style="align-items: flex-end; margin-bottom: 10px;">
+        <label style="flex: 1; margin: 0;">Cover Slide URL <span class="idx"></span><input name="coverSliderImageUrl" placeholder="https://media.senadda.id/.../cover-slide.webp" /></label>
+        <button type="button" class="remove-btn secondary-action">Delete</button>
+      </div>
+    </template>
+
     <template id="slider_template">
       <div class="repeater-item form-grid" style="align-items: flex-end; margin-bottom: 12px;">
         <label style="flex: 1; margin: 0;">Slider Image URL <span class="idx"></span><input name="sliderImageUrl" placeholder="https://example.com/slide.jpg" /></label>
@@ -1249,6 +1283,8 @@ const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
   #add_secondary_quote_btn[hidden] { display: none !important; }
   .secondary-quote-group { grid-column: 1 / -1; display: grid; gap: 12px; }
   .secondary-quote-group[hidden] { display: none !important; }
+  .cover-slider-panel { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--admin-border); }
+  .cover-slider-panel[hidden] { display: none !important; }
 
   .header {
     display: flex;

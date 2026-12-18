@@ -474,6 +474,22 @@ export function computeSnapshotDiff(
       });
     }
 
+    const oldCoverSlideshow = typeof (oldS.sections as any)?.coverSlideshowEnabled === 'boolean'
+      ? (oldS.sections as any).coverSlideshowEnabled
+      : (Array.isArray((oldS.theme_config as any)?.assets?.coverSliderImages) && (oldS.theme_config as any).assets.coverSliderImages.length > 0);
+    const newCoverSlideshow = typeof (newS.sections as any)?.coverSlideshowEnabled === 'boolean'
+      ? (newS.sections as any).coverSlideshowEnabled
+      : (Array.isArray((newS.theme_config as any)?.assets?.coverSliderImages) && (newS.theme_config as any).assets.coverSliderImages.length > 0);
+    if (oldCoverSlideshow !== newCoverSlideshow) {
+      diffs.push({
+        field: 'sections.coverSlideshowEnabled',
+        label: 'Slideshow Foto Cover (Atelier)',
+        category: 'features',
+        oldValue: oldCoverSlideshow ? 'Enabled' : 'Disabled',
+        newValue: newCoverSlideshow ? 'Enabled' : 'Disabled'
+      });
+    }
+
     const oldContent = (oldS.theme_config as any)?.content || {};
     const newContent = (newS.theme_config as any)?.content || {};
 
@@ -590,6 +606,18 @@ export function computeSnapshotDiff(
         category: 'theme',
         oldValue: `${oldSlider.length} Photos`,
         newValue: `${newSlider.length} Photos`
+      });
+    }
+
+    const oldCoverSlider = Array.isArray(oldAssets.coverSliderImages) ? oldAssets.coverSliderImages : [];
+    const newCoverSlider = Array.isArray(newAssets.coverSliderImages) ? newAssets.coverSliderImages : [];
+    if (JSON.stringify(oldCoverSlider) !== JSON.stringify(newCoverSlider)) {
+      diffs.push({
+        field: 'assets.coverSliderImages',
+        label: 'Cover Slideshow Photos (Atelier)',
+        category: 'theme',
+        oldValue: `${oldCoverSlider.length} Photos`,
+        newValue: `${newCoverSlider.length} Photos`
       });
     }
   }
