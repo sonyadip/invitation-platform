@@ -8,6 +8,7 @@ import { constantTimeEqual } from '../utils/token';
 import { formatSafeExternalUrl, hashPasswordSHA256 } from '../utils/security';
 import {
   isMissingColumnError,
+  normalizeAndValidateGiftEntry,
   normalizeCoverSliderUrls,
   parseRsvpMaxGuestsInput,
   stripCoverFromSliderImages
@@ -467,12 +468,11 @@ function normalizeGifts(rawGifts: any[]): InvitationGiftInput[] {
       const accountName = String(pick(g, 'accountName', 'account_name') || '').trim();
       const qrisUrl = asNonEmptyString(pick(g, 'qrisUrl', 'qris_url'));
 
-      if (!bankName && !accountNumber && !accountName && !qrisUrl) return null;
-      if (!bankName) throw new AdminApiError(400, `gift ${index + 1} bankName is required.`);
-      if (!accountNumber) throw new AdminApiError(400, `gift ${index + 1} accountNumber is required.`);
-      if (!accountName) throw new AdminApiError(400, `gift ${index + 1} accountName is required.`);
-
-      return { bankName, accountNumber, accountName, qrisUrl };
+      try {
+        return normalizeAndValidateGiftEntry({ bankName, accountNumber, accountName, qrisUrl }, index);
+      } catch (err) {
+        throw new AdminApiError(400, err instanceof Error ? err.message : `Invalid gift ${index + 1}.`);
+      }
     })
     .filter(Boolean) as InvitationGiftInput[];
 }

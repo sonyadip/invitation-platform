@@ -1826,6 +1826,10 @@ body.template-nocturne {
         width: auto;
         object-fit: contain;
         filter: unset;
+
+        &[src$="qris.svg"] {
+          filter: brightness(0) invert(1) opacity(0.92);
+        }
       }
 
       &__number {

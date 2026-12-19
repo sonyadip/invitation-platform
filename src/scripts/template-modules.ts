@@ -72,9 +72,110 @@ function fallbackCopy(text: string): boolean {
   }
 }
 
+function flashGiftButtonFeedback(
+  btn: HTMLElement,
+  textSpan: Element | null,
+  originalText: string,
+  feedbackText: string
+) {
+  const prevTimer = Number(btn.dataset.feedbackTimer || 0);
+  if (prevTimer) window.clearTimeout(prevTimer);
+
+  btn.classList.remove('is-copied');
+  void btn.offsetWidth;
+  btn.classList.add('is-copied');
+  if (textSpan) textSpan.textContent = feedbackText;
+
+  const timerId = window.setTimeout(() => {
+    btn.classList.remove('is-copied');
+    if (textSpan) textSpan.textContent = originalText;
+    delete btn.dataset.feedbackTimer;
+  }, 1800);
+  btn.dataset.feedbackTimer = String(timerId);
+}
+
+function isSafeQrUrl(url: string): boolean {
+  return /^(https?:\/\/|\/)/i.test(url.trim());
+}
+
+async function downloadQrImage(url: string, filename: string): Promise<boolean> {
+  if (!url || !isSafeQrUrl(url)) return false;
+  try {
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = filename || 'qris.png';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    return true;
+  } catch {
+    window.open(url, '_blank', 'noopener,noreferrer');
+    return false;
+  }
+}
+
+function getGiftQrDialog(): HTMLDialogElement {
+  const existing = document.getElementById('gift-qr-dialog');
+  if (existing instanceof HTMLDialogElement) return existing;
+
+  const dialog = document.createElement('dialog');
+  dialog.id = 'gift-qr-dialog';
+  dialog.className = 'gift-qr-dialog';
+
+  const card = document.createElement('div');
+  card.className = 'gift-qr-dialog__card';
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'gift-qr-dialog__close';
+  closeBtn.setAttribute('aria-label', 'Tutup QR');
+  closeBtn.textContent = '×';
+
+  const titleEl = document.createElement('h3');
+  titleEl.className = 'gift-qr-dialog__title';
+
+  const frameEl = document.createElement('div');
+  frameEl.className = 'gift-qr-dialog__frame';
+  const imgEl = document.createElement('img');
+  imgEl.className = 'gift-qr-dialog__img';
+  imgEl.alt = 'QR Code';
+  frameEl.appendChild(imgEl);
+
+  const holderEl = document.createElement('p');
+  holderEl.className = 'gift-qr-dialog__holder';
+
+  const downloadBtn = document.createElement('button');
+  downloadBtn.type = 'button';
+  downloadBtn.className = 'gift-qr-dialog__download';
+  downloadBtn.textContent = 'Unduh Gambar QR';
+
+  card.append(closeBtn, titleEl, frameEl, holderEl, downloadBtn);
+  dialog.appendChild(card);
+  document.body.appendChild(dialog);
+
+  closeBtn.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  downloadBtn.addEventListener('click', () => {
+    const src = dialog.dataset.qrUrl || '';
+    const filename = dialog.dataset.qrFilename || 'qris.png';
+    void downloadQrImage(src, filename);
+  });
+
+  return dialog;
+}
+
 export function initGiftInteractions(root: Element | Document = document) {
   const giftToggles = root.querySelectorAll<HTMLButtonElement>('[data-gift-toggle], .gift-toggle-btn');
   const copyBtns = root.querySelectorAll<HTMLElement>('[data-copy-btn]') || [];
+  const qrOpenBtns = root.querySelectorAll<HTMLElement>('[data-qris-open]') || [];
+  const qrDownloadBtns = root.querySelectorAll<HTMLElement>('[data-qris-download]') || [];
 
   giftToggles.forEach((giftToggle) => {
     const giftWrapper =
@@ -200,12 +301,10 @@ export function initGiftInteractions(root: Element | Document = document) {
     if (btn.dataset.bound === 'true') return;
     btn.dataset.bound = 'true';
 
-    let timeoutId: number | undefined;
-
     btn.addEventListener('click', () => {
       const value = btn.getAttribute('data-value') || '';
       const textSpan = btn.querySelector('.gift-btn__text') || btn.querySelector('span:last-of-type') || btn.querySelector('span');
-      
+
       if (!btn.dataset.originalText && textSpan?.textContent) {
         btn.dataset.originalText = textSpan.textContent.trim();
       }
@@ -213,23 +312,69 @@ export function initGiftInteractions(root: Element | Document = document) {
 
       try {
         copyTextToClipboard(value);
-
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-        }
-
-        btn.classList.remove('is-copied');
-        void btn.offsetWidth;
-        btn.classList.add('is-copied');
-
-        if (textSpan) textSpan.textContent = btn.getAttribute('data-copied-text') || 'Tersalin';
-
-        timeoutId = window.setTimeout(() => {
-          btn.classList.remove('is-copied');
-          if (textSpan) textSpan.textContent = originalText;
-        }, 1800);
+        flashGiftButtonFeedback(btn, textSpan, originalText, btn.getAttribute('data-copied-text') || 'Tersalin');
       } catch (error) {
         console.error('Failed to copy:', error);
+      }
+    });
+  });
+
+  qrOpenBtns.forEach((btn) => {
+    if (!(btn instanceof HTMLElement) || btn.dataset.bound === 'true') return;
+    btn.dataset.bound = 'true';
+
+    btn.addEventListener('click', () => {
+      const src = btn.getAttribute('data-qris-open') || '';
+      if (!src || !isSafeQrUrl(src)) return;
+
+      const dialog = getGiftQrDialog();
+      const titleEl = dialog.querySelector('.gift-qr-dialog__title');
+      const imgEl = dialog.querySelector<HTMLImageElement>('.gift-qr-dialog__img');
+      const holderEl = dialog.querySelector<HTMLElement>('.gift-qr-dialog__holder');
+      const downloadBtn = dialog.querySelector<HTMLElement>('.gift-qr-dialog__download');
+      const closeBtn = dialog.querySelector<HTMLElement>('.gift-qr-dialog__close');
+      const isEnglish = btn.getAttribute('data-qris-locale') === 'en';
+      const title = btn.getAttribute('data-qris-title') || 'QRIS';
+      const holder = btn.getAttribute('data-qris-holder') || '';
+
+      dialog.dataset.qrUrl = src;
+      dialog.dataset.qrFilename = btn.getAttribute('data-qris-filename') || 'qris.png';
+      if (titleEl) titleEl.textContent = title;
+      if (imgEl) {
+        imgEl.src = src;
+        imgEl.alt = holder ? `${title} ${holder}` : title;
+      }
+      if (holderEl) {
+        holderEl.textContent = holder;
+        holderEl.hidden = !holder;
+      }
+      if (downloadBtn) downloadBtn.textContent = isEnglish ? 'Save QR Image' : 'Unduh Gambar QR';
+      if (closeBtn) closeBtn.setAttribute('aria-label', isEnglish ? 'Close QR' : 'Tutup QR');
+
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      } else {
+        window.open(src, '_blank', 'noopener,noreferrer');
+      }
+    });
+  });
+
+  qrDownloadBtns.forEach((btn) => {
+    if (!(btn instanceof HTMLElement) || btn.dataset.bound === 'true') return;
+    btn.dataset.bound = 'true';
+
+    btn.addEventListener('click', async () => {
+      const src = btn.getAttribute('data-qris-download') || '';
+      if (!src || !isSafeQrUrl(src)) return;
+      const filename = btn.getAttribute('data-qris-filename') || 'qris.png';
+      const textSpan = btn.querySelector('.gift-btn__text') || btn.querySelector('span:last-of-type') || btn.querySelector('span');
+      if (!btn.dataset.originalText && textSpan?.textContent) {
+        btn.dataset.originalText = textSpan.textContent.trim();
+      }
+      const originalText = btn.dataset.originalText || 'Unduh QR';
+      const downloaded = await downloadQrImage(src, filename);
+      if (downloaded) {
+        flashGiftButtonFeedback(btn, textSpan, originalText, btn.getAttribute('data-downloaded-text') || 'Tersimpan');
       }
     });
   });

@@ -1,5 +1,6 @@
 import { createOgImageBlob } from '../utils/og-generator';
 import { formatFgHandleFromUrl } from '../utils/acquisition';
+import { normalizeAndValidateGiftEntry } from '../utils/template-helpers';
 import { bindAutoMediaCompression } from './media-compressor';
 
 declare global {
@@ -651,6 +652,41 @@ export function initInvitationForm(options: InvitationFormOptions) {
       }
       if (isPublished && mapsInput && !mapsInput.value.trim()) {
         pushIssue(mapsInput, 'wajib diisi saat status Published.');
+      }
+    });
+
+    const giftItems = Array.from(form.querySelectorAll<HTMLElement>('#gifts_container .repeater-item'));
+    giftItems.forEach((item, index) => {
+      const bankInput = item.querySelector<HTMLInputElement>('input[name="giftBankName"]');
+      const accNumInput = item.querySelector<HTMLInputElement>('input[name="giftAccountNumber"]');
+      const accNameInput = item.querySelector<HTMLInputElement>('input[name="giftAccountName"]');
+      const qrisUrlInput = item.querySelector<HTMLInputElement>('input[name="giftQrisUrl"]');
+      const qrisFileInput = item.querySelector<HTMLInputElement>('input[name="giftQrisFile"]');
+
+      try {
+        normalizeAndValidateGiftEntry(
+          {
+            bankName: bankInput?.value || '',
+            accountNumber: accNumInput?.value || '',
+            accountName: accNameInput?.value || '',
+            qrisUrl: qrisUrlInput?.value || '',
+            hasQrisFile: Boolean(qrisFileInput?.files?.length)
+          },
+          index
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'data rekening/QR tidak valid.';
+        const targetControl =
+          (msg.includes('QRIS URL') && qrisUrlInput) ||
+          (msg.includes('account number') && accNumInput) ||
+          (msg.includes('account name') && accNameInput) ||
+          bankInput ||
+          accNumInput ||
+          accNameInput ||
+          qrisUrlInput;
+        if (targetControl) {
+          pushIssue(targetControl, msg.replace(/^gift \d+\s+/i, ''));
+        }
       }
     });
 

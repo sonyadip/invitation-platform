@@ -312,6 +312,209 @@ body:has(#intro-awal:not([style*="display: none"])) .floating-audio-wrap {
   }
 }
 
+.gift-grid .gift-card.gift-card--qr-only,
+.gift-card.gift-card--qr-only {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 14px !important;
+
+  .gift-card__body {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .gift-card__bank-logo {
+    margin-left: auto !important;
+    margin-right: auto !important;
+    margin-bottom: 12px !important;
+  }
+
+  .gift-card__holder {
+    margin: 10px 0 0 !important;
+    text-align: center !important;
+  }
+
+  .gift-card__actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+}
+
+.gift-card--hybrid .gift-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.gift-card__qr-trigger {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
+  transition: transform 0.25s ease;
+
+  &:hover {
+    transform: scale(1.02);
+  }
+
+  &--compact {
+    margin-top: 12px;
+
+    .gift-card__qr-frame {
+      max-width: 128px;
+      padding: 8px;
+      border-radius: 8px;
+    }
+
+    .gift-card__qr-img {
+      max-height: 128px;
+    }
+  }
+}
+
+.gift-card__qr-frame {
+  display: block;
+  width: 100%;
+  max-width: 210px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.gift-card__qr-img {
+  display: block;
+  width: 100%;
+  max-width: 186px;
+  max-height: 220px;
+  height: auto;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.gift-card__qr-note,
+.gift-card__qr-pending {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.78;
+}
+
+.gift-qr-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  max-width: min(92vw, 380px);
+  width: 100%;
+  overflow: visible;
+
+  &::backdrop {
+    background: rgba(10, 10, 12, 0.76);
+    backdrop-filter: blur(4px);
+  }
+
+  &__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 26px 22px 22px;
+    border-radius: 18px;
+    background: #ffffff;
+    color: #1e293b;
+    text-align: center;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  }
+
+  &__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+      background: #e2e8f0;
+    }
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #0f172a;
+  }
+
+  &__frame {
+    width: 100%;
+    max-width: 268px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+  }
+
+  &__img {
+    display: block;
+    width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+  }
+
+  &__holder {
+    margin: 0;
+    font-size: 13px;
+    color: #475569;
+  }
+
+  &__download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #1e293b;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: #0f172a;
+    }
+  }
+}
+
 .gift-toggle-btn,
 [data-gift-toggle] {
   will-change: transform, opacity;

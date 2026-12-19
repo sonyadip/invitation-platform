@@ -836,21 +836,32 @@ if (Astro.request.method === 'POST') {
             <div style="font-weight: 700; font-size: 13px; color: var(--admin-zinc-900); margin-bottom: 12px;">Gift Destination <span class="idx">{index + 1}</span></div>
             <div class="form-grid">
               <div class="field-group">
-                <label>Bank / Wallet Name</label>
-                <input name="giftBankName" value={gift.bankName} placeholder="BCA / Mandiri / GoPay" />
+                <label>Bank / Metode (mis. BCA / QRIS)</label>
+                <input name="giftBankName" value={gift.bankName} placeholder="BCA / Mandiri / QRIS" />
               </div>
               <div class="field-group">
-                <label>Account / Phone Number</label>
-                <input name="giftAccountNumber" value={gift.accountNumber} placeholder="1234567890" />
+                <label>Account / Phone Number (Kosongkan jika QR saja)</label>
+                <input name="giftAccountNumber" value={gift.accountNumber} placeholder="1234567890 (kosongkan jika QRIS)" />
               </div>
               <div class="field-group">
-                <label>Account Holder Name</label>
-                <input name="giftAccountName" value={gift.accountName} placeholder="I Wayan Pratama" />
+                <label>Account Holder Name / Pemilik QR</label>
+                <input name="giftAccountName" value={gift.accountName} placeholder="I Wayan Pratama (opsional untuk QR)" />
               </div>
               <div class="field-group">
-                <label>QRIS Image URL</label>
-                <input name="giftQrisUrl" value={gift.qrisUrl} placeholder="https://example.com/qris.png" />
+                <label>QRIS / QR Image URL</label>
+                <input name="giftQrisUrl" value={gift.qrisUrl} placeholder="https://media.senadda.id/.../qris.png" />
               </div>
+              <div class="field-group wide">
+                <label>Upload Gambar QR (R2)</label>
+                <input type="file" name="giftQrisFile" data-skip-compress="true" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+                <span class="hint">Jika hanya pakai QR, kosongkan Account Number. Gambar akan otomatis diupload ke Cloudflare R2.</span>
+              </div>
+              {gift.qrisUrl && /^(https?:\/\/|\/)/i.test(gift.qrisUrl) && (
+                <div class="field-group wide" style="display:flex;flex-direction:row;align-items:center;gap:12px;">
+                  <img src={gift.qrisUrl} alt={gift.bankName || 'QRIS'} style="width:72px;height:72px;object-fit:contain;background:#fff;padding:6px;border-radius:8px;border:1px solid rgba(15,23,42,0.12);" />
+                  <span class="hint">Preview QR tersimpan</span>
+                </div>
+              )}
             </div>
             <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
               <button type="button" class="btn-shadcn btn-shadcn--destructive-outline btn-shadcn--sm remove-btn">Delete Gift Card</button>
@@ -1121,20 +1132,24 @@ if (Astro.request.method === 'POST') {
       <div style="font-weight: 700; font-size: 13px; color: var(--admin-zinc-900); margin-bottom: 12px;">Gift Destination <span class="idx"></span></div>
       <div class="form-grid">
         <div class="field-group">
-          <label>Bank Name</label>
-          <input name="giftBankName" placeholder="BCA / Mandiri" />
+          <label>Bank / Metode (mis. BCA / QRIS)</label>
+          <input name="giftBankName" placeholder="BCA / Mandiri / QRIS" />
         </div>
         <div class="field-group">
-          <label>Account Number</label>
-          <input name="giftAccountNumber" placeholder="1234567890" />
+          <label>Account Number (Kosongkan jika QR saja)</label>
+          <input name="giftAccountNumber" placeholder="1234567890 (kosongkan jika QRIS)" />
         </div>
         <div class="field-group">
-          <label>Account Holder Name</label>
-          <input name="giftAccountName" placeholder="Account holder name" />
+          <label>Account Holder Name / Pemilik QR</label>
+          <input name="giftAccountName" placeholder="Account holder name (opsional untuk QR)" />
         </div>
         <div class="field-group">
-          <label>QRIS Image URL</label>
-          <input name="giftQrisUrl" placeholder="https://example.com/qris.png" />
+          <label>QRIS / QR Image URL</label>
+          <input name="giftQrisUrl" placeholder="https://media.senadda.id/.../qris.png" />
+        </div>
+        <div class="field-group wide">
+          <label>Upload Gambar QR (R2)</label>
+          <input type="file" name="giftQrisFile" data-skip-compress="true" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
         </div>
       </div>
       <div style="display: flex; justify-content: flex-end; margin-top: 12px;">

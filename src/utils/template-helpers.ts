@@ -1168,4 +1168,69 @@ export function splitDeceasedMarkerTokens(line: string, useCrossIcon = false): P
   return tokens.length > 0 ? tokens : [{ type: 'text', value: line }];
 }
 
+export interface NormalizedGiftFields {
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  qrisUrl: string | null;
+}
+
+/**
+ * Matches bank/method labels representing QR-only gift destinations (e.g., "QRIS", "QR Code").
+ */
+export function isQrBankLabel(bankName?: string | null): boolean {
+  return /\bqr(?:is)?\b/i.test(String(bankName || '').trim());
+}
+
+/**
+ * Normalizes and validates one gift entry; QR-capable cards do not require an account number.
+ */
+export function normalizeAndValidateGiftEntry(
+  raw: {
+    bankName?: string | null;
+    accountNumber?: string | null;
+    accountName?: string | null;
+    qrisUrl?: string | null;
+    hasQrisFile?: boolean;
+  },
+  index: number
+): NormalizedGiftFields | null {
+  const rawBank = String(raw.bankName || '').trim();
+  const accountNumber = String(raw.accountNumber || '').trim();
+  const accountName = String(raw.accountName || '').trim();
+  const qrisUrl = String(raw.qrisUrl || '').trim() || null;
+  const hasQrisFile = Boolean(raw.hasQrisFile);
+
+  if (!rawBank && !accountNumber && !accountName && !qrisUrl && !hasQrisFile) {
+    return null;
+  }
+
+  const giftNumber = index + 1;
+  if (qrisUrl && (!/^(https?:\/\/|\/)/i.test(qrisUrl) || /\s/.test(qrisUrl))) {
+    throw new Error(`gift ${giftNumber} QRIS URL must start with https://, http://, or /.`);
+  }
+
+  const isQrMode = Boolean(qrisUrl || hasQrisFile || (!accountNumber && isQrBankLabel(rawBank)));
+  if (isQrMode) {
+    return {
+      bankName: rawBank || 'QRIS',
+      accountNumber,
+      accountName,
+      qrisUrl
+    };
+  }
+
+  if (!rawBank) throw new Error(`gift ${giftNumber} bank name is required.`);
+  if (!accountNumber) throw new Error(`gift ${giftNumber} account number is required.`);
+  if (!accountName) throw new Error(`gift ${giftNumber} account name is required.`);
+
+  return {
+    bankName: rawBank,
+    accountNumber,
+    accountName,
+    qrisUrl: null
+  };
+}
+
+
 

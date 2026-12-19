@@ -361,13 +361,27 @@ const invitationUrl = `${Astro.url.origin}/${slug}`;
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
                   <div>
                     <span class="gift-bank-badge">{gift.bankName}</span>
-                    <div class="gift-account-number">{gift.accountNumber}</div>
-                    <div class="gift-account-holder">a.n. {gift.accountName}</div>
+                    {gift.accountNumber && (
+                      <div class="gift-account-number">{gift.accountNumber}</div>
+                    )}
+                    {gift.accountName && (
+                      <div class="gift-account-holder">a.n. {gift.accountName}</div>
+                    )}
+                    {!gift.accountNumber && gift.qrisUrl && (
+                      <div class="gift-account-holder">Kode QRIS / Pembayaran QR</div>
+                    )}
                   </div>
-                  <button class="btn-copy-account filter-btn filter-btn--outline" data-account={gift.accountNumber} style="height: 36px; padding: 0 14px; font-size: 12px; margin: 0; cursor: pointer; display: flex; align-items: center; gap: 4px;">
-                    <span class="material-symbols-outlined" style="font-size: 15px;">content_copy</span>
-                    <span>Salin</span>
-                  </button>
+                  {gift.accountNumber ? (
+                    <button class="btn-copy-account filter-btn filter-btn--outline" data-account={gift.accountNumber} style="height: 36px; padding: 0 14px; font-size: 12px; margin: 0; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                      <span class="material-symbols-outlined" style="font-size: 15px;">content_copy</span>
+                      <span>Salin</span>
+                    </button>
+                  ) : gift.qrisUrl && /^(https?:\/\/|\/)/i.test(gift.qrisUrl) ? (
+                    <a class="filter-btn filter-btn--outline" href={gift.qrisUrl} target="_blank" rel="noopener noreferrer" style="height: 36px; padding: 0 14px; font-size: 12px; margin: 0; display: inline-flex; align-items: center; gap: 4px; text-decoration: none;">
+                      <span class="material-symbols-outlined" style="font-size: 15px;">qr_code_2</span>
+                      <span>Lihat QR</span>
+                    </a>
+                  ) : null}
                 </div>
               </div>
             ))}

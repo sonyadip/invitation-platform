@@ -3,6 +3,7 @@ import type { LoveStoryItem, SectionToggles, ThemeConfig } from '../types';
 import { formatSafeExternalUrl, sanitizeSvgMarkup } from '../utils/security';
 import {
   isMissingColumnError,
+  normalizeAndValidateGiftEntry,
   normalizeCoverSliderUrls,
   normalizeParentDeceasedStyle,
   parseRsvpMaxGuestsInput,
@@ -151,6 +152,7 @@ export interface InvitationGiftInput {
   accountNumber: string;
   accountName: string;
   qrisUrl: string | null;
+  qrisFile?: File | null;
 }
 
 export const storageBucket =
@@ -257,6 +259,7 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
   const giftAccountNumbers = values('giftAccountNumber');
   const giftAccountNames = values('giftAccountName');
   const giftQrisUrls = values('giftQrisUrl');
+  const giftQrisFiles = formData.getAll('giftQrisFile');
   const sliderImageUrlValues = values('sliderImageUrl');
   const coverSliderImageUrlValues = values('coverSliderImageUrl');
   const galleryImageUrlValues = values('galleryImageUrl');
@@ -305,14 +308,28 @@ export function parseInvitationForm(formData: FormData): InvitationFormInput {
       description: storyDescriptions[index] || ''
     }))
     .filter((item) => item.title || item.description);
-  const gifts = giftBankNames
-    .map((bankName, index) => ({
-      bankName,
-      accountNumber: giftAccountNumbers[index] || '',
-      accountName: giftAccountNames[index] || '',
-      qrisUrl: giftQrisUrls[index] || null
-    }))
-    .filter((gift) => gift.bankName || gift.accountNumber || gift.accountName || gift.qrisUrl);
+  const maxGiftRows = Math.max(
+    giftBankNames.length,
+    giftAccountNumbers.length,
+    giftAccountNames.length,
+    giftQrisUrls.length,
+    giftQrisFiles.length
+  );
+  const gifts = Array.from({ length: maxGiftRows }, (_, index) => {
+    const rawBank = (giftBankNames[index] || '').trim();
+    const rawAccountNumber = (giftAccountNumbers[index] || '').trim();
+    const rawAccountName = (giftAccountNames[index] || '').trim();
+    const rawQrisUrl = (giftQrisUrls[index] || '').trim() || null;
+    const rawFile = giftQrisFiles[index];
+    const qrisFile = rawFile && isUploadFile(rawFile) ? rawFile : null;
+    return {
+      bankName: rawBank || (rawQrisUrl || qrisFile ? 'QRIS' : ''),
+      accountNumber: rawAccountNumber,
+      accountName: rawAccountName,
+      qrisUrl: rawQrisUrl,
+      qrisFile
+    };
+  }).filter((gift) => gift.bankName || gift.accountNumber || gift.accountName || gift.qrisUrl || gift.qrisFile);
 
   const rawPurchasePrice = value('purchasePrice');
   const purchasePrice = rawPurchasePrice === '' ? null : Number(rawPurchasePrice);
@@ -493,11 +510,16 @@ export function validateInvitationForm(input: InvitationFormInput) {
   });
 
   input.gifts.forEach((gift, index) => {
-    const giftNumber = index + 1;
-    if (!(gift.bankName || gift.accountNumber || gift.accountName || gift.qrisUrl)) return;
-    if (!gift.bankName) throw new Error(`gift ${giftNumber} bank name is required.`);
-    if (!gift.accountNumber) throw new Error(`gift ${giftNumber} account number is required.`);
-    if (!gift.accountName) throw new Error(`gift ${giftNumber} account name is required.`);
+    normalizeAndValidateGiftEntry(
+      {
+        bankName: gift.bankName,
+        accountNumber: gift.accountNumber,
+        accountName: gift.accountName,
+        qrisUrl: gift.qrisUrl,
+        hasQrisFile: Boolean(gift.qrisFile && isUploadFile(gift.qrisFile))
+      },
+      index
+    );
   });
 }
 
@@ -662,12 +684,14 @@ export async function uploadImageFile(
   slug: string,
   scope: string,
   file: File,
-  runtimeEnv?: RuntimeEnv
+  runtimeEnv?: RuntimeEnv,
+  fileNamePrefix?: string
 ) {
   validateImageFile(file);
 
   const cleanName = sanitizeFileName(file.name, fileExtension(file));
-  const path = [slug, scope, cleanName].join('/');
+  const objectName = fileNamePrefix ? `${fileNamePrefix}-${cleanName}` : cleanName;
+  const path = [slug, scope, objectName].join('/');
   const prepared = await prepareMediaPayload(file, file.type || (isSvgUpload(file) ? 'image/svg+xml' : 'image/webp'));
 
   return storeMediaObject({
@@ -762,6 +786,33 @@ async function resolveUploadedImages(
       : Promise.resolve(input.musicUrl)
   ]);
 
+  const uploadTimestamp = Date.now();
+  const resolvedGifts = await Promise.all(
+    (input.gifts || []).map(async (gift, index) => {
+      if (gift.qrisFile && isUploadFile(gift.qrisFile)) {
+        const uploadedQrUrl = await uploadImageFile(
+          supabase,
+          input.slug,
+          'qris',
+          gift.qrisFile,
+          runtimeEnv,
+          `gift-${index + 1}-${uploadTimestamp}`
+        );
+        return {
+          ...gift,
+          bankName: gift.bankName || 'QRIS',
+          qrisUrl: uploadedQrUrl,
+          qrisFile: null
+        };
+      }
+      return {
+        ...gift,
+        bankName: gift.bankName || (gift.qrisUrl ? 'QRIS' : ''),
+        qrisFile: null
+      };
+    })
+  );
+
   return {
     ...input,
     heroImageUrl,
@@ -775,6 +826,7 @@ async function resolveUploadedImages(
     rsvpImageUrl,
     countdownImageUrl,
     musicUrl,
+    gifts: resolvedGifts,
     sliderImageUrls: [
       ...(input.sliderImageUrls || []),
       ...sliderImageUrls
@@ -1003,9 +1055,9 @@ export async function replaceGiftAccounts(
 
   const rows = gifts.map((gift, index) => ({
     wedding_id: weddingId,
-    bank_name: gift.bankName,
-    account_number: gift.accountNumber,
-    account_name: gift.accountName,
+    bank_name: gift.bankName || (gift.qrisUrl ? 'QRIS' : ''),
+    account_number: gift.accountNumber || '',
+    account_name: gift.accountName || '',
     qris_url: gift.qrisUrl || null,
     sort_order: index + 1
   }));

@@ -6,6 +6,7 @@ import FgLogoCredit from "../../components/common/FgLogoCredit.astro";
 import CountdownTimer from "../../components/common/CountdownTimer.astro";
 import RsvpCountOptions from "../../components/common/RsvpCountOptions.astro";
 import ParentLines from "../../components/common/ParentLines.astro";
+import GiftCard from "../../components/common/GiftCard.astro";
 import type { FullInvitationData } from '../../types';
 import { getPlatformSettings } from '../../services/platform-settings';
 import { toCdnUrl } from '../../utils/cdn';
@@ -31,7 +32,6 @@ import {
   formatWishDate,
   generatePaginationItems,
   decodeHtmlEntities,
-  getBankLogoUrl,
   shouldShowCoverGuestName,
   resolveEffectiveHeroVideo,
   resolveBgSliderImages
@@ -211,7 +211,8 @@ const activeGifts = gifts && gifts.length > 0
       bank_name: g.bank_name,
       account_number: g.account_number,
       account_name: g.account_name,
-      bank_logo: (g as any).bank_logo
+      bank_logo: (g as any).bank_logo,
+      qris_url: g.qris_url ?? null
     }))
   : defaultGifts;
 
@@ -762,42 +763,9 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
 
           <div class="gift-container">
             <div class="gift-grid">
-              {activeGifts.map((gift, gIdx) => {
-                const logoUrl = getBankLogoUrl(gift.bank_name, (gift as any).bank_logo);
-                return (
-                  <article class="gift-card" data-animate="fade-up" style={`--animate-delay: ${gIdx * 160 + 100}ms;`}>
-                    <div class="gift-card__body">
-                      {logoUrl ? (
-                        <img src={logoUrl} alt={gift.bank_name} class="gift-card__bank-logo" />
-                      ) : (
-                        <span class="gift-card__bank">{gift.bank_name}</span>
-                      )}
-                      <p class="gift-card__number">{gift.account_number}</p>
-                      <p class="gift-card__holder">a.n. {gift.account_name}</p>
-                    </div>
-                    <div class="gift-card__actions">
-                      <button
-                        class="gift-btn gift-btn--copy"
-                        data-copy-btn
-                        data-value={gift.account_number}
-                        data-account-name={gift.account_name}
-                        data-bank-name={gift.bank_name}
-                        type="button"
-                      >
-                        <span class="gift-btn__icon-wrapper">
-                          <svg class="gift-btn__icon gift-btn__icon--copy" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
-                          </svg>
-                          <svg class="gift-btn__icon gift-btn__icon--check" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
-                          </svg>
-                        </span>
-                        <span class="gift-btn__text">Salin</span>
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
+              {activeGifts.map((gift, gIdx) => (
+                <GiftCard gift={gift} animate="fade-up" animateDelayMs={gIdx * 160 + 100} />
+              ))}
             </div>
           </div>
         </section>

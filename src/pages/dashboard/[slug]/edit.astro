@@ -867,10 +867,17 @@ const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
                     <fieldset class="gift-card-form repeater-item">
                       <legend>Account / Gift Card <span class="idx">{index + 1}</span></legend>
                       <div class="form-grid">
-                        <label>Bank / E-Wallet Name<input name="giftBankName" value={gift.bankName} placeholder="BCA / Chase / PayPal" /></label>
-                        <label>Account Number<input name="giftAccountNumber" value={gift.accountNumber} placeholder="1234567890" /></label>
-                        <label>Account Holder Name<input name="giftAccountName" value={gift.accountName} placeholder="Account holder name" /></label>
-                        <label>QRIS Image URL<input name="giftQrisUrl" value={gift.qrisUrl} placeholder="https://example.com/qris.png" /></label>
+                        <label>Bank / Metode (mis. BCA / QRIS)<input name="giftBankName" value={gift.bankName} placeholder="BCA / Mandiri / QRIS" /></label>
+                        <label>Account Number (Kosongkan jika QR saja)<input name="giftAccountNumber" value={gift.accountNumber} placeholder="1234567890 (kosongkan jika QRIS)" /></label>
+                        <label>Account Holder Name / Pemilik QR<input name="giftAccountName" value={gift.accountName} placeholder="Nama pemilik rekening / QR (opsional untuk QR)" /></label>
+                        <label>QRIS / QR Image URL<input name="giftQrisUrl" value={gift.qrisUrl} placeholder="https://media.senadda.id/.../qris.png" /></label>
+                        <label class="wide">Upload Gambar QR (R2)<input type="file" name="giftQrisFile" data-skip-compress="true" accept="image/png,image/jpeg,image/webp,image/svg+xml" /><span class="hint">Jika hanya memakai QR, kosongkan Account Number dan upload atau isi URL gambar QR di atas.</span></label>
+                        {gift.qrisUrl && /^(https?:\/\/|\/)/i.test(toCdnUrl(gift.qrisUrl)) && (
+                          <div class="wide" style="display:flex;align-items:center;gap:12px;">
+                            <img src={toCdnUrl(gift.qrisUrl)} alt={gift.bankName || 'QRIS'} style="width:72px;height:72px;object-fit:contain;background:#fff;padding:6px;border-radius:8px;border:1px solid rgba(15,23,42,0.12);" />
+                            <span class="hint">Preview QR tersimpan</span>
+                          </div>
+                        )}
                       </div>
                       <button type="button" class="remove-btn secondary-action" style="margin-top: 10px;">Delete Gift Card</button>
                     </fieldset>
@@ -1245,10 +1252,11 @@ const hasFgPreviewContent = Boolean(fgLogoPreviewSrc || fgHandlePreviewText);
       <fieldset class="gift-card-form repeater-item">
         <legend>Account / Gift Card <span class="idx"></span></legend>
         <div class="form-grid">
-          <label>Bank / E-Wallet Name<input name="giftBankName" placeholder="BCA / Chase / PayPal" /></label>
-          <label>Account Number<input name="giftAccountNumber" placeholder="1234567890" /></label>
-          <label>Account Holder Name<input name="giftAccountName" placeholder="Account holder name" /></label>
-          <label>QRIS Image URL<input name="giftQrisUrl" placeholder="https://example.com/qris.png" /></label>
+          <label>Bank / Metode (mis. BCA / QRIS)<input name="giftBankName" placeholder="BCA / Mandiri / QRIS" /></label>
+          <label>Account Number (Kosongkan jika QR saja)<input name="giftAccountNumber" placeholder="1234567890 (kosongkan jika QRIS)" /></label>
+          <label>Account Holder Name / Pemilik QR<input name="giftAccountName" placeholder="Account holder name (opsional untuk QR)" /></label>
+          <label>QRIS / QR Image URL<input name="giftQrisUrl" placeholder="https://media.senadda.id/.../qris.png" /></label>
+          <label class="wide">Upload Gambar QR (R2)<input type="file" name="giftQrisFile" data-skip-compress="true" accept="image/png,image/jpeg,image/webp,image/svg+xml" /></label>
         </div>
         <button type="button" class="remove-btn secondary-action" style="margin-top: 10px;">Delete Gift Card</button>
       </fieldset>

@@ -1,6 +1,6 @@
 ---
 import type { GiftAccount } from '../../types';
-import { getBankLogoUrl } from '../../utils/template-helpers';
+import GiftCard from './GiftCard.astro';
 
 interface Props {
   gifts: GiftAccount[];
@@ -15,43 +15,9 @@ const { gifts, hidden = false } = Astro.props;
 >
   <div class="gift-collapse-inner">
     <div class="gift-grid" data-gift-grid>
-      {gifts.map((gift) => {
-        const logoUrl = getBankLogoUrl(gift.bank_name, gift.bank_logo);
-        
-        return (
-        <article class="gift-card" data-animate>
-          <div class="gift-card__body">
-            {logoUrl ? (
-              <img src={logoUrl} alt={gift.bank_name} class="gift-card__bank-logo" />
-            ) : (
-              <span class="gift-card__bank">{gift.bank_name}</span>
-            )}
-            <p class="gift-card__number">{gift.account_number}</p>
-            <p class="gift-card__holder">a.n. {gift.account_name}</p>
-          </div>
-          <div class="gift-card__actions">
-            <button
-              class="gift-btn gift-btn--copy"
-              data-copy-btn
-              data-value={gift.account_number}
-              data-account-name={gift.account_name}
-              data-bank-name={gift.bank_name}
-              type="button"
-            >
-              <span class="gift-btn__icon-wrapper">
-                <svg class="gift-btn__icon gift-btn__icon--copy" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
-                </svg>
-                <svg class="gift-btn__icon gift-btn__icon--check" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
-                </svg>
-              </span>
-              <span class="gift-btn__text">Salin</span>
-            </button>
-          </div>
-        </article>
-        );
-      })}
+      {gifts.map((gift) => (
+        <GiftCard gift={gift} animate={true} />
+      ))}
     </div>
   </div>
 </div>

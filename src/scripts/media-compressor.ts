@@ -188,6 +188,7 @@ export function bindAutoMediaCompression(form: HTMLFormElement) {
   const fileInputs = form.querySelectorAll<HTMLInputElement>('input[type="file"]');
 
   fileInputs.forEach((input) => {
+    if (input.dataset.skipCompress === 'true') return;
     if (input.dataset.compressBound === 'true') return;
     input.dataset.compressBound = 'true';
 

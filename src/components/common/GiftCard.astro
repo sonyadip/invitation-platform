@@ -1,0 +1,174 @@
+---
+import type { GiftAccount } from '../../types';
+import { getBankLogoUrl, isQrBankLabel } from '../../utils/template-helpers';
+
+interface Props {
+  gift: Pick<GiftAccount, 'bank_name' | 'account_number' | 'account_name'> &
+    Partial<Pick<GiftAccount, 'id' | 'bank_logo' | 'qris_url'>>;
+  holderPrefix?: string;
+  copyLabel?: string;
+  copiedLabel?: string;
+  locale?: 'id' | 'en';
+  animate?: boolean | string;
+  animateDelayMs?: number;
+}
+
+const {
+  gift,
+  holderPrefix = 'a.n.',
+  copyLabel = 'Salin',
+  copiedLabel,
+  locale = 'id',
+  animate = false,
+  animateDelayMs
+} = Astro.props;
+
+const isEnglish = locale === 'en';
+const rawQrUrl = String(gift.qris_url || '').trim();
+const qrUrl = /^(https?:\/\/|\/)/i.test(rawQrUrl) ? rawQrUrl : '';
+const accountNumber = String(gift.account_number || '').trim();
+const accountName = String(gift.account_name || '').trim();
+const bankName = String(gift.bank_name || '').trim() || (qrUrl ? 'QRIS' : '');
+const hasQr = Boolean(qrUrl);
+const hasAccountNumber = Boolean(accountNumber);
+const isQrOnly = (hasQr && !hasAccountNumber) || (!hasAccountNumber && isQrBankLabel(bankName));
+const isPendingQr = isQrOnly && !hasQr;
+const logoUrl = getBankLogoUrl(bankName, gift.bank_logo);
+
+const downloadBase =
+  `${bankName}${accountName ? `-${accountName}` : ''}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'qris';
+const extMatch = qrUrl.split('?')[0].match(/\.(png|jpe?g|webp|svg|gif)$/i);
+const qrFilename = `${downloadBase}.${extMatch ? extMatch[1].toLowerCase() : 'png'}`;
+const qrAlt = accountName ? `QR Code ${bankName} ${accountName}` : `QR Code ${bankName}`;
+const cardAnimateAttr = animate === true ? '' : (animate || undefined);
+const cardStyleAttr = animateDelayMs !== undefined ? `--animate-delay: ${animateDelayMs}ms;` : undefined;
+---
+
+<article
+  class:list={[
+    'gift-card',
+    {
+      'gift-card--qris': hasQr || isQrOnly,
+      'gift-card--qr-only': isQrOnly,
+      'gift-card--hybrid': hasQr && hasAccountNumber,
+      'gift-card--qr-pending': isPendingQr
+    }
+  ]}
+  data-animate={cardAnimateAttr}
+  style={cardStyleAttr}
+>
+  <div class="gift-card__body">
+    {logoUrl ? (
+      <img src={logoUrl} alt={bankName} class="gift-card__bank-logo" />
+    ) : (
+      <span class="gift-card__bank">{bankName}</span>
+    )}
+
+    {hasAccountNumber && (
+      <p class="gift-card__number">{accountNumber}</p>
+    )}
+
+    {hasQr && (
+      <button
+        type="button"
+        class:list={['gift-card__qr-trigger', { 'gift-card__qr-trigger--compact': hasAccountNumber }]}
+        data-qris-open={qrUrl}
+        data-qris-title={bankName}
+        data-qris-holder={accountName ? `${holderPrefix} ${accountName}` : ''}
+        data-qris-filename={qrFilename}
+        data-qris-locale={locale}
+        aria-label={isEnglish ? `Enlarge ${qrAlt}` : `Perbesar ${qrAlt}`}
+      >
+        <span class="gift-card__qr-frame">
+          <img src={qrUrl} alt={qrAlt} class="gift-card__qr-img" loading="lazy" />
+        </span>
+      </button>
+    )}
+
+    {accountName && (
+      <p class="gift-card__holder">{holderPrefix} {accountName}</p>
+    )}
+
+    {hasQr && isQrOnly && (
+      <p class="gift-card__qr-note">
+        {isEnglish
+          ? 'Tap QR to enlarge or save image to scan in your app.'
+          : 'Ketuk QR untuk perbesar atau unduh untuk scan lewat galeri.'}
+      </p>
+    )}
+
+    {isPendingQr && (
+      <p class="gift-card__qr-pending">
+        {isEnglish ? 'QR Code will be available soon.' : 'QR Code akan segera tersedia.'}
+      </p>
+    )}
+  </div>
+
+  {(hasAccountNumber || hasQr) && (
+    <div class="gift-card__actions">
+      {hasAccountNumber && (
+        <button
+          class="gift-btn gift-btn--copy"
+          data-copy-btn
+          data-value={accountNumber}
+          data-account-name={accountName}
+          data-bank-name={bankName}
+          data-copied-text={copiedLabel}
+          type="button"
+        >
+          <span class="gift-btn__icon-wrapper">
+            <svg class="gift-btn__icon gift-btn__icon--copy" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+            </svg>
+            <svg class="gift-btn__icon gift-btn__icon--check" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+            </svg>
+          </span>
+          <span class="gift-btn__text">{copyLabel}</span>
+        </button>
+      )}
+
+      {hasQr && (
+        <button
+          class="gift-btn gift-btn--qr-view"
+          type="button"
+          data-qris-open={qrUrl}
+          data-qris-title={bankName}
+          data-qris-holder={accountName ? `${holderPrefix} ${accountName}` : ''}
+          data-qris-filename={qrFilename}
+          data-qris-locale={locale}
+        >
+          <span class="gift-btn__icon-wrapper">
+            <svg class="gift-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h2m2 0h2m-6 3h6"></path>
+            </svg>
+          </span>
+          <span class="gift-btn__text">{isEnglish ? 'View QR' : 'Perbesar'}</span>
+        </button>
+      )}
+
+      {hasQr && isQrOnly && (
+        <button
+          class="gift-btn gift-btn--qr-download"
+          type="button"
+          data-qris-download={qrUrl}
+          data-qris-filename={qrFilename}
+          data-downloaded-text={isEnglish ? 'Saved' : 'Tersimpan'}
+        >
+          <span class="gift-btn__icon-wrapper">
+            <svg class="gift-btn__icon gift-btn__icon--copy" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"></path>
+            </svg>
+            <svg class="gift-btn__icon gift-btn__icon--check" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+            </svg>
+          </span>
+          <span class="gift-btn__text">{isEnglish ? 'Save QR' : 'Unduh QR'}</span>
+        </button>
+      )}
+    </div>
+  )}
+</article>

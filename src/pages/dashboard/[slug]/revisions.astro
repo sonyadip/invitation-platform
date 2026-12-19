@@ -391,7 +391,10 @@ function timeAgo(dateStr: string): string {
                             <ul class="detail-list">
                               {rev.snapshot.gifts.map((g: any) => (
                                 <li>
-                                  <strong>{g.bank_name}</strong> - Acc No: <code>{g.account_number}</code> a.n <strong>{g.account_name}</strong>
+                                  <strong>{g.bank_name}</strong>
+                                  {g.account_number && <> - Acc No: <code>{g.account_number}</code></>}
+                                  {g.account_name && <> a.n <strong>{g.account_name}</strong></>}
+                                  {g.qris_url && <> <span>(QRIS)</span></>}
                                 </li>
                               ))}
                             </ul>
