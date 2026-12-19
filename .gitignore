@@ -26,7 +26,12 @@ pnpm-debug.log*
 #skills
 .codex/
 .agent/
-.agents/
+.agents/*
+!.agents/rules/
+!.agents/skills/
+!.agents/hooks.json
+.agents/rules/graphify.md
+.agents/skills/graphify/
 graphify-out/
 
 # wrangler

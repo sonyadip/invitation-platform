@@ -1,6 +1,7 @@
 const getSecret = () => {
-  const pw = import.meta.env.DASHBOARD_PASSWORD ||
-    (typeof process !== 'undefined' ? process.env.DASHBOARD_PASSWORD : '') ||
+  const pw =
+    (typeof process !== 'undefined' ? process.env?.DASHBOARD_PASSWORD : '') ||
+    (typeof import.meta !== 'undefined' && (import.meta as any).env?.DASHBOARD_PASSWORD) ||
     'default-secret';
   return pw + '-setup-token';
 };

@@ -3,7 +3,12 @@ import { createSupabaseClientOptions } from './supabase-options';
 import type { SessionPayload } from '../utils/session';
 
 function getEnvValue(name: string, runtimeEnv?: Record<string, string | undefined>) {
-  return runtimeEnv?.[name] || (typeof process !== 'undefined' ? process.env[name] : '') || import.meta.env[name] || '';
+  return (
+    runtimeEnv?.[name] ||
+    (typeof process !== 'undefined' ? process.env?.[name] : '') ||
+    (typeof import.meta !== 'undefined' ? (import.meta as any).env?.[name] : '') ||
+    ''
+  );
 }
 
 let cachedAdminClient: SupabaseClient<any> | null = null;
