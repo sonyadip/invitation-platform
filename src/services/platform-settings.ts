@@ -1,6 +1,7 @@
 import { getSupabaseAdmin } from '../lib/supabase-admin';
 import { supabase } from '../lib/supabase';
 import { logActivity } from './activity-log';
+import { normalizeWhatsAppUrl } from '../utils/template-helpers';
 
 export interface TemplateCard {
   key: string;
@@ -166,12 +167,31 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
         result[key] = data[key];
       }
     }
+    if (result.whatsapp_url) {
+      result.whatsapp_url = normalizeWhatsAppUrl(result.whatsapp_url, result.whatsapp_url);
+    }
     cachedPlatformSettings = result;
     cachedPlatformSettingsAt = Date.now();
     return result;
   } catch {
     return defaults;
   }
+}
+
+/**
+ * Normalizes platform settings input fields before persistence.
+ */
+export function normalizePlatformSettingsInput(
+  input: Partial<PlatformSettings>
+): Partial<PlatformSettings> {
+  const normalized = { ...input };
+  if (typeof normalized.whatsapp_url === 'string') {
+    const trimmedWa = normalized.whatsapp_url.trim();
+    normalized.whatsapp_url = trimmedWa
+      ? normalizeWhatsAppUrl(trimmedWa, trimmedWa)
+      : '';
+  }
+  return normalized;
 }
 
 /**
@@ -190,7 +210,7 @@ export async function savePlatformSettings(
     .maybeSingle();
 
   const payload = {
-    ...input,
+    ...normalizePlatformSettingsInput(input),
     updated_at: new Date().toISOString()
   };
 

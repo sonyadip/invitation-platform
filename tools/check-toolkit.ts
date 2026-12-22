@@ -6,6 +6,13 @@ import { buildWaHandoffMessage } from './client-ops';
 import { buildScaffoldPlan, transformTemplateSource } from './scaffold-template';
 import { evaluateHookPayload, classifyLiveImpactFiles } from './hooks/guard.mjs';
 import { generateSetupToken, verifySetupToken } from '../src/utils/token';
+import {
+  buildWhatsAppBookingUrl,
+  formatWhatsAppTelephone,
+  normalizeWhatsAppUrl
+} from '../src/services/landing-home';
+import { normalizePlatformSettingsInput } from '../src/services/platform-settings';
+import { normalizeIndonesianPhone } from '../src/utils/template-helpers';
 
 async function run() {
   // 1. CLI parser & formatting helpers
@@ -121,6 +128,48 @@ async function run() {
   for (const rel of requiredFiles) {
     assert.ok(fs.existsSync(path.resolve(rel)), `Missing toolkit file: ${rel}`);
   }
+
+  // 6. Landing page WhatsApp link normalization & llms.txt verification
+  assert.strictEqual(normalizeWhatsAppUrl('https://wa.me/088236262247'), 'https://wa.me/6288236262247');
+  assert.strictEqual(normalizeWhatsAppUrl('http://wa.me/088236262247/'), 'https://wa.me/6288236262247');
+  assert.strictEqual(normalizeWhatsAppUrl('wa.me/088236262247'), 'https://wa.me/6288236262247');
+  assert.strictEqual(normalizeWhatsAppUrl('088236262247'), 'https://wa.me/6288236262247');
+  assert.strictEqual(normalizeWhatsAppUrl('+62 882-3626-2247'), 'https://wa.me/6288236262247');
+  assert.strictEqual(
+    normalizeWhatsAppUrl('https://api.whatsapp.com/send?phone=088236262247'),
+    'https://api.whatsapp.com/send?phone=6288236262247'
+  );
+  assert.strictEqual(normalizeWhatsAppUrl('https://wa.me/message/ABC123XYZ'), 'https://wa.me/message/ABC123XYZ');
+  assert.strictEqual(normalizeWhatsAppUrl(''), 'https://wa.me/6288236262247');
+
+  assert.strictEqual(formatWhatsAppTelephone('https://wa.me/088236262247'), '+6288236262247');
+  assert.strictEqual(formatWhatsAppTelephone('https://wa.me/message/ABC123XYZ'), '+6288236262247');
+  assert.strictEqual(formatWhatsAppTelephone(''), '+6288236262247');
+
+  const homeWa = buildWhatsAppBookingUrl('https://wa.me/088236262247');
+  assert.ok(homeWa.startsWith('https://wa.me/6288236262247?text='), `Unexpected WA URL: ${homeWa}`);
+  assert.ok(
+    buildWhatsAppBookingUrl('').startsWith('https://wa.me/6288236262247?text='),
+    'Empty baseUrl should fall back to Senadda WhatsApp number'
+  );
+
+  assert.strictEqual(normalizeWhatsAppUrl('https://wa.me/62088236262247'), 'https://wa.me/6288236262247');
+  assert.deepStrictEqual(
+    normalizePlatformSettingsInput({ whatsapp_url: 'https://wa.me/088236262247' }),
+    { whatsapp_url: 'https://wa.me/6288236262247' }
+  );
+  assert.deepStrictEqual(
+    normalizePlatformSettingsInput({ whatsapp_url: '   ' }),
+    { whatsapp_url: '' }
+  );
+  assert.strictEqual(normalizeIndonesianPhone('088236262247'), '6288236262247');
+  assert.strictEqual(normalizeIndonesianPhone('88236262247'), '6288236262247');
+  assert.strictEqual(normalizeIndonesianPhone('+62 0882-3626-2247'), '6288236262247');
+  assert.strictEqual(normalizeIndonesianPhone('+81 90 1234 5678'), '819012345678');
+
+  const llmsText = fs.readFileSync(path.resolve('public/llms.txt'), 'utf8');
+  assert.ok(llmsText.includes('https://wa.me/6288236262247'), 'public/llms.txt must use 62 country code');
+  assert.ok(!/wa\.me\/0\d+/.test(llmsText), 'public/llms.txt must not contain local 08xx wa.me link');
 
   console.log('PASS: Senadda toolkit helpers, hook guardrails, WA handoff, and scaffolder verified.');
 }

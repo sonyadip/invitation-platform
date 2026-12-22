@@ -516,16 +516,112 @@ export function buildGuestLookupKeys(rawGuestName: unknown): string[] {
   return [targetKey, `${targetKey}.`];
 }
 
+export const DEFAULT_WHATSAPP_URL = 'https://wa.me/6288236262247';
+export const DEFAULT_WHATSAPP_TELEPHONE = '+6288236262247';
+
 /**
  * Normalizes Indonesian phone numbers for WhatsApp `wa.me` links, including Excel imports that drop leading zero.
  */
 export function normalizeIndonesianPhone(raw: unknown): string {
-  const digits = String(raw || '').replace(/[^0-9]/g, '');
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  const hasExplicitPlus = trimmed.startsWith('+');
+  const digits = trimmed.replace(/[^0-9]/g, '');
   if (!digits) return '';
   if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('620')) return `62${digits.slice(3)}`;
   if (digits.startsWith('62')) return digits;
-  if (/^8[1-9][0-9]{6,12}$/.test(digits)) return `62${digits}`;
+  if (!hasExplicitPlus && /^8[1-9][0-9]{6,12}$/.test(digits)) return `62${digits}`;
   return digits;
+}
+
+/**
+ * Normalizes WhatsApp links (e.g. `https://wa.me/0882...` -> `https://wa.me/62882...`)
+ * so mobile WhatsApp clients always receive an international country code.
+ */
+export function normalizeWhatsAppUrl(
+  rawUrl?: string | null,
+  fallbackUrl = DEFAULT_WHATSAPP_URL
+): string {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return fallbackUrl;
+
+  if (/^\+?[0-9\s().-]+$/.test(trimmed)) {
+    const normalized = normalizeIndonesianPhone(trimmed);
+    return normalized ? `https://wa.me/${normalized}` : fallbackUrl;
+  }
+
+  const candidate = /^(?:https?:)?\/\//i.test(trimmed)
+    ? trimmed.startsWith('//')
+      ? `https:${trimmed}`
+      : trimmed
+    : /^wa\.me\b|^(?:api\.|web\.)?whatsapp\.com\b/i.test(trimmed)
+      ? `https://${trimmed}`
+      : trimmed;
+
+  try {
+    const parsed = new URL(candidate);
+    const host = parsed.hostname.toLowerCase();
+
+    if (host === 'wa.me' || host === 'www.wa.me') {
+      parsed.protocol = 'https:';
+      parsed.hostname = 'wa.me';
+      const pathSegmentRaw = parsed.pathname.replace(/^\/+|\/+$/g, '');
+      let pathSegment = pathSegmentRaw;
+      try {
+        pathSegment = decodeURIComponent(pathSegmentRaw);
+      } catch {
+        // Keep raw segment if percent-encoding is malformed
+      }
+
+      if (pathSegment && /^\+?[0-9\s().-]+$/.test(pathSegment)) {
+        const normalized = normalizeIndonesianPhone(pathSegment);
+        if (normalized) parsed.pathname = `/${normalized}`;
+      } else if (!pathSegment && parsed.searchParams.has('phone')) {
+        const phoneParam = parsed.searchParams.get('phone') || '';
+        const normalized = normalizeIndonesianPhone(phoneParam);
+        if (normalized) parsed.searchParams.set('phone', normalized);
+      }
+      return parsed.toString();
+    }
+
+    if (host === 'api.whatsapp.com' || host === 'whatsapp.com' || host === 'www.whatsapp.com') {
+      parsed.protocol = 'https:';
+      if (parsed.searchParams.has('phone')) {
+        const phoneParam = parsed.searchParams.get('phone') || '';
+        const normalized = normalizeIndonesianPhone(phoneParam);
+        if (normalized) parsed.searchParams.set('phone', normalized);
+      }
+      return parsed.toString();
+    }
+
+    return trimmed;
+  } catch {
+    return fallbackUrl;
+  }
+}
+
+export function formatWhatsAppTelephone(
+  rawUrl?: string | null,
+  fallbackTelephone = DEFAULT_WHATSAPP_TELEPHONE
+): string {
+  const normalizedUrl = normalizeWhatsAppUrl(rawUrl, '');
+  if (!normalizedUrl) return fallbackTelephone;
+  try {
+    const parsed = new URL(normalizedUrl);
+    const pathSegment = decodeURIComponent(parsed.pathname.replace(/^\/+|\/+$/g, ''));
+    if (/^[0-9]+$/.test(pathSegment)) {
+      return `+${pathSegment}`;
+    }
+    const phoneParam = parsed.searchParams.get('phone');
+    if (phoneParam) {
+      const normalized = normalizeIndonesianPhone(phoneParam);
+      if (normalized) return `+${normalized}`;
+    }
+  } catch {
+    // Fallback below
+  }
+  return fallbackTelephone;
 }
 
 /**

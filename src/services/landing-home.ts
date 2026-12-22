@@ -1,4 +1,11 @@
 import type { PlatformSettings } from './platform-settings';
+import {
+  DEFAULT_WHATSAPP_URL,
+  formatWhatsAppTelephone,
+  normalizeWhatsAppUrl
+} from '../utils/template-helpers';
+
+export { formatWhatsAppTelephone, normalizeWhatsAppUrl };
 
 export interface TemplateVariant {
   label: string;
@@ -326,8 +333,7 @@ export function buildWhatsAppBookingUrl(
   variant: 'default' | 'home' | 'special-deal' | 'flash-sale' = 'default'
 ): string {
   const isPromo = variant === 'special-deal' || variant === 'flash-sale';
-  const defaultBase = isPromo ? 'https://wa.me/6288236262247' : 'https://wa.me/6281234567890';
-  const base = baseUrl || defaultBase;
+  const base = normalizeWhatsAppUrl(baseUrl, DEFAULT_WHATSAPP_URL);
   const message =
     isPromo
       ? templateName
@@ -336,8 +342,16 @@ export function buildWhatsAppBookingUrl(
       : templateName
         ? `Halo Admin, saya tertarik untuk membuat undangan digital dengan tema *${templateName}*. Boleh minta informasi mengenai cara pemesanannya?`
         : 'Halo Admin, saya ingin bertanya lebih lanjut mengenai pembuatan undangan digital.';
-  const separator = base.includes('?') ? '&' : '?';
-  return `${base}${separator}text=${encodeURIComponent(message)}`;
+  try {
+    const parsed = new URL(base);
+    parsed.searchParams.delete('text');
+    const query = parsed.searchParams.toString().replace(/\+/g, '%20');
+    const prefix = query ? `${parsed.origin}${parsed.pathname}?${query}&` : `${parsed.origin}${parsed.pathname}?`;
+    return `${prefix}text=${encodeURIComponent(message)}`;
+  } catch {
+    const separator = base.includes('?') ? '&' : '?';
+    return `${base}${separator}text=${encodeURIComponent(message)}`;
+  }
 }
 
 function resolveCategory(card: { category?: string | null; key?: string | null }): 'pernikahan' | 'metatah' {
@@ -642,9 +656,7 @@ export function buildHomeJsonLd(params: {
         image: pageImage,
         description:
           'Jasa dan platform pembuatan undangan digital simple, clean, dan minimalis di Bali untuk pernikahan, pawiwahan adat Bali, serta upacara metatah/mepandes.',
-        telephone: siteSettings.whatsapp_url
-          ? siteSettings.whatsapp_url.replace(/[^0-9+]/g, '')
-          : '+6288236262247',
+        telephone: formatWhatsAppTelephone(siteSettings.whatsapp_url),
         priceRange: 'Rp 150.000 - Rp 450.000',
         currenciesAccepted: 'IDR',
         paymentAccepted: 'Bank Transfer, QRIS, Bank BPD Bali, BCA, Mandiri, BRI, BNI',

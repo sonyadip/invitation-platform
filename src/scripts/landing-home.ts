@@ -1378,37 +1378,62 @@ function initWhatsAppAttribution() {
 
   const refTag = detectAttributionRef();
 
-  const appendRefToWaUrl = (rawHref: string): string => {
-    if (!refTag) return rawHref;
+  const normalizeWaLink = (rawHref: string): string => {
     try {
       const parsed = new URL(rawHref, window.location.origin);
-      const isWa = parsed.hostname.includes('wa.me') || parsed.hostname.includes('whatsapp.com');
+      const host = parsed.hostname.toLowerCase();
+      const isWa =
+        host === 'wa.me' ||
+        host === 'www.wa.me' ||
+        host === 'whatsapp.com' ||
+        host.endsWith('.whatsapp.com');
       if (!isWa) return rawHref;
 
-      const currentText = parsed.searchParams.get('text') || '';
-      if (currentText.includes('[Ref:')) return rawHref;
+      if (host === 'wa.me' || host === 'www.wa.me') {
+        parsed.protocol = 'https:';
+        parsed.hostname = 'wa.me';
+        const segment = parsed.pathname.replace(/^\/+|\/+$/g, '');
+        if (/^0\d+$/.test(segment)) {
+          parsed.pathname = `/62${segment.slice(1)}`;
+        } else if (/^620\d+$/.test(segment)) {
+          parsed.pathname = `/62${segment.slice(3)}`;
+        }
+      }
 
-      const nextText = currentText ? `${currentText}\n[Ref: ${refTag}]` : `[Ref: ${refTag}]`;
-      parsed.searchParams.set('text', nextText);
-      parsed.search = `?${parsed.searchParams.toString().replace(/\+/g, '%20')}`;
+      const phoneParam = parsed.searchParams.get('phone');
+      if (phoneParam) {
+        const digits = phoneParam.replace(/\D/g, '');
+        if (digits.startsWith('0')) {
+          parsed.searchParams.set('phone', `62${digits.slice(1)}`);
+        } else if (digits.startsWith('620')) {
+          parsed.searchParams.set('phone', `62${digits.slice(3)}`);
+        }
+      }
+
+      if (refTag) {
+        const currentText = parsed.searchParams.get('text') || '';
+        if (!currentText.includes('[Ref:')) {
+          const nextText = currentText ? `${currentText}\n[Ref: ${refTag}]` : `[Ref: ${refTag}]`;
+          parsed.searchParams.set('text', nextText);
+        }
+      }
+
+      const search = parsed.searchParams.toString();
+      parsed.search = search ? `?${search.replace(/\+/g, '%20')}` : '';
       return parsed.toString();
     } catch {
       return rawHref;
     }
   };
 
-  if (refTag) {
-    document.querySelectorAll<HTMLAnchorElement>('a[href*="wa.me"], a[href*="whatsapp.com"]').forEach((anchor) => {
-      anchor.href = appendRefToWaUrl(anchor.href);
-    });
-  }
+  document.querySelectorAll<HTMLAnchorElement>('a[href*="wa.me"], a[href*="whatsapp.com"]').forEach((anchor) => {
+    anchor.href = normalizeWaLink(anchor.href);
+  });
 
   document.addEventListener('click', (e) => {
     const anchor = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[href*="wa.me"], a[href*="whatsapp.com"]');
     if (!anchor) return;
-    if (refTag) {
-      anchor.href = appendRefToWaUrl(anchor.href);
-    }
+    anchor.href = normalizeWaLink(anchor.href);
     const gtagFn = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
     if (typeof gtagFn === 'function') {
       gtagFn('event', 'generate_lead', {
