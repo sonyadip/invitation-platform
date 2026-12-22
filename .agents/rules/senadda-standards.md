@@ -39,3 +39,9 @@ Workspace rules distilled from recurring project requirements so they apply auto
   - Show logical thinking, examine multiple viewpoints, and stress-test arguments with rational skepticism using the explicit structure: (1) Analisis masalah / pertanyaan utama, (2) Identifikasi asumsi tersembunyi, (3) Kaji alternatif atau kontra-argumen, (4) Tarik kesimpulan logis, (5) *(Opsional)* Insight tambahan / ide lanjutan.
   - Explicitly state missing data and form reasonable hypotheses; prioritize depth over speed, keep creative ideas original yet executable, and adapt tone (professional & direct, or relaxed for brainstorming).
   - For deterministic micro-edits or strict copy-ready formats (e.g., `/commit-msg`), apply assumption checks silently without breaking output format.
+
+## 7. File Necessity, Senior Efficiency & Proactive Self-Audit
+- **Necessity Before Creation**: Before creating any new file, helper, or feature—or refactoring existing code—verify it is genuinely necessary. Always inspect and extend existing shared modules (`src/utils/template-helpers.ts`, `src/services/*`, `tools/*`) before introducing new files or parallel utilities.
+- **Industry-Standard Senior Software Engineer Efficiency**: Keep diffs minimal, cohesive, and single-source-of-truth. Eliminate duplicate helpers, speculative abstractions, unused exports, and dead/zombie code; align new helpers with repository guardrails (`tools/hooks/guard.mjs`) so live-impact detection stays accurate.
+- **Mandatory Proactive Self-Audit (Zero Repeated Interruptions)**: Before handing results back to the user, autonomously audit the full diff and run all relevant verification gates (`npm run typecheck`, `npm run test:checks`, `npx tsx tools/client-ops.ts check-impact`, diff quality/duplication scan, and runtime route checks when applicable). Catch and resolve redundant files, edge cases, and preventable mistakes yourself so the user never has to inspect manually or intervene repeatedly.
+
