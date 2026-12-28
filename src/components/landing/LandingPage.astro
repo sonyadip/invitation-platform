@@ -24,6 +24,12 @@ import clientPriadnyanaNila from "../../assets/clients/priadnyana-nila-deauville
 import clientPriadnyanaNilaHover from "../../assets/clients/priadnyana-nila-deauville-hover.webp";
 import clientTuAdeSuaryani from "../../assets/clients/tu-ade-suaryani-air.webp";
 import clientTuAdeSuaryaniHover from "../../assets/clients/tu-ade-suaryani-air-hover.webp";
+import partnerAsaPhoto from "../../assets/partners/asa-photo-bali.webp";
+import partnerCbl from "../../assets/partners/cbl-photovideography.webp";
+import partnerKarnama from "../../assets/partners/karnama-production.webp";
+import partnerRuangImage from "../../assets/partners/ruang-image-vsl.webp";
+import partnerSemara from "../../assets/partners/semara-story.webp";
+import partnerTerbit from "../../assets/partners/terbit-visual.webp";
 import GoogleAnalytics from "../common/GoogleAnalytics.astro";
 import { getPlatformSettings } from "../../services/platform-settings";
 import {
@@ -33,6 +39,7 @@ import {
   LANDING_FEATURES,
   LANDING_NAV_ITEMS,
   LANDING_PAGE_KEYWORDS,
+  LANDING_PARTNERS,
   LANDING_PROCESS_STEPS,
   buildHomeCatalog,
   buildHomeJsonLd,
@@ -150,6 +157,15 @@ const clientShowcaseBottom = [
     parallax: "145"
   }
 ];
+
+const partnerAvatarMap: Record<string, string> = {
+  "asa-photo-bali": partnerAsaPhoto.src,
+  "cbl-photovideography": partnerCbl.src,
+  "karnama-production": partnerKarnama.src,
+  "ruang-image-vsl": partnerRuangImage.src,
+  "semara-story": partnerSemara.src,
+  "terbit-visual": partnerTerbit.src
+};
 
 const pageTitle = siteSettings.meta_title || "Senadda - Undangan Digital Bali";
 const pageDescription =
@@ -604,6 +620,54 @@ const schemaData = buildHomeJsonLd({
         </section>
 
         <section
+          class="partners-section section-observe"
+          id="partners"
+          aria-labelledby="partners-heading"
+          data-section
+        >
+          <div class="partners-container">
+            <div class="section-heading-centered section-heading-centered--dark section-heading-centered--partners reveal-blur">
+              <h2 id="partners-heading">Partner Kami.</h2>
+            </div>
+
+            <ul class="partners-grid" role="list">
+              {
+                LANDING_PARTNERS.map((partner, index) => (
+                  <li class="partners-grid__item reveal-blur" style={`--delay: ${Math.min(index * 70, 350)}ms`}>
+                    <a
+                      href={partner.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="partner-card"
+                      aria-label={`Kunjungi Instagram ${partner.name}`}
+                    >
+                      <span class="partner-card__avatar">
+                        <img
+                          src={partnerAvatarMap[partner.key]}
+                          alt={`Logo ${partner.name}`}
+                          width={150}
+                          height={150}
+                          loading="lazy"
+                          decoding="async"
+                          draggable="false"
+                        />
+                      </span>
+                      <span class="partner-card__label">
+                        <strong class="partner-card__name">{partner.name}</strong>
+                        <svg class="partner-card__arrow" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M7 17 17 7"></path>
+                          <path d="M8 7h9v9"></path>
+                        </svg>
+                      </span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </section>
+
+        <section
           class="process-section section-observe"
           id="process"
           data-section
@@ -898,6 +962,7 @@ const schemaData = buildHomeJsonLd({
         <div class="start-footer__links">
           <a href="#templates">Koleksi</a>
           <a href="#clients">Karya</a>
+          <a href="#partners">Partner</a>
           <a href="#process">Alur</a>
           <a href="#dashboard">Dashboard</a>
           <a href="#features">Fitur</a>

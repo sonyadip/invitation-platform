@@ -49,6 +49,12 @@ export interface ProcessStep {
   desc: string;
 }
 
+export interface PartnerItem {
+  key: string;
+  name: string;
+  instagramUrl: string;
+}
+
 export interface DashboardTab {
   key: string;
   label: string;
@@ -228,6 +234,39 @@ export const LANDING_PROCESS_STEPS: readonly ProcessStep[] = [
     delay: '300ms',
     title: 'Undangan Siap Disebarkan',
     desc: 'Tautan undangan aktif dan siap Anda bagikan langsung ke keluarga serta para tamu.'
+  }
+];
+
+export const LANDING_PARTNERS: readonly PartnerItem[] = [
+  {
+    key: 'asa-photo-bali',
+    name: 'Asa Photo Bali',
+    instagramUrl: 'https://www.instagram.com/asaphotobali/'
+  },
+  {
+    key: 'cbl-photovideography',
+    name: 'CBL Photovideography',
+    instagramUrl: 'https://www.instagram.com/cbl_photovideography/'
+  },
+  {
+    key: 'karnama-production',
+    name: 'Karnama Production',
+    instagramUrl: 'https://www.instagram.com/karnamaproduction/'
+  },
+  {
+    key: 'ruang-image-vsl',
+    name: 'Ruang Image VSL',
+    instagramUrl: 'https://www.instagram.com/ruangimage.vsl/'
+  },
+  {
+    key: 'semara-story',
+    name: 'Semara Story',
+    instagramUrl: 'https://www.instagram.com/semara.story/'
+  },
+  {
+    key: 'terbit-visual',
+    name: 'Terbit Visual',
+    instagramUrl: 'https://www.instagram.com/terbitvisual/'
   }
 ];
 
