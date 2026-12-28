@@ -47,10 +47,11 @@ function initMobileMenu() {
     const labelClearance =
       labelEl && !menuToggle.classList.contains('is-scrolled') ? labelEl.offsetHeight + 6 : 0;
 
-    const topPos =
+    let topPos =
       rect.bottom + 16 + menuHeight > window.innerHeight
         ? rect.top - menuHeight - 10 - labelClearance
         : rect.bottom + 10;
+    topPos = Math.max(16, Math.min(topPos, window.innerHeight - menuHeight - 16));
 
     let leftPos = rect.right - menuWidth;
     leftPos = Math.max(16, Math.min(leftPos, window.innerWidth - menuWidth - 16));

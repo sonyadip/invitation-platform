@@ -285,7 +285,7 @@ const schemaData = buildHomeJsonLd({
           </div>
         </nav>
 
-        <div class="nav-links" aria-label="Menu desktop">
+        <div class="nav-links" id="primary-nav" aria-label="Menu navigasi">
           {
             LANDING_NAV_ITEMS.map(([label, href], index) => (
               <a class="motion-down" style={`--i: ${index + 1}`} href={href}>
@@ -295,7 +295,7 @@ const schemaData = buildHomeJsonLd({
           }
         </div>
 
-        <button type="button" class="menu-toggle motion-down" style="--i: 5" id="menu-toggle" aria-label="Menu" aria-expanded="false">
+        <button type="button" class="menu-toggle motion-down" style="--i: 5" id="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="primary-nav">
           <span class="menu-toggle__label" aria-hidden="true">MENU</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M4 6h16M4 12h16M4 18h16"></path>
@@ -960,14 +960,11 @@ const schemaData = buildHomeJsonLd({
       </a>
       <footer class="start-footer">
         <div class="start-footer__links">
-          <a href="#templates">Koleksi</a>
-          <a href="#clients">Karya</a>
-          <a href="#partners">Partner</a>
-          <a href="#process">Alur</a>
-          <a href="#dashboard">Dashboard</a>
-          <a href="#features">Fitur</a>
-          <a href="#faq">FAQ</a>
-          <a href="/login">Login</a>
+          {
+            LANDING_NAV_ITEMS.map(([label, href]) => (
+              <a href={href}>{label}</a>
+            ))
+          }
         </div>
         <div class="start-footer__socials" aria-label="Media sosial Senadda">
           <a

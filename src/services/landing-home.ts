@@ -111,6 +111,8 @@ const BACKGROUND_VIDEO_VARIANT_KEYS = new Set([
 
 export const LANDING_NAV_ITEMS: ReadonlyArray<readonly [string, string]> = [
   ['Koleksi', '#templates'],
+  ['Karya', '#clients'],
+  ['Partner', '#partners'],
   ['Alur', '#process'],
   ['Dashboard', '#dashboard'],
   ['Fitur', '#features'],
