@@ -185,6 +185,8 @@ export function isLocalHost(hostname?: string | null): boolean {
     h === '127.0.0.1' ||
     h === '0.0.0.0' ||
     h === '::1' ||
+    // Local tunnel subdomain ends with .id rather than .local, so match it explicitly.
+    h === 'local.senadda.id' ||
     h.endsWith('.test') ||
     h.endsWith('.local') ||
     h.endsWith('.internal') ||
