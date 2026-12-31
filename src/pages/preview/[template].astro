@@ -46,6 +46,9 @@ const isMetatahV2 = templateKey === 'lumiere-metatah-v2' || isMetatahTanpaFoto;
 const isMetatahFamily = templateKey === 'lumiere-metatah' || isMetatahV2;
 const actualTemplateKey = isMetatahTanpaFoto ? 'lumiere-metatah-v2' : templateKey;
 
+const ADS_PREVIEW_KEYS = new Set(['serenade', 'atelier']);
+const PREVIEW_MUSIC_URL = 'https://media.senadda.id/audio/banda-neira-sampai-jadi-debu.mp3';
+
 const CLIENT_PREVIEW_MAP: Record<string, string> = {
   deauville: 'andi-ayu',
   editorial: 'yudis-ami',
@@ -54,6 +57,7 @@ const CLIENT_PREVIEW_MAP: Record<string, string> = {
   allure: 'yudi-meita',
   nocturne: 'rah-agus-komala',
   serenade: 'yudha-ninda',
+  atelier: 'gio-tria',
   memoire: 'rah-agus-komala',
   burgundy: 'rah-agus-komala',
   velvet: 'yudi-meita'
@@ -81,7 +85,7 @@ const defaultData: FullInvitationData = {
           { year: '2019', title: 'Pertama Bertemu', description: 'Sebuah pertemuan sederhana yang menjadi awal cerita kami.' },
           { year: '2026', title: 'Hari Bahagia', description: 'Kami mengundang keluarga dan sahabat untuk merayakan momen ini.' }
         ],
-    music_url: 'https://media.senadda.id/audio/banda-neira-sampai-jadi-debu.mp3',
+    music_url: PREVIEW_MUSIC_URL,
     template: actualTemplateKey,
     status: 'published',
     deleted_at: null,
@@ -140,14 +144,18 @@ const defaultData: FullInvitationData = {
       assets: {
         coverImage: templateKey === 'serenade'
           ? 'https://media.senadda.id/yudha-ninda/hero/cover.webp'
-          : ['memoire', 'burgundy'].includes(templateKey)
-            ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS09888.webp'
-            : undefined,
+          : templateKey === 'atelier'
+            ? 'https://media.senadda.id/gio-tria/hero/cover-2.webp'
+            : ['memoire', 'burgundy'].includes(templateKey)
+              ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS09888.webp'
+              : undefined,
         eventImage: templateKey === 'serenade'
           ? 'https://media.senadda.id/yudha-ninda/event/event.webp'
-          : ['memoire', 'burgundy'].includes(templateKey)
-            ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS00134.webp'
-            : undefined,
+          : templateKey === 'atelier'
+            ? 'https://media.senadda.id/gio-tria/event/event.webp'
+            : ['memoire', 'burgundy'].includes(templateKey)
+              ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS00134.webp'
+              : undefined,
         heroVideo: isBgVideoMode && BG_VIDEO_PREVIEW_KEYS.includes(templateKey) ? COMMON_ASSETS.PREVIEW_VIDEO : undefined,
         videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'
       },
@@ -176,17 +184,35 @@ const defaultData: FullInvitationData = {
     {
       id: 'event-1',
       wedding_id: `preview-${templateKey}`,
-      event_name: templateKey === 'burgundy' ? 'Wedding Reception' : (templateKey === 'serenade' ? 'Pawiwahan' : 'Akad Nikah'),
+      event_name: templateKey === 'burgundy'
+        ? 'Wedding Reception'
+        : templateKey === 'serenade'
+          ? 'Pawiwahan'
+          : templateKey === 'atelier'
+            ? 'Resepsi Pernikahan'
+            : 'Akad Nikah',
       event_date: weddingDate,
-      start_time: templateKey === 'burgundy' ? '15:00' : (templateKey === 'serenade' ? '10:00' : '09:00'),
-      end_time: templateKey === 'burgundy' ? '' : (templateKey === 'serenade' ? '14:00' : '11:00'),
+      start_time: templateKey === 'burgundy'
+        ? '15:00'
+        : templateKey === 'serenade'
+          ? '10:00'
+          : templateKey === 'atelier'
+            ? '18.00'
+            : '09:00',
+      end_time: templateKey === 'burgundy'
+        ? ''
+        : templateKey === 'serenade'
+          ? '14:00'
+          : templateKey === 'atelier'
+            ? '22.30 WITA'
+            : '11:00',
       venue_name: 'The Royal Garden',
       venue_address: 'Jl. Pantai Indah No. 8, Bali',
       maps_url: 'https://maps.google.com',
       sort_order: 1,
       created_at: now
     },
-    ...(['blush', 'deauville', 'serenade', 'burgundy'].includes(templateKey)
+    ...(['blush', 'deauville', 'serenade', 'atelier', 'burgundy'].includes(templateKey)
       ? []
       : [
           {
@@ -258,7 +284,6 @@ const defaultData: FullInvitationData = {
 };
 
 if (isMetatahFamily) {
-  defaultData.wedding.music_url = COMMON_ASSETS.METATAH_MUSIC;
   defaultData.wedding.groom_name = 'Rama';
   defaultData.wedding.bride_name = 'Ayu';
   defaultData.wedding.groom_full_name = 'I Made Rama Pratama';
@@ -418,9 +443,22 @@ const clientSlug = CLIENT_PREVIEW_MAP[templateKey];
 if (clientSlug) {
   try {
     const clientData = await getInvitationByDomainOrSlug(clientSlug, false);
-    if (clientData && templateKey === 'serenade') {
+    if (clientData && ADS_PREVIEW_KEYS.has(templateKey)) {
       const adsData = sanitizeInvitationForAds(clientData);
       const previewId = `preview-${templateKey}`;
+      const adsAssets = adsData.settings.theme_config.assets || {};
+      const existingBgSlides = Array.isArray(adsAssets.bgSliderImages) && adsAssets.bgSliderImages.length > 0
+        ? adsAssets.bgSliderImages
+        : Array.isArray(adsAssets.sliderImages) && adsAssets.sliderImages.length > 0
+          ? adsAssets.sliderImages
+          : null;
+      const fallbackNonCoverSlides = [
+        adsAssets.groomImage,
+        adsAssets.brideImage,
+        adsAssets.eventImage,
+        adsAssets.countdownImage,
+        adsAssets.closingImage
+      ].filter((url): url is string => typeof url === 'string' && url.trim() !== '');
 
       data = {
         ...adsData,
@@ -429,6 +467,7 @@ if (clientSlug) {
           id: previewId,
           slug: previewId,
           wedding_date: weddingDate,
+          music_url: PREVIEW_MUSIC_URL,
           template: templateKey
         },
         settings: {
@@ -438,14 +477,18 @@ if (clientSlug) {
           sections: {
             ...adsData.settings.sections,
             heroVideoEnabled: isBgVideoMode,
-            video: isBgVideoMode,
+            video: templateKey === 'atelier'
+              ? Boolean(adsData.settings.sections?.video && isBgVideoMode)
+              : isBgVideoMode,
             hideGuestWithoutTo: false
           },
           theme_config: {
             ...adsData.settings.theme_config,
             assets: {
-              ...adsData.settings.theme_config.assets,
-              heroVideo: isBgVideoMode ? COMMON_ASSETS.PREVIEW_VIDEO : undefined
+              ...adsAssets,
+              rsvpImage: adsAssets.rsvpImage || adsAssets.closingImage,
+              bgSliderImages: existingBgSlides || (fallbackNonCoverSlides.length > 0 ? fallbackNonCoverSlides : undefined),
+              heroVideo: isBgVideoMode ? (adsAssets.heroVideo || COMMON_ASSETS.PREVIEW_VIDEO) : undefined
             }
           }
         },
@@ -770,6 +813,29 @@ if (!Astro.url.searchParams.get('client')) {
     }
   };
 }
+
+data = {
+  ...data,
+  wedding: {
+    ...data.wedding,
+    music_url: PREVIEW_MUSIC_URL
+  },
+  settings: {
+    ...data.settings,
+    music_enabled: true,
+    sections: {
+      ...(data.settings.sections || {}),
+      music: true
+    },
+    theme_config: {
+      ...data.settings.theme_config,
+      assets: {
+        ...(data.settings.theme_config?.assets || {}),
+        musicUrl: undefined
+      }
+    }
+  }
+};
 
 const loadedTemplate = await loadTemplate(actualTemplateKey);
 const ActiveTemplate = loadedTemplate.component as any;

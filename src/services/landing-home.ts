@@ -360,7 +360,7 @@ export const PUBLIC_CLIENT_ADS_SLUGS: ReadonlySet<string> = new Set([
   'krisna-setiani',
   'yudha-ninda',
   'priadnyana-nila',
-  'muspa-kristina',
+  'gio-tria',
   'tu-ade-suaryani'
 ]);
 
