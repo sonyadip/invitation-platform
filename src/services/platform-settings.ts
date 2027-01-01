@@ -82,7 +82,7 @@ const defaults: PlatformSettings = {
   home_templates_heading: 'Pilih Tema.',
   home_booking_eyebrow: 'Langkah Selanjutnya',
   home_booking_heading: 'Siap merancang undangan digital?',
-  home_booking_description: 'Konsultasi gratis lewat WhatsApp kalau masih bingung mulai dari mana, memilih tema, atau ingin tanya hal lainnya.',
+  home_booking_description: 'Konsultasi gratis lewat WhatsApp kalau ingin tanya hal lainnya.',
   home_booking_cta: 'Chat lewat WhatsApp',
   home_hero_seal_text: 'SENADDA • DIGITAL STUDIO BALI • UNDANGAN •',
   home_stat_number: '13+',

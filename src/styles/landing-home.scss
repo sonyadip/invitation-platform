@@ -1388,7 +1388,6 @@ h1 {
     min-height: 0;
     overflow: hidden;
     border-radius: 5px;
-    background: var(--soft-parchment);
     transition: box-shadow 0.35s ease, transform 0.35s ease;
     will-change: transform;
     user-select: none;
@@ -2474,7 +2473,7 @@ h1 {
   z-index: 1;
   background-color: var(--sec-bg-section);
   color: var(--white);
-  padding: clamp(56px, 5.5vw, 80px) 48px clamp(24px, 2.2vw, 32px);
+  padding: clamp(76px, 7.5vw, 116px) 48px clamp(24px, 2.2vw, 32px);
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
 
@@ -2515,7 +2514,7 @@ h1 {
   }
 
   &__desc {
-    margin: clamp(12px, 1.1vw, 16px) 0 clamp(20px, 1.8vw, 26px);
+    margin: clamp(20px, 2vw, 28px) 0 clamp(22px, 2vw, 28px);
     max-width: 560px;
     font-family: var(--font-body);
     font-size: clamp(13px, 0.98vw, 14px);
@@ -3701,7 +3700,7 @@ h1 {
   .faq-section,
   .clients-section {
     gap: 24px;
-    padding: 58px 16px 16px;
+    padding: 58px 16px 64px;
   }
 
   .clients-section {
@@ -3946,10 +3945,10 @@ h1 {
   }
 
   .start {
-    padding: 52px 16px 24px;
+    padding: 58px 16px 24px;
 
     &__intro {
-      margin-bottom: 46px;
+      margin-bottom: 32px;
     }
 
     &__title {
@@ -3960,7 +3959,7 @@ h1 {
     }
 
     &__desc {
-      margin: 10px 0 20px;
+      margin: 18px 0 22px;
       max-width: 34ch;
       font-size: 13px;
       line-height: 1.55;
@@ -3977,11 +3976,13 @@ h1 {
     }
 
     &__row {
-      gap: 18px;
-      padding-top: 0;
+      gap: 28px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
     }
 
     &__socials {
+      order: 2;
       gap: 10px;
     }
 
@@ -3991,19 +3992,27 @@ h1 {
     }
 
     &__nav {
-      gap: 8px 18px;
+      order: 1;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(var(--start-nav-rows, 4), auto);
+      grid-auto-flow: column;
+      justify-items: start;
+      align-items: start;
+      gap: 10px 24px;
     }
 
     &__nav-link {
-      padding: 2px 0;
-      font-size: 11px;
+      padding: 4px 0;
+      font-size: 13px;
       font-weight: 400;
-      letter-spacing: 0.07em;
-      color: rgba(255, 255, 255, 0.78);
+      letter-spacing: 0.03em;
+      color: rgba(255, 255, 255, 0.82);
     }
 
     &__bottom {
-      margin-top: 22px;
+      margin-top: 24px;
       padding-top: 18px;
       justify-content: space-between;
       gap: 6px 12px;
@@ -4107,7 +4116,7 @@ h1 {
   }
 
   .start__nav {
-    gap: 6px 14px;
+    gap: 8px 16px;
   }
 
   .template-toolbar {

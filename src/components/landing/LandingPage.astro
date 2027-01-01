@@ -1016,7 +1016,7 @@ const schemaData = buildHomeJsonLd({
             {siteSettings.home_booking_heading || "Siap merancang undangan digital?"}
           </h2>
           <p class="start__desc">
-            {siteSettings.home_booking_description || "Konsultasi gratis lewat WhatsApp kalau masih bingung mulai dari mana, memilih tema, atau ingin tanya hal lainnya."}
+            {siteSettings.home_booking_description || "Konsultasi gratis lewat WhatsApp kalau ingin tanya hal lainnya."}
           </p>
           <a
             href={defaultBookingUrl}
@@ -1119,7 +1119,11 @@ const schemaData = buildHomeJsonLd({
               )}
             </div>
 
-          <nav class="start__nav" aria-label="Menu navigasi footer">
+          <nav
+            class="start__nav"
+            aria-label="Menu navigasi footer"
+            style={`--start-nav-rows: ${Math.ceil(LANDING_NAV_ITEMS.length / 2)}`}
+          >
             {LANDING_NAV_ITEMS.map(([label, href]) => (
               <a href={href} class="start__nav-link">
                 <span>{label}</span>
