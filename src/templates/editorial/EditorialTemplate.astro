@@ -28,7 +28,8 @@ import {
   decodeHtmlEntities,
   shouldShowCoverGuestName,
   resolveEffectiveHeroVideo,
-  resolveBgSliderImages
+  resolveBgSliderImages,
+  formatStoryHeading
 } from '../../utils/template-helpers';
 import CountdownTimer from '../../components/common/CountdownTimer.astro';
 import GiftGrid from '../../components/common/GiftGrid.astro';
@@ -403,12 +404,12 @@ const activeGifts = gifts && gifts.length > 0
           <section class="story-section">
             <h3 class="story-section__title" data-animate>Our Story</h3>
             {(wedding.story && wedding.story.length > 0 ? wedding.story : [
-              { title: 'AWAL BERTEMU', description: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec suscipit vehicula maximus.' },
-              { title: 'MENJALIN HUBUNGAN', description: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec suscipit vehicula maximus.' },
-              { title: 'MENIKAH', description: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus.' }
+              { year: '2020', title: 'AWAL BERTEMU', description: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec suscipit vehicula maximus.' },
+              { year: '2023', title: 'MENJALIN HUBUNGAN', description: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec suscipit vehicula maximus.' },
+              { year: '2026', title: 'MENIKAH', description: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut elit tellus.' }
             ]).map((story) => (
               <article class="story-section__item" data-animate>
-                <h4 class="story-section__item-title">{story.title}</h4>
+                <h4 class="story-section__item-title">{formatStoryHeading(story)}</h4>
                 <p class="story-section__text">{story.description}</p>
               </article>
             ))}

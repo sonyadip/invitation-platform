@@ -49,6 +49,46 @@ const actualTemplateKey = isMetatahTanpaFoto ? 'lumiere-metatah-v2' : templateKe
 const ADS_PREVIEW_KEYS = new Set(['serenade', 'atelier']);
 const PREVIEW_MUSIC_URL = 'https://media.senadda.id/audio/banda-neira-sampai-jadi-debu.mp3';
 
+const FULL_PREVIEW_SECTIONS = {
+  hero: true,
+  countdown: true,
+  coupleInfo: true,
+  eventDetails: true,
+  story: true,
+  gallery: true,
+  rsvp: true,
+  wishes: true,
+  gift: true,
+  music: true,
+  video: true,
+  share: true,
+  livestream: false,
+  introAnimation: true,
+  hideGuestWithoutTo: false
+} as const;
+
+const FULL_PREVIEW_SETTINGS_FLAGS = {
+  rsvp_enabled: true,
+  music_enabled: true,
+  countdown_enabled: true,
+  gallery_enabled: true,
+  wishes_enabled: true,
+  gift_enabled: true,
+  share_enabled: true,
+  maintenance_mode: false,
+  password_protection_enabled: false
+} as const;
+
+function normalizeStoryItems<T extends { year?: string; title?: string; description?: string }>(
+  story: T[] | null | undefined,
+  fallback: T[]
+): T[] {
+  const valid = Array.isArray(story)
+    ? story.filter((item) => item && (item.title?.trim() || item.description?.trim() || item.year?.trim()))
+    : [];
+  return valid.length > 0 ? valid : fallback;
+}
+
 const CLIENT_PREVIEW_MAP: Record<string, string> = {
   deauville: 'andi-ayu',
   editorial: 'yudis-ami',
@@ -82,8 +122,9 @@ const defaultData: FullInvitationData = {
           { year: '2026', title: 'Our Forever', description: 'With grateful hearts, we invite our dearest family and friends to celebrate our vows.' }
         ]
       : [
-          { year: '2019', title: 'Pertama Bertemu', description: 'Sebuah pertemuan sederhana yang menjadi awal cerita kami.' },
-          { year: '2026', title: 'Hari Bahagia', description: 'Kami mengundang keluarga dan sahabat untuk merayakan momen ini.' }
+          { year: '2020', title: 'Pertama Bertemu', description: 'Semua berawal dari pertemuan sederhana yang tak pernah direncanakan. Dari sapaan singkat yang terasa biasa, perlahan tumbuh rasa nyaman yang sulit dijelaskan.' },
+          { year: '2023', title: 'Menjalin Hubungan', description: 'Hari demi hari, kami belajar mengenal satu sama lain, tentang mimpi, kebiasaan kecil, dan cara kami saling melengkapi.' },
+          { year: '2026', title: 'Hari Pernikahan', description: 'Kini, perjalanan itu membawa kami pada langkah baru yang lebih berarti. Dengan hati yang penuh syukur, kami siap menapaki babak berikutnya.' }
         ],
     music_url: PREVIEW_MUSIC_URL,
     template: actualTemplateKey,
@@ -110,23 +151,9 @@ const defaultData: FullInvitationData = {
     password_protection_enabled: false,
     access_password: null,
     sections: {
-      hero: true,
-      countdown: true,
-      coupleInfo: true,
-      eventDetails: true,
-      story: true,
-      gallery: true,
-      rsvp: true,
-      wishes: true,
-      gift: true,
-      music: true,
-      video: true,
+      ...FULL_PREVIEW_SECTIONS,
       heroVideoEnabled: isBgVideoMode,
-      coverSlideshowEnabled: isCoverSlideshowMode,
-      share: true,
-      livestream: false,
-      introAnimation: true,
-      hideGuestWithoutTo: false
+      coverSlideshowEnabled: isCoverSlideshowMode
     },
     theme_config: {
       theme: {
@@ -157,7 +184,7 @@ const defaultData: FullInvitationData = {
               ? 'https://media.senadda.id/rah-agus-komala/gallery/DMS00134.webp'
               : undefined,
         heroVideo: isBgVideoMode && BG_VIDEO_PREVIEW_KEYS.includes(templateKey) ? COMMON_ASSETS.PREVIEW_VIDEO : undefined,
-        videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.webm'
+        videoUrl: COMMON_ASSETS.PREVIEW_VIDEO
       },
       content: {
         groomFatherName: 'Bapak Mempelai',
@@ -424,6 +451,10 @@ if (isMetatahFamily) {
     defaultData.settings.gallery_enabled = false;
     defaultData.gallery = [];
   } else {
+    defaultData.settings.sections = {
+      ...defaultData.settings.sections,
+      media: isMetatahV2
+    };
     defaultData.gallery = [
       { id: '1', wedding_id: `preview-${templateKey}`, image_url: metatahPreviewBg.src, sort_order: 1, created_at: now },
       { id: '2', wedding_id: `preview-${templateKey}`, image_url: sidebarPreviewBg.src, sort_order: 2, created_at: now },
@@ -459,6 +490,31 @@ if (clientSlug) {
         adsAssets.countdownImage,
         adsAssets.closingImage
       ].filter((url): url is string => typeof url === 'string' && url.trim() !== '');
+      const stripAtelierIntroClosingCustomCss = (css?: string | null) =>
+        typeof css === 'string'
+          ? css
+              .replace(/body\.template-atelier\s+\.intro-section__(?:quote|source|bottom)\s*\{[^}]*\}\s*/g, '')
+              .replace(/body\.template-atelier\s+\.closing-row__message\s*\{[^}]*\}\s*/g, '')
+              .trim() || undefined
+          : undefined;
+      const previewContent = (() => {
+        const raw = adsData.settings.theme_config.content || {};
+        if (templateKey !== 'atelier') return raw;
+        const {
+          verse: _verse,
+          verseSource: _verseSource,
+          quoteText: _quoteText,
+          quoteSource: _quoteSource,
+          openingVerse: _openingVerse,
+          openingVerseSource: _openingVerseSource,
+          closingMessage: _closingMessage,
+          thankYouMessage: _thankYouMessage,
+          thankYouTitle: _thankYouTitle,
+          closingTitle: _closingTitle,
+          ...restContent
+        } = raw;
+        return restContent;
+      })();
 
       data = {
         ...adsData,
@@ -467,28 +523,34 @@ if (clientSlug) {
           id: previewId,
           slug: previewId,
           wedding_date: weddingDate,
+          story: normalizeStoryItems(adsData.wedding.story, defaultData.wedding.story),
           music_url: PREVIEW_MUSIC_URL,
           template: templateKey
         },
         settings: {
           ...adsData.settings,
+          ...FULL_PREVIEW_SETTINGS_FLAGS,
           id: `settings-${templateKey}`,
           wedding_id: previewId,
           sections: {
+            ...defaultData.settings.sections,
             ...adsData.settings.sections,
+            ...FULL_PREVIEW_SECTIONS,
             heroVideoEnabled: isBgVideoMode,
-            video: templateKey === 'atelier'
-              ? Boolean(adsData.settings.sections?.video && isBgVideoMode)
-              : isBgVideoMode,
-            hideGuestWithoutTo: false
+            coverSlideshowEnabled: adsData.settings.sections?.coverSlideshowEnabled ?? isCoverSlideshowMode
           },
           theme_config: {
             ...adsData.settings.theme_config,
+            customCss: templateKey === 'atelier'
+              ? stripAtelierIntroClosingCustomCss(adsData.settings.theme_config?.customCss)
+              : adsData.settings.theme_config?.customCss,
+            content: previewContent,
             assets: {
               ...adsAssets,
               rsvpImage: adsAssets.rsvpImage || adsAssets.closingImage,
               bgSliderImages: existingBgSlides || (fallbackNonCoverSlides.length > 0 ? fallbackNonCoverSlides : undefined),
-              heroVideo: isBgVideoMode ? (adsAssets.heroVideo || COMMON_ASSETS.PREVIEW_VIDEO) : undefined
+              heroVideo: isBgVideoMode ? (adsAssets.heroVideo || COMMON_ASSETS.PREVIEW_VIDEO) : undefined,
+              videoUrl: adsAssets.videoUrl || adsAssets.heroVideo || defaultData.settings.theme_config.assets.videoUrl
             }
           }
         },
@@ -525,9 +587,7 @@ if (clientSlug) {
         maps_url: defaultData.wedding.maps_url,
         story: templateKey === 'burgundy'
           ? defaultData.wedding.story
-          : ((clientData.wedding.story && clientData.wedding.story.length > 0)
-              ? clientData.wedding.story
-              : defaultData.wedding.story),
+          : normalizeStoryItems(clientData.wedding.story, defaultData.wedding.story),
         music_url: defaultData.wedding.music_url,
         template: templateKey,
         status: 'published' as const
@@ -568,29 +628,14 @@ if (clientSlug) {
       const settings = {
         ...defaultData.settings,
         ...clientData.settings,
+        ...FULL_PREVIEW_SETTINGS_FLAGS,
         id: `settings-${templateKey}`,
         wedding_id: `preview-${templateKey}`,
-        maintenance_mode: false,
-        password_protection_enabled: false,
         sections: {
           ...defaultData.settings.sections,
           ...(clientData.settings.sections || {}),
-          hero: true,
-          countdown: true,
-          coupleInfo: true,
-          eventDetails: true,
-          story: true,
-          gallery: true,
-          rsvp: true,
-          wishes: true,
-          gift: true,
-          music: true,
-          video: true,
-          heroVideoEnabled: isBgVideoMode,
-          share: true,
-          livestream: false,
-          introAnimation: true,
-          hideGuestWithoutTo: false
+          ...FULL_PREVIEW_SECTIONS,
+          heroVideoEnabled: isBgVideoMode
         },
         theme_config: {
           ...defaultData.settings.theme_config,

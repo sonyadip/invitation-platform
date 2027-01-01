@@ -23,7 +23,8 @@ import {
   shouldShowCoverGuestName,
   resolveEffectiveHeroVideo,
   resolveBgSliderImages,
-  resolveCoverSliderImages
+  resolveCoverSliderImages,
+  formatStoryHeading
 } from '../../utils/template-helpers';
 
 import coverPhoto    from './assets/cover-photo.webp';
@@ -544,7 +545,7 @@ const activeStory = wedding.story && wedding.story.length > 0
             <h2 class="story-section__title" data-animate style="--animate-delay: 100ms;">Journey of Love</h2>
             {activeStory.map((item, idx) => (
               <article class="story-section__item" data-animate style={`--animate-delay: ${220 + idx * 120}ms;`}>
-                <h3 class="story-section__item-title">{item.title}</h3>
+                <h3 class="story-section__item-title">{formatStoryHeading(item)}</h3>
                 <p class="story-section__text">{item.description}</p>
               </article>
             ))}

@@ -76,6 +76,20 @@ export const buildCoupleLines = (
   return lines;
 };
 
+/**
+ * Formats a story chapter heading by appending its year/period when not already present in the title.
+ */
+export const formatStoryHeading = (
+  item?: { year?: string | null; title?: string | null } | null
+): string => {
+  const title = String(item?.title || '').trim();
+  const year = String(item?.year || '').trim();
+  if (!title) return year;
+  if (!year) return title;
+  if (title.toLowerCase().includes(year.toLowerCase())) return title;
+  return `${title}, ${year}`;
+};
+
 export const formatDate = (iso: string): string => new Date(iso).toLocaleDateString('id-ID', {
   weekday: 'long',
   year: 'numeric',
