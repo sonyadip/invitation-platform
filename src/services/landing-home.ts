@@ -23,6 +23,8 @@ export interface TemplateCard {
   price: string;
   promoPrice: string | null;
   image: string;
+  sortPrice: number;
+  popularityScore: number;
   hasVariants?: boolean;
   variantsGroupLabel?: string;
   variants?: TemplateVariant[] | null;
@@ -66,7 +68,9 @@ export interface DashboardTab {
   alt: string;
 }
 
-const DEFAULT_TEMPLATE_ENTRIES: Array<Omit<TemplateCard, 'image' | 'hasVariants' | 'variants'>> = [
+const DEFAULT_TEMPLATE_ENTRIES: Array<
+  Pick<TemplateCard, 'key' | 'name' | 'category' | 'price' | 'promoPrice'>
+> = [
   { key: 'memoire', name: 'Memoire', category: 'pernikahan', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
   { key: 'lumiere', name: 'Lumiere', category: 'pernikahan', price: 'Rp 450.000', promoPrice: 'Rp 300.000' },
   { key: 'lumiere-metatah', name: 'Lumiere', category: 'metatah', price: 'Rp 300.000', promoPrice: 'Rp 200.000' },
@@ -99,6 +103,20 @@ const TIERED_TEMPLATE_PRICING: Record<
 };
 
 const REQUIRED_CARD_KEYS = ['terre', 'nocturne', 'serenade', 'allure', 'memoire'] as const;
+const TEMPLATE_POPULARITY_COUNTS: Record<string, number> = {
+  noir: 10,
+  lumiere: 5,
+  deauville: 5,
+  terre: 3,
+  memoire: 2,
+  nocturne: 2,
+  'lumiere-metatah-v2': 2,
+  atelier: 1,
+  serenade: 1,
+  allure: 1,
+  editorial: 1,
+  air: 1
+};
 const BACKGROUND_VIDEO_VARIANT_KEYS = new Set([
   'memoire',
   'lumiere',
@@ -489,6 +507,8 @@ function normalizeCatalogCard(
     price: effectivePrice,
     promoPrice: effectivePromoPrice,
     image: (typeof rawCard.image === 'string' && rawCard.image) || imageMap[key] || imageMap[normalizedKey] || fallbackImage,
+    sortPrice: parsePrice(effectivePromoPrice || effectivePrice),
+    popularityScore: TEMPLATE_POPULARITY_COUNTS[normalizedKey] ?? 0,
     hasVariants: Boolean(variants && variants.length > 0),
     variantsGroupLabel: isMetatahCard
       ? 'Pilihan varian foto'
@@ -516,39 +536,33 @@ function flashSalePrice(basePrice: string): string {
   return formatRupiah(tier);
 }
 
-function applyFlashSalePromo(card: TemplateCard): TemplateCard {
+function applyPromoTransform(card: TemplateCard, transform: (price: string) => string): TemplateCard {
   const basePrice = card.promoPrice || card.price;
+  const nextPromo = transform(basePrice);
   return {
     ...card,
     price: basePrice,
-    promoPrice: flashSalePrice(basePrice),
-    variants: card.variants
-      ? card.variants.map((variant) => {
-          const variantBasePrice = variant.promoPrice || variant.price;
-          return { ...variant, price: variantBasePrice, promoPrice: flashSalePrice(variantBasePrice) };
-        })
-      : null
-  };
-}
-
-function applyHalfPricePromo(card: TemplateCard): TemplateCard {
-  const basePrice = card.promoPrice || card.price;
-  const halfPromo = formatRupiah(Math.round(parsePrice(basePrice) / 2));
-  return {
-    ...card,
-    price: basePrice,
-    promoPrice: halfPromo,
+    promoPrice: nextPromo,
+    sortPrice: parsePrice(nextPromo),
     variants: card.variants
       ? card.variants.map((variant) => {
           const variantBasePrice = variant.promoPrice || variant.price;
           return {
             ...variant,
             price: variantBasePrice,
-            promoPrice: formatRupiah(Math.round(parsePrice(variantBasePrice) / 2))
+            promoPrice: transform(variantBasePrice)
           };
         })
       : null
   };
+}
+
+function applyFlashSalePromo(card: TemplateCard): TemplateCard {
+  return applyPromoTransform(card, flashSalePrice);
+}
+
+function applyHalfPricePromo(card: TemplateCard): TemplateCard {
+  return applyPromoTransform(card, (base) => formatRupiah(Math.round(parsePrice(base) / 2)));
 }
 
 /**
@@ -675,6 +689,7 @@ export function buildHomeJsonLd(params: {
             [
               'https://www.instagram.com/senadda.id',
               siteSettings.instagram_url,
+              siteSettings.threads_url,
               siteSettings.tiktok_url,
               siteSettings.facebook_url
             ].filter(Boolean)
@@ -693,6 +708,7 @@ export function buildHomeJsonLd(params: {
           'Undangan Digital Bali Senadda'
         ],
         url: pageUrl,
+        ...(siteSettings.google_maps_url ? { hasMap: siteSettings.google_maps_url } : {}),
         logo: 'https://senadda.id/logo.jpg',
         image: pageImage,
         description:

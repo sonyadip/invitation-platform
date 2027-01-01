@@ -24,6 +24,8 @@ export interface PlatformSettings {
   facebook_url: string;
   tiktok_url: string;
   youtube_url: string;
+  threads_url: string;
+  google_maps_url: string;
   home_heading_1: string;
   home_heading_2: string;
   home_heading_3: string;
@@ -33,6 +35,7 @@ export interface PlatformSettings {
   home_templates_heading: string;
   home_booking_eyebrow: string;
   home_booking_heading: string;
+  home_booking_description: string;
   home_booking_cta: string;
   home_hero_seal_text: string;
   home_stat_number: string;
@@ -68,6 +71,8 @@ const defaults: PlatformSettings = {
   facebook_url: 'https://www.facebook.com/share/1LrF4MW45J/',
   tiktok_url: 'https://www.tiktok.com/@senadda.id',
   youtube_url: '',
+  threads_url: 'https://www.threads.com/@senadda.id',
+  google_maps_url: 'https://maps.app.goo.gl/FW7H11YMQDid7T9T7',
   home_heading_1: 'Undangan',
   home_heading_2: 'Pernikahan',
   home_heading_3: 'Digital',
@@ -76,8 +81,9 @@ const defaults: PlatformSettings = {
   home_templates_eyebrow: 'Koleksi Desain',
   home_templates_heading: 'Pilih Tema.',
   home_booking_eyebrow: 'Langkah Selanjutnya',
-  home_booking_heading: 'Ceritakan undangan Anda.',
-  home_booking_cta: 'Hubungi via WhatsApp',
+  home_booking_heading: 'Siap merancang undangan digital?',
+  home_booking_description: 'Konsultasi gratis lewat WhatsApp kalau masih bingung mulai dari mana, memilih tema, atau ingin tanya hal lainnya.',
+  home_booking_cta: 'Chat lewat WhatsApp',
   home_hero_seal_text: 'SENADDA • DIGITAL STUDIO BALI • UNDANGAN •',
   home_stat_number: '13+',
   home_stat_label: 'Koleksi\nEksklusif',
@@ -191,6 +197,11 @@ export function normalizePlatformSettingsInput(
       ? normalizeWhatsAppUrl(trimmedWa, trimmedWa)
       : '';
   }
+  for (const field of ['threads_url', 'google_maps_url', 'home_booking_description'] as const) {
+    if (typeof normalized[field] === 'string') {
+      normalized[field] = normalized[field].trim();
+    }
+  }
   return normalized;
 }
 
@@ -220,12 +231,22 @@ export async function savePlatformSettings(
       .update(payload)
       .eq('id', existing.id);
     if (error) {
-      if (error.message?.includes('google_analytics_id') || error.message?.includes('google_tag_manager_id')) {
-        const fallback = { ...payload };
-        delete fallback.google_analytics_id;
-        delete fallback.google_tag_manager_id;
+      const legacyCols = ['google_analytics_id', 'google_tag_manager_id'] as const;
+      const footerCols = ['threads_url', 'google_maps_url', 'home_booking_description'] as const;
+      const missingFooter = footerCols.find((col) => error.message?.includes(col));
+      const missingLegacy = legacyCols.find((col) => error.message?.includes(col));
+
+      if (missingFooter || missingLegacy) {
+        const fallback: Record<string, unknown> = { ...payload };
+        const colsToStrip = missingFooter ? footerCols : legacyCols;
+        for (const col of colsToStrip) delete fallback[col];
         await supabaseAdmin.from(TABLE).update(fallback).eq('id', existing.id);
-        throw new Error('Kolom google_analytics_id belum dibuat di database Supabase. Silakan jalankan file SQL migration di db/migrations.');
+        invalidatePlatformSettingsCache();
+        throw new Error(
+          missingFooter
+            ? `Pengaturan utama tersimpan, tetapi kolom ${missingFooter} belum dibuat di Supabase. Jalankan migration db/migrations/20270101_footer_settings_fields.sql.`
+            : 'Kolom google_analytics_id belum dibuat di database Supabase. Silakan jalankan file SQL migration di db/migrations.'
+        );
       }
       throw new Error(`Failed to update platform settings: ${error.message}`);
     }

@@ -62,6 +62,19 @@ const getWaUrl = (templateName?: string, promoPrice?: string | null) =>
     : buildWhatsAppBookingUrl(siteSettings.whatsapp_url, templateName);
 const defaultBookingUrl = getWaUrl();
 
+const instagramUrl = siteSettings.instagram_url || "https://www.instagram.com/senadda.id";
+const threadsUrl = siteSettings.threads_url || "https://www.threads.com/@senadda.id";
+const tiktokUrl = siteSettings.tiktok_url || "https://www.tiktok.com/@senadda.id";
+const facebookUrl = siteSettings.facebook_url || "https://www.facebook.com/share/1LrF4MW45J/";
+const mapsUrl = siteSettings.google_maps_url || "https://maps.app.goo.gl/FW7H11YMQDid7T9T7";
+const youtubeUrl = (siteSettings.youtube_url || "").trim();
+
+const SORT_OPTIONS = [
+  { key: "price-desc", label: "Harga Tertinggi" },
+  { key: "price-asc", label: "Harga Terendah" },
+  { key: "best-seller", label: "Terlaris" }
+] as const;
+
 const headingWords = [
   siteSettings.home_heading_1 || "Undangan",
   siteSettings.home_heading_2 || "Pernikahan",
@@ -437,25 +450,73 @@ const schemaData = buildHomeJsonLd({
             </p>
           </div>
 
-          <div class="template-filter-bar reveal-blur" role="tablist" aria-label="Filter kategori tema">
-            <button
-              type="button"
-              class="template-filter-btn is-active"
-              role="tab"
-              aria-selected="true"
-              data-filter="pernikahan"
-            >
-              Pernikahan
-            </button>
-            <button
-              type="button"
-              class="template-filter-btn"
-              role="tab"
-              aria-selected="false"
-              data-filter="metatah"
-            >
-              Metatah
-            </button>
+          <div class="template-toolbar reveal-blur">
+            <div class="template-filter-bar" role="tablist" aria-label="Filter kategori tema">
+              <button
+                type="button"
+                class="template-filter-btn is-active"
+                role="tab"
+                aria-selected="true"
+                data-filter="pernikahan"
+              >
+                Pernikahan
+              </button>
+              <button
+                type="button"
+                class="template-filter-btn"
+                role="tab"
+                aria-selected="false"
+                data-filter="metatah"
+              >
+                Metatah
+              </button>
+            </div>
+
+            <div class="template-sort" id="template-sort">
+              <button
+                type="button"
+                class="template-sort__trigger"
+                id="template-sort-trigger"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-controls="template-sort-menu"
+                aria-label="Urutkan koleksi tema"
+              >
+                <svg class="template-sort__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 7h16"></path>
+                  <path d="M7 12h10"></path>
+                  <path d="M10 17h4"></path>
+                </svg>
+                <span class="template-sort__value" id="template-sort-value">Harga Tertinggi</span>
+                <svg class="template-sort__chevron" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+              </button>
+              <ul
+                class="template-sort__menu"
+                id="template-sort-menu"
+                role="listbox"
+                aria-labelledby="template-sort-trigger"
+                aria-hidden="true"
+              >
+                {SORT_OPTIONS.map((option, index) => (
+                  <li role="none">
+                    <button
+                      type="button"
+                      class={`template-sort__option${index === 0 ? " is-active" : ""}`}
+                      role="option"
+                      aria-selected={index === 0 ? "true" : "false"}
+                      data-sort={option.key}
+                    >
+                      <span>{option.label}</span>
+                      <svg class="template-sort__check" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5"></path>
+                      </svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
 
           <div class="template-grid-stage" id="template-grid-stage">
@@ -467,6 +528,9 @@ const schemaData = buildHomeJsonLd({
                     style={`--template-i: ${index}`}
                     data-category={template.category}
                     data-template-key={template.key}
+                    data-sort-default={index}
+                    data-sort-price={template.sortPrice}
+                    data-sort-popularity={template.popularityScore}
                   >
                     <div class="template-card__media">
                       <img
@@ -945,82 +1009,139 @@ const schemaData = buildHomeJsonLd({
       </div>
     </main>
 
-    <section class="start section-observe" id="booking" data-section>
-      <p>{siteSettings.home_booking_eyebrow || "Langkah Selanjutnya"}</p>
-      <h2>
-        {siteSettings.home_booking_heading || "Ceritakan undangan Anda."}
-      </h2>
-      <a
-        class="start__button"
-        href={defaultBookingUrl}
-        target="_blank"
-        rel="noreferrer"
-      >
-        {siteSettings.home_booking_cta || "Hubungi via WhatsApp"}
-      </a>
-      <footer class="start-footer">
-        <div class="start-footer__links">
-          {
-            LANDING_NAV_ITEMS.map(([label, href]) => (
-              <a href={href}>{label}</a>
-            ))
-          }
-        </div>
-        <div class="start-footer__socials" aria-label="Media sosial Senadda">
-          <a
-            href={siteSettings.instagram_url || "https://www.instagram.com/senadda.id"}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Instagram"
-            class="social-link"
-          >
-            <svg viewBox="1.5 1.5 21 21" fill="none" stroke="currentColor" stroke-width="1.6" style="--social-stroke: 1.6;" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="5"></rect>
-              <circle cx="12" cy="12" r="4"></circle>
-              <circle cx="17.5" cy="6.5" r="1"></circle>
-            </svg>
-          </a>
+    <footer class="start" id="booking" aria-label="Konsultasi dan Footer">
+      <div class="start__inner">
+        <div class="start__intro">
+          <h2 class="start__title">
+            {siteSettings.home_booking_heading || "Siap merancang undangan digital?"}
+          </h2>
+          <p class="start__desc">
+            {siteSettings.home_booking_description || "Konsultasi gratis lewat WhatsApp kalau masih bingung mulai dari mana, memilih tema, atau ingin tanya hal lainnya."}
+          </p>
           <a
             href={defaultBookingUrl}
             target="_blank"
-            rel="noopener noreferrer"
-            aria-label="WhatsApp"
-            class="social-link"
+            rel="noreferrer"
+            class="start__cta-btn"
+            aria-label={`${siteSettings.home_booking_cta || "Chat lewat WhatsApp"} - Konsultasi Pembuatan Undangan Digital`}
           >
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"></path>
             </svg>
-          </a>
-          <a
-            href={siteSettings.tiktok_url || "https://www.tiktok.com/@senadda.id"}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="TikTok"
-            class="social-link"
-          >
-            <svg viewBox="1.5 1.5 21 21" fill="none" stroke="currentColor" stroke-width="1.35" style="--social-stroke: 1.35;" aria-hidden="true">
-              <path d="M21 7.917v4.034a9.948 9.948 0 0 1-5-1.951v4.5a6.5 6.5 0 1 1-8-6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917z"></path>
-            </svg>
-          </a>
-          <a
-            href={siteSettings.facebook_url || "https://www.facebook.com/share/1LrF4MW45J/"}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Facebook"
-            class="social-link"
-          >
-            <svg viewBox="1.5 1.5 21 21" fill="none" stroke="currentColor" stroke-width="1.55" style="--social-stroke: 1.55;" aria-hidden="true">
-              <path d="M16.5 3H14a4.5 4.5 0 0 0-4.5 4.5v2.7H7v3.6h2.5V21h3.6v-7.2h2.7l.7-3.6h-3.4V7.5a.9.9 0 0 1 .9-.9h2.5z"></path>
-            </svg>
+            <span>{siteSettings.home_booking_cta || "Chat lewat WhatsApp"}</span>
           </a>
         </div>
-        <div class="start-footer__copy">
-          <span>&copy; {new Date().getFullYear()} Senadda</span>
-          <span class="start-footer__dot" aria-hidden="true">&bull;</span>
-          <span>Bali, Indonesia</span>
+
+        <div class="start__row">
+          <div class="start__socials" aria-label="Media sosial Senadda">
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                class="start__social-link"
+              >
+                <svg viewBox="1.5 1.5 21 21" fill="none" stroke="currentColor" stroke-width="1.6" style="--social-stroke: 1.6;" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <circle cx="17.5" cy="6.5" r="1"></circle>
+                </svg>
+              </a>
+              <a
+                href={threadsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Threads"
+                class="start__social-link"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" style="--social-stroke: 1.65;" aria-hidden="true">
+                  <path d="M19 7.5c-1.333 -3 -3.667 -4.5 -7 -4.5c-5 0 -8 2.5 -8 9s3.5 9 8 9s7 -3 7 -5s-1 -5 -7 -5c-2.5 0 -3 1.25 -3 2.5c0 1.5 1 2.5 2.5 2.5c2.5 0 3.5 -1.5 3.5 -5s-2 -4 -3 -4s-1.833 .333 -2.5 1"></path>
+                </svg>
+              </a>
+              <a
+                href={defaultBookingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                class="start__social-link"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"></path>
+                </svg>
+              </a>
+              <a
+                href={tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="TikTok"
+                class="start__social-link"
+              >
+                <svg viewBox="1.5 1.5 21 21" fill="none" stroke="currentColor" stroke-width="1.35" style="--social-stroke: 1.35;" aria-hidden="true">
+                  <path d="M21 7.917v4.034a9.948 9.948 0 0 1-5-1.951v4.5a6.5 6.5 0 1 1-8-6.326v4.326a2.5 2.5 0 1 0 4 2v-11.5h4.083a6.005 6.005 0 0 0 4.917 4.917z"></path>
+                </svg>
+              </a>
+              <a
+                href={facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                class="start__social-link"
+              >
+                <svg viewBox="1.5 1.5 21 21" fill="none" stroke="currentColor" stroke-width="1.55" style="--social-stroke: 1.55;" aria-hidden="true">
+                  <path d="M16.5 3H14a4.5 4.5 0 0 0-4.5 4.5v2.7H7v3.6h2.5V21h3.6v-7.2h2.7l.7-3.6h-3.4V7.5a.9.9 0 0 1 .9-.9h2.5z"></path>
+                </svg>
+              </a>
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Google Maps"
+                class="start__social-link"
+              >
+                <svg viewBox="1.5 1.5 21 21" fill="none" stroke="currentColor" stroke-width="1.6" style="--social-stroke: 1.6;" aria-hidden="true">
+                  <path d="M12 20.5s-6-5.2-6-9.5a6 6 0 1 1 12 0c0 4.3-6 9.5-6 9.5Z"></path>
+                  <circle cx="12" cy="10.5" r="2.2"></circle>
+                </svg>
+              </a>
+              {youtubeUrl && (
+                <a
+                  href={youtubeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
+                  class="start__social-link"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="--social-stroke: 1.6;" aria-hidden="true">
+                    <rect x="2.5" y="5" width="19" height="14" rx="4"></rect>
+                    <polygon points="10 9 16 12 10 15" fill="currentColor" stroke="none"></polygon>
+                  </svg>
+                </a>
+              )}
+            </div>
+
+          <nav class="start__nav" aria-label="Menu navigasi footer">
+            {LANDING_NAV_ITEMS.map(([label, href]) => (
+              <a href={href} class="start__nav-link">
+                <span>{label}</span>
+                <span class="start__nav-underline" aria-hidden="true"></span>
+              </a>
+            ))}
+          </nav>
         </div>
-      </footer>
-    </section>
+
+        <div class="start__bottom">
+          <p class="start__copyright">
+            &copy; {new Date().getFullYear()} | Bali, Indonesia
+          </p>
+          <p class="start__credit">
+            <span>Digital experience by</span>{" "}
+            <a href="https://sonypratama.vercel.app/" target="_blank" rel="noopener noreferrer">
+              Sony Pratama
+            </a>
+          </p>
+        </div>
+      </div>
+    </footer>
 
     {!isSpecialDeal && (
       <>

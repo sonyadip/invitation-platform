@@ -147,6 +147,11 @@ function initTemplateCatalog() {
   const templateGridStage = document.getElementById('template-grid-stage');
   const templateGrid = document.getElementById('template-grid');
   const filterBtns = document.querySelectorAll<HTMLButtonElement>('.template-filter-btn');
+  const sortRoot = document.getElementById('template-sort');
+  const sortTrigger = document.getElementById('template-sort-trigger') as HTMLButtonElement | null;
+  const sortMenu = document.getElementById('template-sort-menu');
+  const sortValueEl = document.getElementById('template-sort-value');
+  const sortOptions = document.querySelectorAll<HTMLButtonElement>('.template-sort__option');
   const templateCardEls = document.querySelectorAll<HTMLElement>('.template-grid .template-card');
   const emptyStateEl = document.getElementById('template-empty');
 
@@ -174,6 +179,10 @@ function initTemplateCatalog() {
   let activeFilter =
     document.querySelector<HTMLButtonElement>('.template-filter-btn.is-active')?.getAttribute('data-filter') ||
     'pernikahan';
+  let activeSort =
+    document.querySelector<HTMLButtonElement>('.template-sort__option.is-active')?.getAttribute('data-sort') ||
+    'price-desc';
+  let appliedDomSort = activeSort;
   let filterSwapTimer = 0;
   let filterCleanupTimer = 0;
   let activeFilterRunId = 0;
@@ -310,32 +319,75 @@ function initTemplateCatalog() {
     });
   }
 
-  const applyFilter = (filter: string, immediate = false) => {
+  const getSortedCards = (sortKey: string) => {
+    const sorted = [...cardList];
+    sorted.sort((a, b) => {
+      const defA = Number(a.getAttribute('data-sort-default') || 0);
+      const defB = Number(b.getAttribute('data-sort-default') || 0);
+      if (sortKey === 'price-asc') {
+        const priceA = Number(a.getAttribute('data-sort-price') || 0);
+        const priceB = Number(b.getAttribute('data-sort-price') || 0);
+        return priceA - priceB || defA - defB;
+      }
+      if (sortKey === 'best-seller') {
+        const popA = Number(a.getAttribute('data-sort-popularity') || 0);
+        const popB = Number(b.getAttribute('data-sort-popularity') || 0);
+        return popB - popA || defA - defB;
+      }
+      return defA - defB;
+    });
+    return sorted;
+  };
+
+  const applyCatalogState = (filter: string, sort: string, immediate = false) => {
     activeFilter = filter;
+    activeSort = sort;
     const runId = ++activeFilterRunId;
     clearFilterTimers();
 
+    const orderedCards = getSortedCards(sort);
     const matchingCards: HTMLElement[] = [];
-    for (const card of cardList) {
+    for (const card of orderedCards) {
       if ((card.getAttribute('data-category') || 'pernikahan') === filter) {
         matchingCards.push(card);
       }
     }
 
-    if (immediate || reduceMotionQuery.matches || !templateGrid || !templateGridStage) {
-      templateGrid?.classList.remove('is-filtering-out', 'is-filter-enter', 'is-filtering-in');
-      resetStageHeightLock();
-      for (const card of cardList) {
-        const isMatch = (card.getAttribute('data-category') || 'pernikahan') === filter;
-        card.classList.toggle('is-filtered-out', !isMatch);
-        if (isMatch && !immediate) {
-          card.classList.add('is-visible');
+    const syncDomCards = () => {
+      if (!templateGrid) return;
+      if (sort !== appliedDomSort) {
+        const frag = document.createDocumentFragment();
+        for (const card of orderedCards) {
+          frag.appendChild(card);
         }
+        templateGrid.appendChild(frag);
+        appliedDomSort = sort;
       }
 
+      let visibleIndex = 0;
+      for (const card of orderedCards) {
+        const isMatch = (card.getAttribute('data-category') || 'pernikahan') === filter;
+        card.classList.toggle('is-filtered-out', !isMatch);
+        if (isMatch) {
+          card.style.setProperty('--template-i', String(visibleIndex++));
+          if (!immediate) card.classList.add('is-visible');
+        }
+      }
       if (emptyStateEl) {
         emptyStateEl.classList.toggle('hidden', matchingCards.length > 0);
       }
+      if (sortRoot) {
+        const hideSort = matchingCards.length <= 1;
+        sortRoot.classList.toggle('is-hidden', hideSort);
+        sortRoot.setAttribute('aria-hidden', String(hideSort));
+        if (hideSort) setSortDropdownOpen(false);
+      }
+    };
+
+    if (immediate || reduceMotionQuery.matches || !templateGrid || !templateGridStage) {
+      templateGrid?.classList.remove('is-filtering-out', 'is-filter-enter', 'is-filtering-in');
+      resetStageHeightLock();
+      syncDomCards();
 
       requestAnimationFrame(syncAllVariantIndicators);
       getLenis()?.resize();
@@ -343,29 +395,6 @@ function initTemplateCatalog() {
     }
 
     predecodeCardImages(matchingCards);
-
-    // If the user reversed mid-exit before cards swapped, recover the current grid cleanly.
-    const alreadyShowingTarget = matchingCards.some((card) => !card.classList.contains('is-filtered-out'));
-    if (alreadyShowingTarget) {
-      const fromHeight = templateGridStage.getBoundingClientRect().height;
-      templateGridStage.classList.remove('is-height-transitioning');
-      templateGridStage.style.height = 'auto';
-      const toHeight = templateGridStage.getBoundingClientRect().height;
-      templateGridStage.style.height = `${fromHeight}px`;
-      void templateGridStage.offsetHeight;
-
-      if (Math.abs(toHeight - fromHeight) > 0.5) {
-        templateGridStage.classList.add('is-height-transitioning');
-        templateGridStage.style.height = `${toHeight}px`;
-      } else {
-        templateGridStage.style.removeProperty('height');
-      }
-
-      templateGrid.classList.remove('is-filtering-out', 'is-filter-enter');
-      templateGrid.classList.add('is-filtering-in');
-      filterCleanupTimer = window.setTimeout(() => finishFilterAnimation(runId), FILTER_ENTER_MS + 40);
-      return;
-    }
 
     // Freeze the outer stage height so cards inside #template-grid keep their natural grid tracks.
     const startHeight = templateGridStage.getBoundingClientRect().height;
@@ -384,18 +413,7 @@ function initTemplateCatalog() {
       templateGrid.classList.remove('is-filtering-out', 'is-filtering-in');
       templateGrid.classList.add('is-filter-enter');
 
-      for (const card of cardList) {
-        const isMatch = (card.getAttribute('data-category') || 'pernikahan') === filter;
-        card.classList.toggle('is-filtered-out', !isMatch);
-        if (isMatch) {
-          card.classList.add('is-visible');
-        }
-      }
-
-      if (emptyStateEl) {
-        emptyStateEl.classList.toggle('hidden', matchingCards.length > 0);
-      }
-
+      syncDomCards();
       syncAllVariantIndicators();
 
       templateGridStage.classList.remove('is-height-transitioning');
@@ -427,40 +445,161 @@ function initTemplateCatalog() {
     });
   };
 
+  const setSortDropdownOpen = (open: boolean, focusTarget: 'active' | 'none' = 'none') => {
+    if (!sortRoot || !sortTrigger || !sortMenu) return;
+    sortRoot.classList.toggle('is-open', open);
+    sortTrigger.setAttribute('aria-expanded', String(open));
+    sortMenu.setAttribute('aria-hidden', String(!open));
+    if (open && focusTarget === 'active') {
+      const targetOpt =
+        sortRoot.querySelector<HTMLButtonElement>('.template-sort__option.is-active') ||
+        sortOptions[0];
+      requestAnimationFrame(() => targetOpt?.focus());
+    }
+  };
+
+  const setActiveSortOption = (targetBtn: HTMLButtonElement) => {
+    sortOptions.forEach((b) => {
+      const isSelected = b === targetBtn;
+      b.classList.toggle('is-active', isSelected);
+      b.setAttribute('aria-selected', String(isSelected));
+    });
+    const label = targetBtn.querySelector('span')?.textContent?.trim();
+    if (sortValueEl && label) {
+      sortValueEl.textContent = label;
+    }
+  };
+
+  const syncUrlParams = () => {
+    try {
+      const url = new URL(window.location.href);
+      if (activeFilter === 'pernikahan') {
+        url.searchParams.delete('kategori');
+        url.searchParams.delete('category');
+        url.searchParams.delete('filter');
+      } else {
+        url.searchParams.set('kategori', activeFilter);
+      }
+      if (activeSort === 'price-desc') {
+        url.searchParams.delete('urut');
+        url.searchParams.delete('sort');
+      } else {
+        url.searchParams.set('urut', activeSort === 'best-seller' ? 'terlaris' : 'terendah');
+      }
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // Ignore history restriction errors in sandboxed frames.
+    }
+  };
+
   filterBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const filter = btn.getAttribute('data-filter') || 'pernikahan';
       if (filter === activeFilter) return;
 
+      setSortDropdownOpen(false);
       setActiveFilterButton(btn);
-      applyFilter(filter);
+      applyCatalogState(filter, activeSort);
+      syncUrlParams();
+    });
+  });
 
-      try {
-        const url = new URL(window.location.href);
-        if (filter === 'pernikahan') {
-          url.searchParams.delete('kategori');
-          url.searchParams.delete('category');
-          url.searchParams.delete('filter');
-        } else {
-          url.searchParams.set('kategori', filter);
-        }
-        window.history.replaceState({}, '', url.toString());
-      } catch {
-        // Ignore history restriction errors in sandboxed frames.
+  sortTrigger?.addEventListener('click', () => {
+    const isOpen = sortRoot?.classList.contains('is-open') ?? false;
+    setSortDropdownOpen(!isOpen);
+  });
+
+  sortTrigger?.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSortDropdownOpen(true, 'active');
+    }
+  });
+
+  const optionList = Array.from(sortOptions);
+  sortOptions.forEach((btn, idx) => {
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        optionList[(idx + 1) % optionList.length]?.focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        optionList[(idx - 1 + optionList.length) % optionList.length]?.focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        optionList[0]?.focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        optionList[optionList.length - 1]?.focus();
       }
     });
+
+    btn.addEventListener('click', () => {
+      const sort = btn.getAttribute('data-sort') || 'price-desc';
+      setSortDropdownOpen(false);
+      if (sort === activeSort) return;
+
+      setActiveSortOption(btn);
+      applyCatalogState(activeFilter, sort);
+      syncUrlParams();
+
+      const gtagFn = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+      if (typeof gtagFn === 'function') {
+        gtagFn('event', 'sort_template_catalog', {
+          category: activeFilter,
+          sort_by: sort
+        });
+      }
+    });
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!sortRoot?.classList.contains('is-open')) return;
+    if (e.target instanceof Node && !sortRoot.contains(e.target)) {
+      setSortDropdownOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && sortRoot?.classList.contains('is-open')) {
+      setSortDropdownOpen(false);
+      sortTrigger?.focus();
+    }
   });
 
   try {
     const initialParams = new URLSearchParams(window.location.search);
     const targetCategory =
       initialParams.get('kategori') || initialParams.get('category') || initialParams.get('filter');
+    const rawSort = (initialParams.get('urut') || initialParams.get('sort') || '').toLowerCase();
+
+    let nextFilter = activeFilter;
+    let nextSort = activeSort;
+
     if (targetCategory?.toLowerCase() === 'metatah') {
       const metatahBtn = document.querySelector<HTMLButtonElement>('.template-filter-btn[data-filter="metatah"]');
       if (metatahBtn) {
         setActiveFilterButton(metatahBtn);
-        applyFilter('metatah', true);
+        nextFilter = 'metatah';
       }
+    }
+
+    const mappedSort =
+      rawSort === 'terlaris' || rawSort === 'best-seller'
+        ? 'best-seller'
+        : rawSort === 'terendah' || rawSort === 'termurah' || rawSort === 'price-asc'
+          ? 'price-asc'
+          : '';
+    if (mappedSort) {
+      const sortBtn = document.querySelector<HTMLButtonElement>(`.template-sort__option[data-sort="${mappedSort}"]`);
+      if (sortBtn) {
+        setActiveSortOption(sortBtn);
+        nextSort = mappedSort;
+      }
+    }
+
+    if (nextFilter !== 'pernikahan' || nextSort !== 'price-desc') {
+      applyCatalogState(nextFilter, nextSort, true);
     }
   } catch {
     // Ignore invalid URL query parsing.
@@ -705,6 +844,7 @@ function initHeroAndScroll() {
   }
 
   const mainEl = document.querySelector<HTMLElement>('main');
+  const wrapperEl = document.getElementById('main-content-wrapper');
   const startEl = document.querySelector<HTMLElement>('.start');
   const sections = document.querySelectorAll<HTMLElement>('[data-section]');
   const parallaxItems = Array.from(document.querySelectorAll<HTMLElement>('[data-parallax]'));
@@ -719,9 +859,12 @@ function initHeroAndScroll() {
   const waAnchor = document.getElementById('hero-wa-anchor');
 
   const updateReveal = () => {
-    if (mainEl && startEl) {
-      mainEl.style.paddingBottom = `${startEl.offsetHeight}px`;
-    }
+    if (!mainEl || !startEl) return;
+    const footerHeight = startEl.offsetHeight;
+    // Switch to normal flow on ultra-short viewports so fixed curtain reveal never clips top content.
+    const fitsInViewport = footerHeight > 0 && footerHeight <= window.innerHeight - 16;
+    startEl.classList.toggle('start--static', !fitsInViewport);
+    mainEl.style.paddingBottom = fitsInViewport ? `${footerHeight}px` : '0px';
   };
 
   window.addEventListener('resize', updateReveal);
@@ -807,6 +950,18 @@ function initHeroAndScroll() {
       docClientHeight = document.documentElement.clientHeight || winHeight;
     }
 
+    let shouldRevealFooter = false;
+    if (startEl && !startEl.classList.contains('is-footer-revealed')) {
+      if (reduceMotion) {
+        shouldRevealFooter = true;
+      } else if (startEl.classList.contains('start--static')) {
+        shouldRevealFooter = startEl.getBoundingClientRect().top <= winHeight * 0.85;
+      } else if (wrapperEl) {
+        const exposedPx = winHeight - wrapperEl.getBoundingClientRect().bottom;
+        shouldRevealFooter = exposedPx >= Math.min(startEl.offsetHeight * 0.18, 110);
+      }
+    }
+
     const parallaxShifts = parallaxItems.map((item) => {
       const root = item.closest<HTMLElement>('[data-parallax-root]') || item;
       const rect = root.getBoundingClientRect();
@@ -858,6 +1013,10 @@ function initHeroAndScroll() {
     parallaxItems.forEach((item, index) => {
       item.style.setProperty('--shift', parallaxShifts[index]);
     });
+
+    if (shouldRevealFooter && startEl) {
+      startEl.classList.add('is-footer-revealed');
+    }
   };
 
   const scheduleScrollState = () => {
@@ -902,7 +1061,7 @@ function initHeroAndScroll() {
       updateReveal();
       const target = document.querySelector<HTMLElement>(targetId);
       if (target) {
-        target.classList.add('is-visible');
+        target.classList.add('is-visible', 'is-footer-revealed');
         target.querySelectorAll('.reveal-blur').forEach((el) => el.classList.add('is-visible'));
       }
 

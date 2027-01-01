@@ -28,6 +28,8 @@ if (Astro.request.method === 'POST') {
       facebook_url: val('facebook_url'),
       tiktok_url: val('tiktok_url'),
       youtube_url: val('youtube_url'),
+      threads_url: val('threads_url'),
+      google_maps_url: val('google_maps_url'),
       home_heading_1: val('home_heading_1'),
       home_heading_2: val('home_heading_2'),
       home_heading_3: val('home_heading_3'),
@@ -37,6 +39,7 @@ if (Astro.request.method === 'POST') {
       home_templates_heading: val('home_templates_heading'),
       home_booking_eyebrow: val('home_booking_eyebrow'),
       home_booking_heading: val('home_booking_heading'),
+      home_booking_description: val('home_booking_description'),
       home_booking_cta: val('home_booking_cta'),
       home_hero_seal_text: val('home_hero_seal_text'),
       home_stat_number: val('home_stat_number'),
@@ -181,6 +184,14 @@ const settings = await getPlatformSettings();
           <label>YouTube URL</label>
           <input name="youtube_url" value={settings.youtube_url} placeholder="https://youtube.com/@senadda" />
         </div>
+        <div class="field-group">
+          <label>Threads URL</label>
+          <input name="threads_url" value={settings.threads_url} placeholder="https://www.threads.com/@senadda.id" />
+        </div>
+        <div class="field-group">
+          <label>Google Maps URL</label>
+          <input name="google_maps_url" value={settings.google_maps_url} placeholder="https://maps.app.goo.gl/..." />
+        </div>
       </div>
     </div>
 
@@ -293,11 +304,15 @@ const settings = await getPlatformSettings();
         </div>
         <div class="field-group">
           <label>Heading</label>
-          <input name="home_booking_heading" value={settings.home_booking_heading} placeholder="Tell us about your wedding." />
+          <input name="home_booking_heading" value={settings.home_booking_heading} placeholder="Siap merancang undangan digital?" />
+        </div>
+        <div class="field-group">
+          <label>WhatsApp Button Label</label>
+          <input name="home_booking_cta" value={settings.home_booking_cta} placeholder="Chat lewat WhatsApp" />
         </div>
         <div class="field-group wide">
-          <label>WhatsApp Button Label</label>
-          <input name="home_booking_cta" value={settings.home_booking_cta} placeholder="Contact via WhatsApp" />
+          <label>Footer Description</label>
+          <textarea name="home_booking_description" rows="2" placeholder="Konsultasi gratis lewat WhatsApp kalau masih bingung mulai dari mana, memilih tema, atau ingin tanya hal lainnya.">{settings.home_booking_description}</textarea>
         </div>
       </div>
     </div>
