@@ -170,7 +170,7 @@ const customCss = settings.theme_config?.customCss?.replace(/<\/?style[^>]*>?/gi
       initLenis();
 
       // Toggle local-only fullscreen when recording content; keep false for normal usage and live guests.
-      const ENABLE_LOCAL_FULLSCREEN = false;
+      const ENABLE_LOCAL_FULLSCREEN = true;
       const isLocal = Boolean(import.meta.env.DEV) || isLocalHost(window.location.hostname);
 
       if (ENABLE_LOCAL_FULLSCREEN && isLocal) {

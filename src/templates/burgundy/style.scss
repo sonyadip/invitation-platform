@@ -1,8 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Lavishly+Yours&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Oranienbaum&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Oranienbaum&display=swap');
 
 @font-face {
-  font-family: 'Great Vibes Local';
-  src: url('/fonts/GreatVibes-Regular.woff2') format('woff2');
+  font-family: 'Sloop Script';
+  src: url('./assets/fonts/SloopScript.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -29,7 +29,7 @@ body.template-burgundy {
 
   --burgundy-font-display: 'Oranienbaum', 'Cormorant Garamond', 'Cormorant Garamond Local', Georgia, serif;
   --burgundy-font-serif: 'Cormorant Garamond', 'Cormorant Garamond Local', Georgia, serif;
-  --burgundy-font-script: 'Lavishly Yours', 'Great Vibes Local', cursive;
+  --burgundy-font-script: 'Sloop Script', cursive;
   --burgundy-font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
 
   margin: 0;
@@ -95,10 +95,10 @@ body.template-burgundy {
 
   .display-initial {
     font-family: var(--burgundy-font-script);
-    font-size: 1.38em;
+    font-size: 1.42em;
     font-weight: 400;
     line-height: 0.72;
-    margin-right: 0.02em;
+    margin-right: 0.17em;
     vertical-align: -0.02em;
   }
 
@@ -473,30 +473,12 @@ body.template-burgundy {
     justify-content: center;
     padding: 58px 24px 64px;
     overflow: hidden;
-    background-color: var(--burgundy-bg);
-
-    &__curtain {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center top;
-      opacity: 0.94;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    &__curtain-fade {
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(ellipse 75% 45% at 50% 35%, rgba(49, 15, 16, 0.16) 0%, rgba(49, 15, 16, 0.42) 100%),
-        linear-gradient(180deg, rgba(49, 15, 16, 0.14) 0%, rgba(49, 15, 16, 0.24) 55%, rgba(49, 15, 16, 0.88) 86%, var(--burgundy-bg) 100%);
-      z-index: 1;
-      pointer-events: none;
-    }
+    background-color: #edeae1;
+    background-image: url('../terre/assets/bg-texture.webp');
+    background-repeat: repeat;
+    background-size: 480px auto;
+    background-position: top center;
+    background-blend-mode: multiply;
 
     &__inner {
       position: relative;
@@ -529,7 +511,7 @@ body.template-burgundy {
       font-weight: 500;
       letter-spacing: 0.24em;
       line-height: 1.5;
-      color: var(--burgundy-rose-muted);
+      color: rgba(49, 15, 16, 0.72);
       font-variant-numeric: lining-nums;
       user-select: none;
     }
@@ -540,9 +522,9 @@ body.template-burgundy {
       aspect-ratio: 3 / 4;
       border-radius: 999px;
       padding: 6px;
-      border: 1px solid rgba(218, 184, 183, 0.58);
-      background: rgba(36, 7, 8, 0.45);
-      box-shadow: 0 22px 48px rgba(10, 0, 0, 0.45);
+      border: 1px solid rgba(49, 15, 16, 0.38);
+      background: rgba(49, 15, 16, 0.05);
+      box-shadow: 0 20px 44px rgba(49, 15, 16, 0.16);
     }
 
     &__frame-inner {
@@ -550,7 +532,7 @@ body.template-burgundy {
       height: 100%;
       border-radius: 999px;
       overflow: hidden;
-      border: 1px solid rgba(218, 184, 183, 0.28);
+      border: 1px solid rgba(49, 15, 16, 0.18);
     }
 
     &__photo {
@@ -566,7 +548,7 @@ body.template-burgundy {
       transform: translateX(-50%);
       width: 32px;
       height: 13px;
-      color: var(--burgundy-rose);
+      color: var(--burgundy-bg);
       pointer-events: none;
       display: flex;
       align-items: center;
@@ -598,7 +580,7 @@ body.template-burgundy {
       align-items: center;
       font-size: clamp(34px, 9.8vw, 48px);
       line-height: 0.94;
-      color: var(--burgundy-rose-bright);
+      color: var(--burgundy-bg);
     }
 
     &__name-line {
@@ -613,7 +595,7 @@ body.template-burgundy {
       font-weight: 400;
       font-size: 0.54em;
       line-height: 0.9;
-      color: var(--burgundy-rose-muted);
+      color: rgba(49, 15, 16, 0.72);
       margin: 5px 0;
     }
 
@@ -630,7 +612,7 @@ body.template-burgundy {
       font-weight: 500;
       letter-spacing: 0.2em;
       text-transform: uppercase;
-      color: var(--burgundy-rose-bright);
+      color: var(--burgundy-bg);
       margin: 0;
     }
 
@@ -641,13 +623,13 @@ body.template-burgundy {
       letter-spacing: 0.16em;
       line-height: 1.8;
       text-transform: uppercase;
-      color: var(--burgundy-rose-muted);
+      color: rgba(49, 15, 16, 0.76);
       margin: 0;
     }
   }
 
   .quote-section {
-    padding: 18px 28px 64px;
+    padding: 48px 28px 64px;
     background-color: var(--burgundy-bg);
 
     &__inner {
@@ -688,65 +670,113 @@ body.template-burgundy {
   }
 
   .couple-section {
-    padding: 56px 24px 68px;
+    padding: 56px 24px 72px;
     background-color: var(--burgundy-bg);
 
     &__inner {
-      max-width: 380px;
+      max-width: 412px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
 
-    &__divider {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
-      width: 100%;
-      max-width: 200px;
-      margin: 34px 0;
+    &__parent-line {
+      display: block;
+    }
 
-      span {
-        flex: 1;
-        height: 1px;
-        background: rgba(218, 184, 183, 0.25);
+    &__social {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--burgundy-font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--burgundy-bg);
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: opacity 0.25s ease;
+
+      svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
       }
 
-      em {
-        font-family: var(--burgundy-font-serif);
-        font-style: italic;
-        font-size: 22px;
-        line-height: 1;
-        color: var(--burgundy-rose);
+      @media (hover: hover) and (pointer: fine) {
+        &:hover,
+        &:focus-visible {
+          opacity: 0.65;
+        }
       }
     }
   }
 
-  .couple-card {
+  .couple-swiss {
     width: 100%;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
+    gap: 64px;
+    position: relative;
 
-    &__frame {
-      width: clamp(190px, 55vw, 232px);
-      aspect-ratio: 3 / 4;
-      border-radius: 999px;
-      padding: 6px;
-      border: 1px solid rgba(218, 184, 183, 0.45);
-      margin-bottom: 22px;
-      box-shadow: 0 18px 40px rgba(10, 0, 0, 0.4);
+    &__wrapper {
+      display: flex;
+      flex-direction: column;
+      position: relative;
     }
 
-    &__frame-inner {
-      width: 100%;
-      height: 100%;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid rgba(218, 184, 183, 0.2);
+    &__item {
+      &--groom-img,
+      &--bride-img {
+        width: 75%;
+        aspect-ratio: 4 / 5;
+        position: relative;
+        overflow: hidden;
+        border-radius: 4px;
+        border: 1px solid rgba(218, 184, 183, 0.24);
+        box-shadow: 0 20px 44px rgba(10, 0, 0, 0.44);
+      }
+
+      &--groom-img {
+        align-self: flex-start;
+      }
+
+      &--bride-img {
+        align-self: flex-end;
+      }
+
+      &--groom-text,
+      &--bride-text {
+        width: 85%;
+        padding: 28px 24px;
+        background-color: #edeae1;
+        color: var(--burgundy-bg);
+        border-radius: 2px;
+        border: 1px solid rgba(218, 184, 183, 0.22);
+        box-shadow: 0 22px 48px rgba(10, 0, 0, 0.42);
+        position: relative;
+        z-index: 2;
+        margin-top: -25%;
+      }
+
+      &--groom-text {
+        align-self: flex-end;
+        text-align: left;
+      }
+
+      &--bride-text {
+        align-self: flex-start;
+        text-align: right;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &--groom-img:hover .couple-swiss__photo,
+        &--bride-img:hover .couple-swiss__photo {
+          transform: scale(1.04);
+        }
+      }
     }
 
     &__photo {
@@ -754,31 +784,22 @@ body.template-burgundy {
       height: 100%;
       object-fit: cover;
       object-position: center top;
-    }
-
-    &__role {
-      font-family: var(--burgundy-font-sans);
-      font-size: 10px;
-      font-weight: 500;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--burgundy-rose-muted);
-      margin-bottom: 8px;
+      transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     &__nickname {
-      font-size: clamp(28px, 7.6vw, 34px);
+      font-size: clamp(26px, 7vw, 32px);
       line-height: 1;
-      color: var(--burgundy-rose-bright);
+      color: var(--burgundy-bg);
       margin: 0 0 8px;
     }
 
     &__fullname {
       font-family: var(--burgundy-font-sans);
-      font-size: 13.5px;
-      font-weight: 500;
+      font-size: 13px;
+      font-weight: 600;
       letter-spacing: 0.04em;
-      color: var(--burgundy-rose-bright);
+      color: var(--burgundy-bg);
       margin: 0 0 10px;
     }
 
@@ -787,30 +808,31 @@ body.template-burgundy {
       font-size: 12px;
       font-weight: 400;
       line-height: 1.65;
-      color: var(--burgundy-rose-muted);
-      margin: 0 0 16px;
-      max-width: 300px;
+      color: rgba(49, 15, 16, 0.78);
+      margin: 0 0 18px;
     }
 
-    &__ig {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 18px;
-      border-radius: 999px;
-      border: 1px solid rgba(218, 184, 183, 0.32);
-      background-color: var(--burgundy-surface);
-      color: var(--burgundy-rose-bright);
-      font-size: 11px;
-      letter-spacing: 0.06em;
-      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
+    .vertical-role {
+      position: absolute;
+      top: 98px;
+      font-family: var(--burgundy-font-sans);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--burgundy-rose-muted);
+      writing-mode: vertical-rl;
+      z-index: 3;
+      user-select: none;
 
-      &:hover,
-      &:focus-visible {
-        background-color: var(--burgundy-rose);
-        border-color: var(--burgundy-rose);
-        color: var(--burgundy-dark);
-        transform: translateY(-1px);
+      &--right {
+        right: 12.5%;
+        transform: translateX(50%);
+      }
+
+      &--left {
+        left: 12.5%;
+        transform: translateX(-50%);
       }
     }
   }

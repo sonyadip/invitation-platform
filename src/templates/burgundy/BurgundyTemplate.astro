@@ -12,7 +12,6 @@ import { getPlatformSettings } from '../../services/platform-settings';
 import { toCdnUrl } from '../../utils/cdn';
 
 import bgHero from '../noir/assets/bg-hero.webp';
-import heroCurtain from './assets/hero-curtain.webp';
 import coupleBride from '../noir/assets/couple-bride.jpg';
 import coupleGroom from '../noir/assets/couple-groom.jpg';
 import galleryOne from '../noir/assets/gallery-1.jpg';
@@ -400,9 +399,6 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
 
       <main class="main-content">
         <section class="hero" id="hero">
-          <SmartImage class="hero__curtain" src={heroCurtain.src} alt="" aria-hidden="true" loading="eager" fetchpriority="high" />
-          <div class="hero__curtain-fade" aria-hidden="true"></div>
-
           <div class="hero__inner">
             <div class="hero__medallion" data-animate="fade-up" style="--animate-delay: 140ms;">
               <div class="hero__year" aria-hidden="true">
@@ -475,77 +471,77 @@ const activeMusicUrl = wedding.music_url || themeAssets.musicUrl || (isPreview ?
                 <h2 class="section-header__title">The Couple</h2>
               </header>
 
-              <article class="couple-card" data-animate="fade-up" style="--animate-delay: 180ms;">
-                <div class="couple-card__frame">
-                  <div class="couple-card__frame-inner">
-                    <SmartImage class="couple-card__photo" src={groomImage} alt={groomFullName} loading="lazy" />
+              <div class="couple-swiss">
+                <article class="couple-swiss__wrapper couple-swiss__wrapper--groom">
+                  <span class="vertical-role vertical-role--right" data-animate="fade-up" style="--animate-delay: 140ms;">The Groom</span>
+                  <div class="couple-swiss__item couple-swiss__item--groom-img" data-animate="fade-up" style="--animate-delay: 100ms;">
+                    <SmartImage class="couple-swiss__photo" src={groomImage} alt={groomFullName} loading="lazy" />
                   </div>
-                </div>
-                <span class="couple-card__role">The Groom</span>
-                <h3 class="couple-card__nickname">
-                  <span class="display-initial">{groomTitleParts.initial}</span><span class="display-rest">{groomTitleParts.rest}</span>
-                </h3>
-                <p class="couple-card__fullname">{groomFullName}</p>
-                <p class="couple-card__parents">
-                  {groomPrefix}<br />
-                  <ParentLines lines={[`${groomFather} & ${groomMother}`]} content={themeContent} />
-                  {groomAddressText && <><br />{groomAddressText}</>}
-                </p>
-                {(groomInstagramUrl || isPreview) && (
-                  <a
-                    class="couple-card__ig"
-                    href={groomInstagramUrl || 'https://instagram.com'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-                    </svg>
-                    <span>@{getInstagramUsername(groomInstagramUrl) || wedding.groom_instagram || 'instagram'}</span>
-                  </a>
-                )}
-              </article>
+                  <div class="couple-swiss__item couple-swiss__item--groom-text" data-animate="fade-up" style="--animate-delay: 240ms;">
+                    <h3 class="couple-swiss__nickname">
+                      <span class="display-initial">{groomTitleParts.initial}</span><span class="display-rest">{groomTitleParts.rest}</span>
+                    </h3>
+                    <p class="couple-swiss__fullname">{groomFullName}</p>
+                    <p class="couple-swiss__parents">
+                      {groomPrefix}<br />
+                      <ParentLines lines={[`${groomFather} & ${groomMother}`]} content={themeContent} lineClass="couple-section__parent-line" />
+                      {groomAddressText && <span class="couple-section__parent-line">{groomAddressText}</span>}
+                    </p>
+                    {(groomInstagramUrl || isPreview) && (
+                      <a
+                        class="couple-section__social"
+                        href={groomInstagramUrl || 'https://instagram.com'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${groomFullName} Instagram`}
+                        data-track-couple-instagram="groom"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                          <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+                          <circle cx="12" cy="12" r="4"></circle>
+                          <circle cx="17.5" cy="6.5" r="1"></circle>
+                        </svg>
+                        <span>@{getInstagramUsername(groomInstagramUrl) || wedding.groom_instagram || 'instagram'}</span>
+                      </a>
+                    )}
+                  </div>
+                </article>
 
-              <div class="couple-section__divider" data-animate="fade-up" style="--animate-delay: 240ms;" aria-hidden="true">
-                <span></span>
-                <em>&amp;</em>
-                <span></span>
+                <article class="couple-swiss__wrapper couple-swiss__wrapper--bride">
+                  <span class="vertical-role vertical-role--left" data-animate="fade-up" style="--animate-delay: 140ms;">The Bride</span>
+                  <div class="couple-swiss__item couple-swiss__item--bride-img" data-animate="fade-up" style="--animate-delay: 100ms;">
+                    <SmartImage class="couple-swiss__photo" src={brideImage} alt={brideFullName} loading="lazy" />
+                  </div>
+                  <div class="couple-swiss__item couple-swiss__item--bride-text" data-animate="fade-up" style="--animate-delay: 240ms;">
+                    <h3 class="couple-swiss__nickname">
+                      <span class="display-initial">{brideTitleParts.initial}</span><span class="display-rest">{brideTitleParts.rest}</span>
+                    </h3>
+                    <p class="couple-swiss__fullname">{brideFullName}</p>
+                    <p class="couple-swiss__parents">
+                      {bridePrefix}<br />
+                      <ParentLines lines={[`${brideFather} & ${brideMother}`]} content={themeContent} lineClass="couple-section__parent-line" />
+                      {brideAddressText && <span class="couple-section__parent-line">{brideAddressText}</span>}
+                    </p>
+                    {(brideInstagramUrl || isPreview) && (
+                      <a
+                        class="couple-section__social"
+                        href={brideInstagramUrl || 'https://instagram.com'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${brideFullName} Instagram`}
+                        data-track-couple-instagram="bride"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                          <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+                          <circle cx="12" cy="12" r="4"></circle>
+                          <circle cx="17.5" cy="6.5" r="1"></circle>
+                        </svg>
+                        <span>@{getInstagramUsername(brideInstagramUrl) || wedding.bride_instagram || 'instagram'}</span>
+                      </a>
+                    )}
+                  </div>
+                </article>
               </div>
-
-              <article class="couple-card" data-animate="fade-up" style="--animate-delay: 300ms;">
-                <div class="couple-card__frame">
-                  <div class="couple-card__frame-inner">
-                    <SmartImage class="couple-card__photo" src={brideImage} alt={brideFullName} loading="lazy" />
-                  </div>
-                </div>
-                <span class="couple-card__role">The Bride</span>
-                <h3 class="couple-card__nickname">
-                  <span class="display-initial">{brideTitleParts.initial}</span><span class="display-rest">{brideTitleParts.rest}</span>
-                </h3>
-                <p class="couple-card__fullname">{brideFullName}</p>
-                <p class="couple-card__parents">
-                  {bridePrefix}<br />
-                  <ParentLines lines={[`${brideFather} & ${brideMother}`]} content={themeContent} />
-                  {brideAddressText && <><br />{brideAddressText}</>}
-                </p>
-                {(brideInstagramUrl || isPreview) && (
-                  <a
-                    class="couple-card__ig"
-                    href={brideInstagramUrl || 'https://instagram.com'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-                    </svg>
-                    <span>@{getInstagramUsername(brideInstagramUrl) || wedding.bride_instagram || 'instagram'}</span>
-                  </a>
-                )}
-              </article>
             </div>
           </section>
         )}
