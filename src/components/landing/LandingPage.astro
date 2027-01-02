@@ -31,6 +31,7 @@ import partnerRuangImage from "../../assets/partners/ruang-image-vsl.webp";
 import partnerSemara from "../../assets/partners/semara-story.webp";
 import partnerTerbit from "../../assets/partners/terbit-visual.webp";
 import GoogleAnalytics from "../common/GoogleAnalytics.astro";
+import MetaPixel from "../common/MetaPixel.astro";
 import { getPlatformSettings } from "../../services/platform-settings";
 import {
   LANDING_ADDONS,
@@ -200,6 +201,7 @@ const schemaData = buildHomeJsonLd({
 <html lang="id" class={!isSpecialDeal ? "intro-scroll-lock" : undefined}>
   <head>
     <GoogleAnalytics />
+    <MetaPixel variant={variant} />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 

@@ -1,6 +1,7 @@
 ---
 import FontLoader from "../components/common/FontLoader.astro";
 import GoogleAnalytics from "../components/common/GoogleAnalytics.astro";
+import MetaPixel from "../components/common/MetaPixel.astro";
 import "../styles/global.scss";
 import type { Wedding, InvitationSettings, WeddingEvent } from "../types";
 import { resolveInvitationSeo } from "../utils/template-helpers";
@@ -37,6 +38,7 @@ const theme = settings.theme_config.theme;
 const sections = (settings.theme_config as any)?.sections || {};
 const hasIntro = sections.introAnimation !== false;
 const isAdsPreview = wedding.id.startsWith('ads-');
+const isMarketingPreview = isAdsPreview || wedding.id.startsWith('preview-') || Astro.url.pathname.startsWith('/preview/');
 const isExpired = Boolean(settings.expiration_date && new Date(settings.expiration_date) < new Date());
 const templateBg = templateClass === 'template-terre' ? '#f1e9de' : (theme.bgColor || '#FAF8F5');
 const initialThemeColor = customThemeColor || (hasIntro ? '#000000' : templateBg);
@@ -59,6 +61,13 @@ const customCss = settings.theme_config?.customCss?.replace(/<\/?style[^>]*>?/gi
 <html lang="id">
   <head>
     <GoogleAnalytics />
+    {isMarketingPreview && (
+      <MetaPixel
+        variant={isAdsPreview ? "ads-preview" : "preview"}
+        contentName={wedding.template || templateClass}
+        weddingId={wedding.id}
+      />
+    )}
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script is:inline>

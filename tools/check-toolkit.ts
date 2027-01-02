@@ -12,7 +12,18 @@ import {
   normalizeWhatsAppUrl
 } from '../src/services/landing-home';
 import { normalizePlatformSettingsInput } from '../src/services/platform-settings';
+import { shouldEnableMetaPixel } from '../src/utils/analytics';
 import { normalizeIndonesianPhone } from '../src/utils/template-helpers';
+import {
+  buildInsightsReportMarkdown,
+  getCurrencyOffset,
+  normalizeAdAccountId,
+  parseKeyValuePairs,
+  summarizeActions,
+  toApiBudgetAmount,
+  toCsv,
+  validateWritePayload
+} from './meta-ads';
 
 async function run() {
   // 1. CLI parser & formatting helpers
@@ -123,7 +134,9 @@ async function run() {
     'tools/client-ops.ts',
     'tools/pw-verify.mjs',
     'tools/scaffold-template.ts',
-    'tools/run-checks.mjs'
+    'tools/run-checks.mjs',
+    'tools/meta-ads.ts',
+    '.agents/skills/meta-ads/SKILL.md'
   ];
   for (const rel of requiredFiles) {
     assert.ok(fs.existsSync(path.resolve(rel)), `Missing toolkit file: ${rel}`);
@@ -170,6 +183,55 @@ async function run() {
   const llmsText = fs.readFileSync(path.resolve('public/llms.txt'), 'utf8');
   assert.ok(llmsText.includes('https://wa.me/6288236262247'), 'public/llms.txt must use 62 country code');
   assert.ok(!/wa\.me\/0\d+/.test(llmsText), 'public/llms.txt must not contain local 08xx wa.me link');
+
+  // 7. Meta Ads toolkit pure helpers & safety guards
+  assert.strictEqual(normalizeAdAccountId('123456789'), 'act_123456789');
+  assert.strictEqual(normalizeAdAccountId('act_123456789'), 'act_123456789');
+  assert.throws(() => normalizeAdAccountId('act_invalid'), /Invalid Ad Account ID/);
+  assert.strictEqual(getCurrencyOffset('IDR'), 1);
+  assert.strictEqual(getCurrencyOffset('USD'), 100);
+  assert.strictEqual(toApiBudgetAmount(100000, 'IDR'), 100000);
+  assert.strictEqual(toApiBudgetAmount(15, 'USD'), 1500);
+  assert.deepStrictEqual(
+    validateWritePayload({ name: 'Test Campaign', objective: 'OUTCOME_LEADS' }, { requireSpecialAdCategories: true }),
+    { name: 'Test Campaign', objective: 'OUTCOME_LEADS', status: 'PAUSED', special_ad_categories: [] }
+  );
+  assert.throws(
+    () => validateWritePayload({ name: 'Unsafe', status: 'ACTIVE' }),
+    /Safety Guard/
+  );
+  assert.deepStrictEqual(parseKeyValuePairs(['level=campaign', 'limit=10']), { level: 'campaign', limit: '10' });
+  const actionSummary = summarizeActions(
+    [
+      { action_type: 'link_click', value: '42' },
+      { action_type: 'lead', value: '3' },
+      { action_type: 'purchase', value: '2' }
+    ],
+    [{ action_type: 'purchase', value: '600000' }],
+    200000
+  );
+  assert.strictEqual(actionSummary.linkClicks, 42);
+  assert.strictEqual(actionSummary.leads, 3);
+  assert.strictEqual(actionSummary.roas, 3);
+  assert.strictEqual(toCsv([{ campaign: 'Promo, "A"', spend: 50000 }]), 'campaign,spend\n"Promo, ""A""",50000');
+  const sampleReport = buildInsightsReportMarkdown({
+    account: { id: 'act_123', name: 'Senadda', currency: 'IDR', timezone_name: 'Asia/Makassar' },
+    presetLabel: 'last_7d',
+    accountRows: [{ spend: '150000', impressions: '10000', reach: '8000', frequency: '1.25', clicks: '250', inline_link_clicks: '180', ctr: '2.5', cpc: '600', cpm: '15000' }],
+    campaignRows: [{ campaign_name: 'Senadda | Leads', spend: '150000', impressions: '10000', frequency: '3.2', inline_link_clicks: '180', ctr: '2.5', cpc: '600' }]
+  });
+  assert.ok(sampleReport.includes('# Laporan Performa Meta Ads'));
+  assert.ok(sampleReport.includes('Senadda \\| Leads'));
+  assert.ok(sampleReport.includes('Ad Fatigue Warning'));
+
+  // 8. Meta Pixel route isolation (must fire on marketing/preview routes, never on live client invitations or local hosts)
+  assert.strictEqual(shouldEnableMetaPixel({ pathname: '/flash-sale/', hostname: 'senadda.id', pixelId: '1879021493305067' }), true);
+  assert.strictEqual(shouldEnableMetaPixel({ pathname: '/', hostname: 'senadda.id', pixelId: '1879021493305067' }), true);
+  assert.strictEqual(shouldEnableMetaPixel({ pathname: '/preview/memoire', hostname: 'senadda.id', weddingId: 'uuid-client-123', pixelId: '1879021493305067' }), true);
+  assert.strictEqual(shouldEnableMetaPixel({ pathname: '/yudha-ninda/ads', hostname: 'senadda.id', weddingId: 'ads-123', pixelId: '1879021493305067' }), true);
+  assert.strictEqual(shouldEnableMetaPixel({ pathname: '/andi-ayu', hostname: 'senadda.id', weddingId: 'uuid-client-123', pixelId: '1879021493305067' }), false);
+  assert.strictEqual(shouldEnableMetaPixel({ pathname: '/flash-sale', hostname: 'localhost', pixelId: '1879021493305067' }), false);
+  assert.strictEqual(shouldEnableMetaPixel({ pathname: '/flash-sale', hostname: 'local.senadda.id', pixelId: '1879021493305067' }), false);
 
   console.log('PASS: Senadda toolkit helpers, hook guardrails, WA handoff, and scaffolder verified.');
 }

@@ -219,3 +219,27 @@ export function isLiveTrackingEnvironment(hostname?: string | null): boolean {
 
   return !isLocalHost(host);
 }
+
+/**
+ * Determines whether Senadda's marketing Meta Pixel should load for a route.
+ * Explicitly excludes live client wedding invitations so guest traffic never pollutes ad audiences.
+ */
+export function shouldEnableMetaPixel(params: {
+  pathname: string;
+  hostname?: string | null;
+  weddingId?: string | null;
+  pixelId?: string | null;
+}): boolean {
+  if (!String(params.pixelId || '').trim()) return false;
+  if (!isLiveTrackingEnvironment(params.hostname)) return false;
+
+  const rawPath = String(params.pathname || '/').trim().toLowerCase();
+  const path = rawPath === '/' ? '/' : rawPath.replace(/\/+$/, '');
+  const weddingId = String(params.weddingId || '').trim().toLowerCase();
+
+  if (weddingId) {
+    return weddingId.startsWith('ads-') || weddingId.startsWith('preview-') || path.startsWith('/preview/') || path.endsWith('/ads');
+  }
+
+  return path === '/' || path === '/flash-sale' || path === '/special-deal' || path.startsWith('/preview/') || path.endsWith('/ads');
+}

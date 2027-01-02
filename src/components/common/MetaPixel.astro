@@ -1,0 +1,110 @@
+---
+import { shouldEnableMetaPixel } from "../../utils/analytics";
+
+interface Props {
+  id?: string;
+  variant?: string;
+  contentName?: string;
+  weddingId?: string | null;
+}
+
+const DEFAULT_META_PIXEL_ID = "1879021493305067";
+
+const pixelId =
+  Astro.props.id ||
+  import.meta.env.PUBLIC_META_PIXEL_ID ||
+  Astro.locals?.runtime?.env?.PUBLIC_META_PIXEL_ID ||
+  DEFAULT_META_PIXEL_ID;
+
+const variant = Astro.props.variant || "home";
+const contentName = Astro.props.contentName || "";
+const isEnabled = shouldEnableMetaPixel({
+  pathname: Astro.url.pathname,
+  hostname: Astro.url.hostname,
+  weddingId: Astro.props.weddingId,
+  pixelId
+});
+---
+
+{isEnabled && (
+  <script is:inline define:vars={{ pixelId, variant, contentName }}>
+    (function(f,b,e,v,n,t,s) {
+      var h = (window.location.hostname || '').toLowerCase();
+      if (h === 'localhost' || h === '127.0.0.1' || h === 'local.senadda.id' || h.endsWith('.test') || h.endsWith('.local')) return;
+
+      if (!f.fbq) {
+        n = f.fbq = function() {
+          n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+        };
+        if (!f._fbq) f._fbq = n;
+        n.push = n;
+        n.loaded = !0;
+        n.version = '2.0';
+        n.queue = [];
+        t = b.createElement(e);
+        t.async = !0;
+        t.src = v;
+        s = b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t, s);
+      }
+
+      if (!f.__senaddaMetaPixelInited) {
+        f.__senaddaMetaPixelInited = true;
+        f.fbq('init', pixelId);
+        f.fbq('track', 'PageView');
+
+        if (variant === 'flash-sale' || variant === 'special-deal' || variant === 'preview' || variant === 'ads-preview') {
+          f.fbq('track', 'ViewContent', {
+            content_name: contentName || (variant === 'flash-sale' ? 'Flash Sale Catalog' : variant === 'special-deal' ? 'Special Deal Catalog' : 'Template Preview'),
+            content_category: variant,
+            content_type: 'product',
+            currency: 'IDR'
+          });
+        }
+      }
+
+      if (!f.__senaddaMetaPixelBound) {
+        f.__senaddaMetaPixelBound = true;
+        b.addEventListener('click', function(evt) {
+          var target = evt.target && evt.target.closest ? evt.target : null;
+          if (!target || typeof f.fbq !== 'function') return;
+
+          var waLink = target.closest('a[href*="wa.me/"], a[href*="api.whatsapp.com/"]');
+          if (waLink) {
+            var ctaName = waLink.id || waLink.getAttribute('aria-label') || (waLink.textContent || '').trim() || 'whatsapp-cta';
+            f.fbq('track', 'Lead', {
+              content_name: ctaName.slice(0, 100),
+              content_category: variant,
+              currency: 'IDR'
+            });
+            return;
+          }
+
+          var previewLink = target.closest('.template-card__btn-preview, .hero-motion__card a, .clients-collage__card');
+          if (previewLink) {
+            var card = previewLink.closest('.template-card');
+            var cardTitleEl = card ? card.querySelector('.template-card__meta strong') : null;
+            var promoPriceEl = card ? card.querySelector('.template-card__price--promo') : null;
+            var regularPriceEl = card ? card.querySelector('.template-card__price') : null;
+            var tplName = (card && ((cardTitleEl && cardTitleEl.textContent) || card.getAttribute('data-template-key')))
+              || previewLink.getAttribute('aria-label')
+              || previewLink.getAttribute('href')
+              || 'template-preview';
+            var priceText = (promoPriceEl && promoPriceEl.textContent) || (regularPriceEl && regularPriceEl.textContent) || '';
+            var numericPrice = parseInt(String(priceText).replace(/\D/g, ''), 10) || 0;
+            var payload = {
+              content_name: String(tplName).trim().slice(0, 100),
+              content_category: 'template-preview',
+              content_type: 'product'
+            };
+            if (numericPrice > 0) {
+              payload.value = numericPrice;
+              payload.currency = 'IDR';
+            }
+            f.fbq('track', 'ViewContent', payload);
+          }
+        }, true);
+      }
+    })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+  </script>
+)}
